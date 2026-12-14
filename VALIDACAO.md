@@ -20,7 +20,7 @@ Tudo abaixo foi provado **contra o simulador**, não contra Meta/Google reais. O
 |---|---|---|
 | S1 | serviços | `nucleo healthy · painel healthy · simulador healthy` |
 | S2 | e2e completo dentro do contêiner `nucleo` | `cenarios=17/17 OK` · `dias=30 operacoes=11 violacoes_de_limite=0 duplicadas=0 hash=9dbaf4ff305597ed` (mesmo hash do local) |
-| S3 | 48 h em tempo real | **em andamento** desde 2026-12-14T16:10:57Z (recomeçou após as correções da auditoria); o vigia `continua` mede e grava aqui |
+| S3 | 48 h em tempo real | **em andamento** desde 2026-12-14T16:21:00Z (recomeçou com a versão aprovada pela auditoria); o vigia `continua` mede e grava aqui |
 | S4 | botão PARAR do painel, por HTTPS | `ativas_antes=4 ativas_depois=0 segundos=0.6 painel_mostra_parado=True`; executar sob trava → `BLOQUEADO kill_switch` (cenário `kill-switch`) |
 | S5 | isolamento | `token_A_na_conta_B=negado ops_de_outro_cliente=0 banco_trocado=recusado`; painel 403 entre clientes (testes) |
 | S6 | backup e restauração | `hash_ledger` idêntico antes e depois (SIM-A `2cd542d8…`, SIM-B `b18735cb…`), `cadeia_auditoria=OK`; sem a chave o arquivo não abre |
@@ -35,3 +35,11 @@ Tudo abaixo foi provado **contra o simulador**, não contra Meta/Google reais. O
 ## Falhas achadas durante a validação (corrigidas)
 Ver `FALHAS.md`: exposição ignorava a própria operação; cópia de banco sem WAL; portão de dados velhos com relógio no
 primeiro dia e com anúncio ativo em campanha pausada; integridade abrindo banco restaurado para escrita.
+
+## Auditoria independente (S14)
+- Revisão completa (revisor novo, lista fixa do PLANO §9): **reprovada, 6/10**, 6 defeitos (escrita depois da parada;
+  pedido de parar apagado sem confirmar; 5xx na escrita sem reconciliar; tetos mensal/plataforma não freavam gasto em
+  curso; aumento automático possível; IA no mesmo contexto dos segredos).
+- Conferência 1: 5 de 6 corrigidos, **7/10** (IA ainda carregava MCP/plugins).
+- Conferência 2: **aprovada, 9/10**, isolamento da IA provado por execução (`tools=[]`, `mcp_servers=[]`).
+- Registro: `~/projetos/wifi/revisor-falhas.md`. `/claudex:review` (Codex) não rodou: Codex sem resposta neste dia.
