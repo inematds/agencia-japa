@@ -138,7 +138,9 @@ def cmd_modo(a):
 
 
 def cmd_integridade(a):
-    con = abrir("x", caminho=Path(a.db))
+    import sqlite3
+    con = sqlite3.connect(f"file:{Path(a.db).resolve()}?mode=ro", uri=True)  # só leitura: serve para backup restaurado
+    con.row_factory = sqlite3.Row
     ok, n, ult = conferir_cadeia(con)
     print(f"cadeia_auditoria={'OK' if ok else 'QUEBRADA'} linhas={n} hash_ledger={hash_ledger(con)}")
     return 0 if ok else 3
