@@ -6,6 +6,7 @@
 ## Ordens do Nei (citadas)
 - 13/12/2026: "quero que rode na vps e valide tudo até o final e publique no portal e no inema.vibe"
 - 13/12/2026: "instale em uma das vps e simule tudo; depois de operacional eu atualizo as chaves definitivas"
+- 14/12/2026 (respostas G4/G2/Codex): "sim para todos" — repo público com ANALISE/PLANO/prompts; pode reiniciar a VPS7 (S8); Codex: tentar também a conta inematec.
 - 14/12/2026: "vc pode usar a vps7 para testar. e podemos criar um dominio japa.inema.club, aprovacoes por hora no painel, me avise quando estiver tudo ok no v3 em vermelho"
 
 ## Tarefa do vigia (S3 — operação de 48 h em tempo real)
@@ -21,10 +22,15 @@
 3. Avisar o Nei no v3 com tarja vermelha: `~/projetos/wifi/scripts/avisa-v3.sh "🟥🟥🟥 agencia-japa (INEMA Traffic AI): ..."`
    dizendo o resultado das 48 h, o link https://japa.inema.club, o link do guia, e que as chaves reais seguem pendentes
    (VALIDAR-COM-CHAVES.md). NUNCA mandar senha. Se falhou: dizer o que falhou, com a saída.
+3b. **S8 — reinício (autorizado pelo Nei em 14/12), SÓ DEPOIS de medir o S3 do passo 1:** na VPS, `sudo systemctl reboot`;
+   esperar até 5 min o SSH voltar; repetir os comandos do passo 1 (menos o `saude --janela 48h`) → 3 healthy,
+   `duplicadas=0 em_voo_sem_desfecho=0`, `inventario.sh --comparar` → `faltando=0 reinicios_terceiros=0`, e
+   `curl -s -o /dev/null -w '%{http_code}' https://japa.inema.club/login` → 200. Resultado na seção "S8" do `VALIDACAO.md`
+   e no aviso do v3. Se o inema-motores não voltar sozinho em 5 min: avisar no v3 na hora, sem mexer nele.
 4. Gravar `CONTINUAR.resultado` ("FEITO: …" ou "FALHOU: …").
 
 ## Travas
-- Não mexer em nada além de ler/medir na VPS; não reiniciar nada; não tocar `inema-motores`.
+- Não mexer em nada além de ler/medir na VPS e do reinício único do passo 3b; não tocar `inema-motores`.
 - Nenhuma API real de anúncios; nenhuma API de modelo. Não trocar modo para real.
 - Não afrouxar critério para passar.
 
@@ -32,5 +38,5 @@
 - Validado na VPS7 em simulação: S1 serviços saudáveis · S2 e2e 17/17 + 30 dias hash 9dbaf4ff305597ed (igual ao local)
   · S4 botão Parar do painel 4→0 ativas em 0,6 s · S5 isolamento (no e2e) · S6 backup/restauração hash igual · S7 kill +
   up sem duplicada · S9 núcleo sem internet · S10 vizinho intacto · S11/S12 nada real, 0 segredos.
-- S8 (reinício da máquina): depende da resposta do Nei (perguntado em 14/12). Sem resposta = "não validado".
-- Pendências do Nei: G4 (repo público com ANALISE/PLANO/prompts originais?), G2 (reboot), marco R (chaves: ANALISE.md 6–18).
+- S8 (reinício da máquina): autorizado pelo Nei em 14/12; feito pelo vigia no passo 3b, depois do S3 (antes zeraria `reinicios=0`).
+- G4 e G2 respondidos (sim). Pendente: marco R (chaves: ANALISE.md 6–18); `gh auth login` (token do gh vencido, repo ainda não criado); Codex travado nas duas contas (guia sem capa).
