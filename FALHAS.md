@@ -2,6 +2,9 @@
 
 | data | o que quebrou | menor correção | prompt \| infra |
 |---|---|---|---|
+| 14/12/2026 | Portão de dados velhos marcava inválido no 1º dia (sem "ontem") e quando o anúncio ativo estava em campanha pausada | instalação adianta 30 h o relógio simulado; portão olha só campanhas ativas | prompt |
+| 14/12/2026 | `trafego integridade` abria o banco para escrita e falhava em cópia restaurada só leitura | abrir `mode=ro`, e `immutable=1` na cópia | prompt |
+| 14/12/2026 | e2e: critério "pausa antes de 72 h" media a idade errada (anúncios do simulador nascem com 10 dias) | critério = pausa "sem conversão" de anúncio que converteu na janela | prompt |
 | 14/12/2026 | Conta de exposição ignorava a própria operação hipotética (mesmo id do `ignorar_op`), deixando aumento furar o teto diário | pular `ignorar_op` só nas pendentes, nunca na hipotética (`limites.orcamentos_efetivos`) + teste | prompt |
 | 14/12/2026 | Cópia de arquivo `.db` sem o `-wal` perde as últimas escritas | backup usa `sqlite3 .backup` (cópia consistente) e confere `integrity_check` | infra |
 | 14/12/2026 | `codex exec "<prompt>"` em segundo plano travou esperando stdin | passar o pedido por stdin: `codex exec … - < pedido.md` | infra |
