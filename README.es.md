@@ -6,9 +6,26 @@ Sistema que gestiona anuncios en **Meta Ads** y en **Google Ads** para varios cl
 cada anuncio con reglas fijas, propone pausar o tocar el presupuesto, pide tu aprobación en el panel y solo entonces ejecuta,
 siempre dentro de los límites que tú aprobaste. La IA sugiere; **quien mueve el dinero es código determinístico**.
 
-> **Estado actual (v0.1.0): en construcción, solo en SIMULACIÓN.** Meta y Google son simuladores que imitan las API oficiales.
+> **Estado actual (v0.2.0): en construcción, solo en SIMULACIÓN.** Meta y Google son simuladores que imitan las API oficiales.
 > No se ha tocado ninguna cuenta real. Lo que falta probar con las claves reales está en
 > [`VALIDAR-COM-CHAVES.md`](VALIDAR-COM-CHAVES.md).
+
+## Probar ahora (simulación)
+
+| Dónde | Dirección | Usuario / contraseña |
+|---|---|---|
+| VPS de prueba | https://japa.inema.club | `admin` / `simulacao123` (todo) · `cliente` / `simulacao123` (solo el SIM-A) |
+| Tu máquina | `operacao/demo-local.sh` → http://127.0.0.1:8710 | los mismos |
+
+La contraseña `simulacao123` solo sirve en la simulación: con el modo real activado, el panel rechaza el inicio de sesión con ella.
+
+- **[`SIMULACAO.md`](SIMULACAO.md)**: guía completa de la simulación, con lo que se simula, un recorrido de prueba en el
+  panel, cómo ejecutarla en tu máquina o en una VPS, los escenarios de fallo y lo que la simulación demuestra y lo que no.
+- **[`TORNAR-REAL.md`](TORNAR-REAL.md)**: cómo pasar a las cuentas reales de Meta y Google, paso a paso.
+  Muestra las credenciales, el cliente real, la fase de solo lectura en sombra, la escritura con aprobación y las
+  carencias que aún faltan en el código.
+
+## Qué hace
 
 ## Qué hace
 
@@ -43,6 +60,7 @@ Subir de nivel: solo un humano, en el panel, escribiendo el nivel y el cliente. 
 | 1 | Pruebas locales (unidad, panel, freno) | `python3 -m unittest discover -s testes -t . -v` | ⚙️ |
 | 2 | Carga: varias manos disputando el mismo sobre | `python3 testes/carga/duas_maos.py --processos 8 --ops 200` | ⚙️ |
 | 3 | De punta a punta acelerado (17 escenarios + 30 días, 2 clientes) | `python3 -m trafego e2e --dias 30 --cenarios todos --semente 42` | ⚙️ |
+| 3b | Ejecutar la simulación en tu máquina (sin Docker) | `operacao/demo-local.sh` | ⚙️ |
 | 4 | Desplegar en la VPS (la primera vez siembra clientes simulados y usuarios) | `operacao/instalar.sh --primeira` | 🧠 |
 | 5 | Actualizar la VPS | `operacao/instalar.sh` | 🧠 |
 | 6 | Operación continua: recolección, juez, ejecución de las aprobadas cada 5 min | servicio `nucleo` del compose (`trafego daemon`) | ⚙️ |
@@ -84,5 +102,5 @@ Códigos de salida: 0 ok · 2 entrada · 3 bloqueado por regla · 4 parada gener
 
 ## Archivos
 
-`PLANO.md` (plan), `ANALISE.md` (análisis de la solicitud original), `DECISOES.md`, `SEGURANCA.md`, `FALHAS.md`,
+`SIMULACAO.md` (guía de la simulación), `TORNAR-REAL.md` (paso a real), `PLANO.md` (plan), `ANALISE.md` (análisis de la solicitud original), `DECISOES.md`, `SEGURANCA.md`, `FALHAS.md`,
 `CHANGELOG.md`, `VALIDAR-COM-CHAVES.md`, `CONTINUAR.md` (retomar el trabajo), `simulador/contrato/` (contrato de las API).

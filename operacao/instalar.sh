@@ -32,6 +32,9 @@ if [ "${1:-}" = "--primeira" ]; then
       [ -f segredos/painel-\$1.txt ] || (umask 077; openssl rand -base64 18 | tr -d '/+=' > segredos/painel-\$1.txt)
       $DC run --rm --no-deps -T painel python3 -m painel.usuarios add \$1 --papel \$2 < segredos/painel-\$1.txt
     done
+    for u in 'admin admin' 'cliente cliente:SIM-A'; do set -- \$u
+      printf 'simulacao123\\n' | $DC run --rm --no-deps -T painel python3 -m painel.usuarios add \$1 --papel \$2
+    done
     chown -R 10001:10001 dados; chmod 600 segredos/painel-*.txt; chown root:root segredos/painel-*.txt"
 fi
 

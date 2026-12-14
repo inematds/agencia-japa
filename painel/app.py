@@ -31,6 +31,8 @@ app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 COOKIE = "japa_sessao"
 DURACAO = 12 * 3600
 _tentativas: dict[str, list[float]] = {}
+# Senha padrão da SIMULAÇÃO (usuários admin e cliente). Pública no README: no modo real ela é recusada no login.
+SENHA_DEMO = "simulacao123"
 
 
 # ------------------------------------------------------------------ segredos e usuários
@@ -160,6 +162,9 @@ def login(req: Request, usuario: str = Form(...), senha: str = Form(...)):
         _tentativas[ip] = t
         return HTMLResponse(_pagina("login.html", None, erro="Usuário ou senha não conferem."), 401)
     _tentativas.pop(ip, None)
+    if os.environ.get("TRAFEGO_PERMITE_REAL") == "1" and hmac.compare_digest(senha, SENHA_DEMO):
+        return HTMLResponse(_pagina("login.html", None, erro="Senha padrão da simulação não vale no modo real. "
+                                    "Troque a senha (python3 -m painel.usuarios add <nome>)."), 403)
     sess = {"u": usuario, "p": u["papel"], "csrf": secrets.token_urlsafe(24), "exp": int(agora + DURACAO)}
     r = RedirectResponse("/", 303)
     r.set_cookie(COOKIE, _assinar(sess), max_age=DURACAO, httponly=True, samesite="strict",

@@ -6,9 +6,26 @@ A system that manages ads on **Meta Ads** and **Google Ads** for several clients
 each ad with a fixed rule, proposes pausing or changing the budget, asks for your approval on the dashboard and only then executes,
 always within limits you have approved. The AI suggests; **what touches the money is deterministic code**.
 
-> **Current status (v0.1.0): under construction, SIMULATION only.** Meta and Google are simulators that mimic the official APIs.
+> **Current status (v0.2.0): under construction, SIMULATION only.** Meta and Google are simulators that mimic the official APIs.
 > No real account has been touched. What still needs to be proven with the real keys is in
 > [`VALIDAR-COM-CHAVES.md`](VALIDAR-COM-CHAVES.md).
+
+## Test it now (simulation)
+
+| Where | Address | Username / password |
+|---|---|---|
+| Test VPS | https://japa.inema.club | `admin` / `simulacao123` (everything) · `cliente` / `simulacao123` (SIM-A only) |
+| Your machine | `operacao/demo-local.sh` → http://127.0.0.1:8710 | the same |
+
+The password `simulacao123` only works in the simulation: with real mode turned on, the panel refuses login with it.
+
+- **[`SIMULACAO.md`](SIMULACAO.md)**: complete guide to the simulation, covering what is simulated, a test script for the
+  panel, how to run it on your machine or on a VPS, the failure scenarios, and what the simulation does and does not prove.
+- **[`TORNAR-REAL.md`](TORNAR-REAL.md)**: how to move to real Meta and Google accounts, step by step.
+  It shows the credentials, the real client, the read-only shadow phase, writing with approval, and the gaps that
+  are still missing in the code.
+
+## What it does
 
 ## What it does
 
@@ -43,6 +60,7 @@ Moving up a level: only a human, on the dashboard, by typing the level and the c
 | 1 | Local tests (unit, dashboard, brake) | `python3 -m unittest discover -s testes -t . -v` | ⚙️ |
 | 2 | Load: several hands competing for the same envelope | `python3 testes/carga/duas_maos.py --processos 8 --ops 200` | ⚙️ |
 | 3 | Accelerated end-to-end (17 scenarios + 30 days, 2 clients) | `python3 -m trafego e2e --dias 30 --cenarios todos --semente 42` | ⚙️ |
+| 3b | Run the simulation on your machine (no Docker) | `operacao/demo-local.sh` | ⚙️ |
 | 4 | Deploy to the VPS (first time seeds simulated clients and users) | `operacao/instalar.sh --primeira` | 🧠 |
 | 5 | Update the VPS | `operacao/instalar.sh` | 🧠 |
 | 6 | Continuous operation: collection, judge, execution of approved items every 5 min | compose `nucleo` service (`trafego daemon`) | ⚙️ |
@@ -84,5 +102,5 @@ Exit codes: 0 ok · 2 input · 3 blocked by rule · 4 global stop · 5 mode (sha
 
 ## Files
 
-`PLANO.md` (plan), `ANALISE.md` (analysis of the original request), `DECISOES.md`, `SEGURANCA.md`, `FALHAS.md`,
+`SIMULACAO.md` (simulation guide), `TORNAR-REAL.md` (going live), `PLANO.md` (plan), `ANALISE.md` (analysis of the original request), `DECISOES.md`, `SEGURANCA.md`, `FALHAS.md`,
 `CHANGELOG.md`, `VALIDAR-COM-CHAVES.md`, `CONTINUAR.md` (resuming the work), `simulador/contrato/` (API contract).

@@ -33,7 +33,8 @@ class TestPainel(unittest.TestCase):
                     "'SIMULADO Pesquisa 1','ATIVO','ENABLED',5000,'customers/SIM-G-A1/campaignBudgets/2001',?, 'simulado')", (sid,))
         con.close()
         us = {"nei": {"hash": painel.hash_senha("senha-do-nei-123"), "papel": "admin"},
-              "cliente-a": {"hash": painel.hash_senha("senha-cliente-a-1"), "papel": "cliente:SIM-A"}}
+              "cliente-a": {"hash": painel.hash_senha("senha-cliente-a-1"), "papel": "cliente:SIM-A"},
+              "admin": {"hash": painel.hash_senha(painel.SENHA_DEMO), "papel": "admin"}}
         gravar_json_atomico(dir_dados() / "usuarios.json", us)
         cls.painel = painel
         cls.TestClient = TestClient
@@ -55,6 +56,18 @@ class TestPainel(unittest.TestCase):
     def test_sem_sessao_redireciona(self):
         r = self.cli().get("/")
         self.assertEqual((r.status_code, r.headers["location"]), (303, "/login"))
+
+    def test_senha_demo_so_na_simulacao(self):
+        import os
+        self.cli("admin", self.painel.SENHA_DEMO)  # simulação: entra
+        os.environ["TRAFEGO_PERMITE_REAL"] = "1"
+        try:
+            r = self.cli().post("/login", data={"usuario": "admin", "senha": self.painel.SENHA_DEMO})
+            self.assertEqual(r.status_code, 403)
+            self.assertNotIn("set-cookie", r.headers)
+            self.cli("nei", "senha-do-nei-123")  # senha própria segue valendo no real
+        finally:
+            os.environ.pop("TRAFEGO_PERMITE_REAL", None)
 
     def test_senha_errada(self):
         r = self.cli().post("/login", data={"usuario": "nei", "senha": "errada"})

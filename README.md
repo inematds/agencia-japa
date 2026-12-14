@@ -6,9 +6,24 @@ Sistema que cuida de anúncios no **Meta Ads** e no **Google Ads** para vários 
 cada anúncio com regra fixa, propõe pausar ou mexer no orçamento, pede sua aprovação no painel e só então executa,
 sempre dentro de limites que você aprovou. A IA sugere; **quem mexe no dinheiro é código determinístico**.
 
-> **Estado atual (v0.1.0): em construção, só em SIMULAÇÃO.** Meta e Google são simuladores que imitam as APIs oficiais.
+> **Estado atual (v0.2.0): em construção, só em SIMULAÇÃO.** Meta e Google são simuladores que imitam as APIs oficiais.
 > Nenhuma conta real foi tocada. O que falta provar com as chaves reais está em
 > [`VALIDAR-COM-CHAVES.md`](VALIDAR-COM-CHAVES.md).
+
+## Testar agora (simulação)
+
+| Onde | Endereço | Usuário / senha |
+|---|---|---|
+| VPS de teste | https://japa.inema.club | `admin` / `simulacao123` (tudo) · `cliente` / `simulacao123` (só o SIM-A) |
+| Sua máquina | `operacao/demo-local.sh` → http://127.0.0.1:8710 | os mesmos |
+
+A senha `simulacao123` vale só na simulação: com o modo real ligado, o painel recusa o login com ela.
+
+- **[`SIMULACAO.md`](SIMULACAO.md)**: guia completo da simulação, com o que é simulado, um roteiro de teste no
+  painel, como rodar na sua máquina ou numa VPS, os cenários de falha e o que a simulação prova e o que não prova.
+- **[`TORNAR-REAL.md`](TORNAR-REAL.md)**: como passar para as contas reais do Meta e do Google, passo a passo.
+  Mostra as credenciais, o cliente real, a fase só de leitura em sombra, a escrita com aprovação e as lacunas que
+  ainda faltam no código.
 
 ## O que ele faz
 
@@ -43,6 +58,7 @@ Subir de nível: só um humano, no painel, digitando o nível e o cliente. Desce
 | 1 | Testes locais (unidade, painel, freio) | `python3 -m unittest discover -s testes -t . -v` | ⚙️ |
 | 2 | Carga: várias mãos disputando o mesmo envelope | `python3 testes/carga/duas_maos.py --processos 8 --ops 200` | ⚙️ |
 | 3 | Ponta a ponta acelerado (17 cenários + 30 dias, 2 clientes) | `python3 -m trafego e2e --dias 30 --cenarios todos --semente 42` | ⚙️ |
+| 3b | Rodar a simulação na sua máquina (sem Docker) | `operacao/demo-local.sh` | ⚙️ |
 | 4 | Implantar na VPS (primeira vez semeia clientes simulados e usuários) | `operacao/instalar.sh --primeira` | 🧠 |
 | 5 | Atualizar a VPS | `operacao/instalar.sh` | 🧠 |
 | 6 | Operação contínua: coleta, juiz, execução das aprovadas a cada 5 min | serviço `nucleo` do compose (`trafego daemon`) | ⚙️ |
@@ -50,7 +66,7 @@ Subir de nível: só um humano, no painel, digitando o nível e o cliente. Desce
 | 8 | Backup criptografado diário (14 dias) | timer `agencia-japa-backup.timer` → `operacao/backup.sh` | ⚙️ |
 | 9 | Conferir saúde | `docker compose -p agencia-japa exec nucleo python3 -m trafego saude --janela 48h` | ⚙️ |
 | 10 | Diagnóstico/estratégia/criativos de um cliente (pela assinatura, nunca API) | `TRAFEGO_IA_MOTOR=assinatura python3 -m trafego ia --cliente <id>` | 🤖 |
-| 11 | Trocar uma plataforma para real (depois das chaves e da autorização) | `operacao/modo.sh real meta <cliente> --por <nome>` | 🧠 |
+| 11 | Trocar uma plataforma para real (depois das chaves e da autorização; roteiro em `TORNAR-REAL.md`) | `operacao/modo.sh real meta <cliente> --por <nome>` | 🧠 |
 
 ## Linha de comando
 
@@ -84,5 +100,5 @@ Códigos de saída: 0 ok · 2 entrada · 3 bloqueado por regra · 4 parada geral
 
 ## Arquivos
 
-`PLANO.md` (plano), `ANALISE.md` (análise do pedido original), `DECISOES.md`, `SEGURANCA.md`, `FALHAS.md`,
+`SIMULACAO.md` (guia da simulação), `TORNAR-REAL.md` (passagem para o real), `PLANO.md` (plano), `ANALISE.md` (análise do pedido original), `DECISOES.md`, `SEGURANCA.md`, `FALHAS.md`,
 `CHANGELOG.md`, `VALIDAR-COM-CHAVES.md`, `CONTINUAR.md` (retomar o trabalho), `simulador/contrato/` (contrato das APIs).
