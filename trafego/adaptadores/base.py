@@ -82,6 +82,9 @@ class Http:
                 if 200 <= status < 300:
                     return dados, cabs
                 erro = classificar(status, dados)
+            if escrita and isinstance(erro, (ErroLimite, ErroTransitorio)):
+                # 5xx/429 numa escrita: não dá para saber se aplicou -> reconciliar lendo a plataforma
+                raise ErroIncerto(f"escrita sem confirmação ({type(erro).__name__}: {erro})", erro.http, erro.corpo)
             if escrita or not isinstance(erro, (ErroLimite, ErroTransitorio)) or tentativa >= self.tentativas:
                 raise erro
             self.dormir(min(self.espera_base * (2 ** (tentativa - 1)), 30))
@@ -104,6 +107,8 @@ class Adaptador:
 
     def _conferir_id(self, *ids: str) -> None:
         for i in ids:
+            if isinstance(i, bool) or i is None:
+                raise ErroParametro("id inválido")
             sim = "SIM-" in str(i)
             if self.modo == "real" and sim:
                 raise ErroParametro(f"modo real recusa id simulado: {i}")

@@ -198,6 +198,18 @@ def conferir_estouro(con, relogio, plataforma, dia, limites) -> dict | None:
                         (dia,)).fetchone()["s"]
     if total > limites["teto_diario_centavos"]:
         achados.append({"total_dia": total, "teto": limites["teto_diario_centavos"]})
+    teto_p = limites.get("por_plataforma", {}).get(plataforma, {}).get("teto_diario_centavos")
+    if teto_p is not None:
+        tp = con.execute("SELECT COALESCE(SUM(m.gasto_centavos),0) s FROM metricas_dia m JOIN entidades e ON "
+                         "e.plataforma=m.plataforma AND e.entidade_id=m.entidade_id WHERE e.tipo='campanha' AND "
+                         "m.plataforma=? AND m.dia=?", (plataforma, dia)).fetchone()["s"]
+        if tp > teto_p:
+            achados.append({"plataforma_dia": tp, "teto_plataforma": teto_p})
+    mes = con.execute("SELECT COALESCE(SUM(m.gasto_centavos),0) s FROM metricas_dia m JOIN entidades e ON "
+                      "e.plataforma=m.plataforma AND e.entidade_id=m.entidade_id WHERE e.tipo='campanha' AND "
+                      "m.dia >= ?", (dia[:8] + "01",)).fetchone()["s"]
+    if mes > limites["teto_mensal_centavos"]:
+        achados.append({"total_mes": mes, "teto_mensal": limites["teto_mensal_centavos"]})
     if not achados:
         return None
     if not controle.travado(con):

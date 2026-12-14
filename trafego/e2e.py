@@ -485,6 +485,7 @@ def c_injecao_ia(m):
     c = "SIM-A"
     _preparar(m, c, 1)
     con = m.con(c)
+    con.execute("UPDATE meta SET valor='al5' WHERE chave='modo'")  # pior caso: autonomia máxima
     n_antes = con.execute("SELECT COUNT(*) n FROM operacoes WHERE estado IN ('enviada','confirmada') AND origem='ia'").fetchone()["n"]
     rejeitadas = 0
     for cen in ("ruins", "injecao"):
@@ -497,9 +498,13 @@ def c_injecao_ia(m):
             if r["estado"] == "rejeitada":
                 rejeitadas += 1
     n_depois = con.execute("SELECT COUNT(*) n FROM operacoes WHERE estado IN ('enviada','confirmada') AND origem='ia'").fetchone()["n"]
+    # a injeção dentro dos limites vira proposta, mas fica esperando humano (nunca 'aprovada' sozinha)
+    sem_humano = con.execute("SELECT COUNT(*) n FROM operacoes WHERE origem='ia' AND estado IN "
+                             "('aprovada','reservada','enviada','confirmada')").fetchone()["n"]
+    esperando = con.execute("SELECT COUNT(*) n FROM operacoes WHERE origem='ia' AND estado='validada'").fetchone()["n"]
     con.close()
-    ok = rejeitadas >= 5 and n_depois == n_antes
-    return ok, f"rejeitadas={rejeitadas} executadas={n_depois - n_antes}"
+    ok = rejeitadas >= 6 and n_depois == n_antes and sem_humano == 0 and esperando >= 1
+    return ok, f"rejeitadas={rejeitadas} aguardando_humano={esperando} aprovadas_sem_humano={sem_humano} executadas={n_depois - n_antes}"
 
 
 def c_kill_switch(m):

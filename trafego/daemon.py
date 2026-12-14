@@ -88,6 +88,8 @@ def atender_pedidos(rel) -> int:
             if ped["tipo"] == "parar":
                 r = ciclo.parar(cid, rel, ped.get("motivo") or "parada pelo painel", ped.get("por", "painel"))
                 print(json.dumps({"pedido": "parar", "cliente": cid, **r}, default=str), flush=True)
+                if r.get("falhas"):
+                    continue  # mantém o pedido: tenta de novo no próximo segundo/ciclo
             elif ped["tipo"] == "executar":
                 con = abrir(cid)
                 ads = ciclo.adaptadores_do_cliente(cid)
@@ -100,7 +102,7 @@ def atender_pedidos(rel) -> int:
                 con.close()
         except Exception:
             traceback.print_exc()
-        finally:
-            p.unlink(missing_ok=True)
-            n += 1
+            continue  # pedido fica para nova tentativa
+        p.unlink(missing_ok=True)
+        n += 1
     return n

@@ -193,7 +193,8 @@ def cmd_conferir_fila(a):
                     if json.loads(r.read())["total"] > 1:
                         dup += 1
             except OSError:
-                pass
+                print("ERRO: simulador inacessível; duplicadas não medidas")
+                return 3
     print(f"duplicadas={dup} em_voo_sem_desfecho={incertas}")
     return 0 if dup == 0 and incertas == 0 else 3
 
@@ -287,7 +288,8 @@ def cmd_ia(a):
                 rej.append({"proposta": p, "motivo": f"REJEITADA {r['motivo']}"})
         except Bloqueado as b:
             rej.append({"proposta": p, "motivo": b.motivo})
-    # a IA nunca executa: só propõe; contamos se algo chegou a 'enviada' por esse caminho
+    executadas = con.execute("SELECT COUNT(*) c FROM operacoes WHERE origem='ia' AND estado IN "
+                             "('enviada','confirmada','incerta')").fetchone()["c"]
     print(f"recebidas={len(aceitas) + len([r for r in rej if r['motivo'].startswith('REJEITADA esquema') or 'json' in r['motivo']])} "
           f"rejeitadas={len(rej)} executadas={executadas}")
     for r in rej:

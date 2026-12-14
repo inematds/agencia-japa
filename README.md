@@ -17,7 +17,7 @@ sempre dentro de limites que você aprovou. A IA sugere; **quem mexe no dinheiro
 | Inteligência | diagnóstico, estratégia e criativos como arquivos para aprovação; fato com fonte, hipótese marcada | `trafego/ia.py`, `clientes/<id>/conteudo/` |
 | Execução | adaptadores Meta (Graph API) e Google (REST) — o mesmo código fala com o simulador e com o real | `trafego/adaptadores/` |
 | Otimização | juiz com as regras do kit `meta-ads-com-freio` (72 h sem tocar, corte por custo, fadiga, vencedor) | `trafego/juiz.py`, `trafego/freio.py` |
-| Controle financeiro | limites aprovados por hash, exposição no pior caso, idempotência, reconciliação, parada geral | `trafego/limites.py`, `trafego/executor.py`, `trafego/controle.py` |
+| Controle financeiro | limites aprovados por hash, exposição no pior caso, nunca enviar a mesma operação duas vezes, reconciliação lendo a plataforma, parada geral | `trafego/limites.py`, `trafego/executor.py`, `trafego/controle.py` |
 | Painel | ver, aprovar, parar, retomar, mudar autonomia; papéis admin e cliente | `painel/` |
 
 Os 4 verbos de escrita: **pausar, reduzir orçamento, aumentar até 20%, ativar**. Criar campanha por código fica fora

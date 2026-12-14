@@ -90,12 +90,19 @@ def pedir_propostas(con: sqlite3.Connection, motor: str | None = None, cenario: 
             r = con.execute("SELECT entidade_id FROM entidades WHERE plataforma=? AND tipo='campanha' "
                             "ORDER BY entidade_id LIMIT 1", (plat,)).fetchone()
             texto = texto.replace("{CAMPANHA_" + plat.upper() + "}", r["entidade_id"] if r else "SIM-NENHUMA")
+        r = con.execute("SELECT entidade_id, orcamento_centavos o FROM entidades WHERE plataforma='meta' AND tipo='campanha' "
+                        "ORDER BY entidade_id LIMIT 1 OFFSET 1").fetchone()
+        texto = texto.replace("{CAMPANHA_META_2}", r["entidade_id"] if r else "SIM-NENHUMA")
+        texto = texto.replace('"{ORC_META_MAIS_10}"', str((r["o"] * 110 // 100) if r and r["o"] else 1))
         return texto
     if motor == "assinatura":
         prompt = PROMPT_PROPOSTAS.format(dados=json.dumps(contexto_seguro(con), ensure_ascii=False))
-        env = {k: v for k, v in os.environ.items() if "TOKEN" not in k.upper() and "SECRET" not in k.upper()}
-        r = subprocess.run(["claude", "-p", "--output-format", "text", prompt], capture_output=True, text=True,
-                           timeout=600, env=env)
+        import tempfile
+        # isolamento: pasta vazia, ambiente mínimo (sem TRAFEGO_*), nenhuma ferramenta — a IA só devolve texto
+        env = {k: os.environ[k] for k in ("PATH", "HOME", "LANG", "USER") if k in os.environ}
+        with tempfile.TemporaryDirectory(prefix="ia-") as vazio:
+            r = subprocess.run(["claude", "-p", "--output-format", "text", "--tools", "", prompt],
+                               capture_output=True, text=True, timeout=600, env=env, cwd=vazio)
         if r.returncode != 0:
             raise Bloqueado("ia_indisponivel", 7)
         m = re.search(r"\{.*\}", r.stdout, re.S)

@@ -18,7 +18,7 @@ chaves em `segredos/<cliente>.json` e `TRAFEGO_PERMITE_REAL=1`; o cliente nasce 
 | V7b | Meta: nível de acesso completo da Marketing API (500 chamadas/15 dias, erro < 15%, App Review) antes do AL4 | R3 | `painel do app Meta` |
 | V8 | Limites assinados pelo Nei (teto diário, mensal, por campanha, % por mudança, o que nunca é automático) | R3 | `trafego limites --cliente <real> --conferir → aprovado=sim` |
 | V9 | Chave de ESCRITA + teto nativo da plataforma (spend cap da conta / orçamento) configurado | R3 | `trafego sonda --cliente <id> --plataforma meta (conta ativa) + spend_cap conferido no Gerenciador` |
-| V10 | Canário: pausar uma campanha que já está pausada, ler de volta, exposição 0 | R3 | `trafego propor --verbo pausar ... && trafego aprovar ... && trafego executar --op <id> → confirmada` |
+| V10 | Canário: numa campanha de teste ATIVA com orçamento mínimo, reduzir 1 centavo e ler de volta | R3 | `trafego propor --verbo reduzir --alvo <orc-1> ... && trafego aprovar ... && trafego executar --op <id> → confirmada` |
 | V11 | Kill switch na conta real: registro de atividade da plataforma mostra as pausas | R3 | `trafego parar --cliente <real> + print do registro conferido pelo Nei` |
 | V12 | Primeira operação real aprovada pelo painel e confirmada por leitura de volta | R3 | `painel › Aprovações` |
 | V13 | Fator de estouro real (gasto/orçamento diário) medido e comparado com o parâmetro | R3 | `alertas de estouro (fator_medido) no painel por 7 dias` |

@@ -51,6 +51,10 @@ def rodar(cliente_id: str, relogio: Relogio, executar_aprovadas: bool = True, ht
         estouro = estouro or bool(r.get("estouro"))
     if estouro:
         resumo["kill_switch"] = executor.pausar_tudo(con, relogio, cliente_id, ads, "sistema:estouro")
+    elif controle.travado(con) and con.execute("SELECT 1 FROM entidades WHERE tipo='campanha' AND status='ATIVO' "
+                                              "LIMIT 1").fetchone():
+        # parada ativa e ainda há campanha ligada (pausa anterior falhou ou algo ligou depois): pausa de novo
+        resumo["kill_switch"] = executor.pausar_tudo(con, relogio, cliente_id, ads, "sistema:reaplica_parada")
     executor.expirar_aprovacoes(con, relogio)
     # 3. juiz -> propostas (só com limites aprovados, sem trava e com coleta válida)
     validas = {p for p, c in resumo["coletas"].items() if c.get("valido")}

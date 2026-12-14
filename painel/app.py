@@ -169,6 +169,9 @@ def login(req: Request, usuario: str = Form(...), senha: str = Form(...)):
 
 @app.post("/sair")
 def sair(req: Request, csrf: str = Form("")):
+    s = _ler_sessao(req)
+    if s and not _csrf_ok(s, csrf):
+        raise HTTPException(403, "Formulário vencido (CSRF).")
     r = RedirectResponse("/login", 303)
     r.delete_cookie(COOKIE)
     return r

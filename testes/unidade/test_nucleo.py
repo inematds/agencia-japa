@@ -22,7 +22,13 @@ class FalsoAd(Adaptador):
         self.incerto_proximo = 0
         self.erro = None
 
+    def listar(self, conta):
+        return [{"entidade_id": k, "tipo": "campanha" if k.startswith("C") else "anuncio", "status": v["status"],
+                 "orcamento_centavos": v.get("orc")} for k, v in self.m.items()]
+
     def ler(self, conta, ent):
+        if getattr(self, "ao_ler", None):
+            self.ao_ler()
         e = self.m[ent["entidade_id"]]
         return {"status": e["status"], "orcamento_centavos": e.get("orc")}
 
@@ -265,6 +271,51 @@ class TestRecuperacao(Base):
         self.assertEqual((est[op1], est[op2]), ("confirmada", "aprovada"))
         self.assertEqual(self.ad.envios, [])  # nada reenviado na varredura
         self.assertEqual(r, {"enviadas": 1, "reservadas": 1})
+
+
+class TestDefeitosRevisor(Base):
+    def test_5xx_na_escrita_vira_incerta_e_reconcilia(self):
+        from trafego.adaptadores.base import ErroTransitorio, Http
+        op = self.aprovada("reduzir", "C1", 18_000)
+
+        class Aplica5xx(FalsoAd):
+            def escrever(s, conta, ent, status=None, orcamento_centavos=None, chave=None):
+                s.envios.append(chave)
+                s.m[ent["entidade_id"]]["orc"] = orcamento_centavos
+                raise ErroIncerto("502 depois de aplicar")  # o Http converte 5xx de escrita em ErroIncerto
+        ad = Aplica5xx(self.mundo)
+        self.assertEqual(executor.executar(self.con, self.rel, "T1", op, ad, "act"), "confirmada")
+        # e o Http de fato converte: escrita com 5xx -> ErroIncerto
+        h = Http(tentativas_leitura=1)
+        h._uma = lambda *a: (502, {"error": {"message": "x"}}, {})
+        with self.assertRaises(ErroIncerto):
+            h.pedir("POST", "http://x", b"", {}, True, lambda st, d: ErroTransitorio("5xx", st, d))
+
+    def test_trava_durante_a_leitura_nao_envia(self):
+        op = self.aprovada("reduzir", "C1", 18_000)
+        self.ad.ao_ler = lambda: (controle.travar(self.con, self.rel, "parou no meio", "nei"), setattr(self.ad, "ao_ler", None))
+        with self.assertRaises(Bloqueado) as cm:
+            executor.executar(self.con, self.rel, "T1", op, self.ad, "act")
+        self.assertEqual(cm.exception.codigo, 4)
+        self.assertEqual(self.ad.envios, [])
+
+    def test_aumentar_nunca_automatico_mesmo_al5(self):
+        self.escrever_limites(dict(LIM, autonomia={"pausar": "al5", "ativar": "al5", "reduzir": "al5", "aumentar": "al5"}))
+        limites.aprovar(self.con, self.rel, "T1", "nei")
+        self.con.execute("UPDATE meta SET valor='al5' WHERE chave='modo'")
+        r = executor.propor(self.con, self.rel, "T1", "meta", "C1", "aumentar", 22_000, "juiz", "x")
+        self.assertEqual(r["motivo"], "aguardando_aprovacao")
+
+    def test_teto_mensal_trava_gasto_em_curso(self):
+        from trafego import coletor
+        lim = {**limites.PADRAO, **LIM, "teto_mensal_centavos": 50_000}
+        sid = self.con.execute("SELECT MAX(id) FROM snapshots").fetchone()[0]
+        for d in ("2026-12-01", "2026-12-05", "2026-12-10"):
+            self.con.execute("INSERT INTO metricas_dia VALUES ('meta','C1',?,20000,1,1,0,NULL,?,?, 'simulado')",
+                             (d, sid, iso(self.rel.agora())))
+        r = coletor.conferir_estouro(self.con, self.rel, "meta", "2026-12-10", lim)
+        self.assertTrue(any("total_mes" in a for a in r["achados"]))
+        self.assertTrue(controle.travado(self.con))
 
 
 class TestAprovacao(Base):

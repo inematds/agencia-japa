@@ -6,7 +6,9 @@ de volta. Operação incerta nunca é reenviada sem ler a plataforma.
 """
 from __future__ import annotations
 
+import contextlib
 import datetime as dt
+import fcntl
 import hashlib
 import json
 import sqlite3
@@ -17,6 +19,21 @@ from .base import Bloqueado, alertar, auditar
 from .relogio import Relogio, iso, ler_iso
 
 VERBOS = ("pausar", "ativar", "reduzir", "aumentar")
+SEMPRE_HUMANO = ("aumentar", "ativar")  # pode aumentar gasto: nunca automático, diga o limites.json o que disser
+
+
+@contextlib.contextmanager
+def um_executor(cliente_id: str):
+    """Um executor por cliente de cada vez (entre processos): evita que a varredura de um roube a reserva de outro."""
+    from .base import caminho_db
+    p = caminho_db(cliente_id).parent / "executor.lock"
+    p.parent.mkdir(parents=True, exist_ok=True)
+    with open(p, "a") as f:
+        fcntl.flock(f, fcntl.LOCK_EX)
+        try:
+            yield
+        finally:
+            fcntl.flock(f, fcntl.LOCK_UN)
 FINAIS = ("confirmada", "falhou", "rejeitada", "expirada")
 
 
@@ -60,7 +77,7 @@ def propor(con: sqlite3.Connection, relogio: Relogio, cliente_id: str, plataform
         alvo_centavos = None
         if ent["status"] == alvo_status:
             raise Bloqueado("REJEITADA ja_esta_assim", 3)
-    elif not isinstance(alvo_centavos, int):
+    elif not isinstance(alvo_centavos, int) or isinstance(alvo_centavos, bool):
         raise Bloqueado("REJEITADA alvo_nao_inteiro", 3)
     if origem in ("juiz", "ia"):
         aberta = con.execute("SELECT id, estado FROM operacoes WHERE plataforma=? AND entidade_id=? AND verbo=? AND estado IN "
@@ -106,7 +123,7 @@ def propor(con: sqlite3.Connection, relogio: Relogio, cliente_id: str, plataform
             con.execute("INSERT INTO shadow(op_id, registrada_em, metricas_antes) VALUES (?,?,?)",
                         (op_id, agora, json.dumps(metricas)))
             estado, motivo = "validada", "shadow"
-        elif m == "al5" and lim["autonomia"].get(verbo) == "al5":
+        elif m == "al5" and lim["autonomia"].get(verbo) == "al5" and verbo not in SEMPRE_HUMANO:
             _mudar(con, relogio, op_id, "aprovada", "regra_al5")
             estado, motivo = "aprovada", "regra_al5"
         elif m in ("al4", "al5"):
@@ -208,13 +225,18 @@ def _bate(op, lido) -> bool:
 
 
 def executar(con: sqlite3.Connection, relogio: Relogio, cliente_id: str, op_id: int, ad: Adaptador, conta: str) -> str:
+    with um_executor(cliente_id):
+        return _executar(con, relogio, cliente_id, op_id, ad, conta)
+
+
+def _executar(con: sqlite3.Connection, relogio: Relogio, cliente_id: str, op_id: int, ad: Adaptador, conta: str) -> str:
     op = con.execute("SELECT * FROM operacoes WHERE id=?", (op_id,)).fetchone()
     if not op or op["cliente_id"] != cliente_id:
         raise Bloqueado("BLOQUEADO op_inexistente", 2)
     if op["estado"] in FINAIS:
         return op["estado"]  # idempotente: nada a fazer
     if op["estado"] == "incerta":
-        return reconciliar(con, relogio, cliente_id, op_id, ad, conta)
+        return _reconciliar(con, relogio, cliente_id, op_id, ad, conta)
     t = controle.travado(con)
     if t:
         raise Bloqueado("BLOQUEADO kill_switch", 4)
@@ -265,6 +287,10 @@ def executar(con: sqlite3.Connection, relogio: Relogio, cliente_id: str, op_id: 
         con.execute("COMMIT")
         return "falhou"
     _tx(con)
+    if controle.travado(con):  # parada acionada durante a leitura: não envia
+        _mudar(con, relogio, op_id, "falhou", "kill_switch antes do envio")
+        con.execute("COMMIT")
+        raise Bloqueado("BLOQUEADO kill_switch", 4)
     _mudar(con, relogio, op_id, "enviada")
     con.execute("COMMIT")
     try:
@@ -277,7 +303,7 @@ def executar(con: sqlite3.Connection, relogio: Relogio, cliente_id: str, op_id: 
         _mudar(con, relogio, op_id, "incerta", str(e)[:200])
         alertar(con, relogio, "aviso", f"Operação {op_id} sem resposta da plataforma: será reconciliada antes de qualquer reenvio")
         con.execute("COMMIT")
-        return reconciliar(con, relogio, cliente_id, op_id, ad, conta)
+        return _reconciliar(con, relogio, cliente_id, op_id, ad, conta)
     except ErroPlataforma as e:
         return _falha_plataforma(con, relogio, op_id, e, enviada=True)
     return _confirmar(con, relogio, op_id, ad, conta, ent)
@@ -315,6 +341,11 @@ def _falha_plataforma(con, relogio, op_id, e, enviada: bool) -> str:
 
 
 def reconciliar(con: sqlite3.Connection, relogio: Relogio, cliente_id: str, op_id: int, ad: Adaptador, conta: str) -> str:
+    with um_executor(cliente_id):
+        return _reconciliar(con, relogio, cliente_id, op_id, ad, conta)
+
+
+def _reconciliar(con: sqlite3.Connection, relogio: Relogio, cliente_id: str, op_id: int, ad: Adaptador, conta: str) -> str:
     """Lê a plataforma. Se o alvo está lá: confirmada. Se não: falhou (nunca reenvia por conta própria)."""
     op = con.execute("SELECT * FROM operacoes WHERE id=?", (op_id,)).fetchone()
     if op["estado"] != "incerta":
@@ -338,6 +369,11 @@ def reconciliar(con: sqlite3.Connection, relogio: Relogio, cliente_id: str, op_i
 
 
 def varrer_em_voo(con: sqlite3.Connection, relogio: Relogio, cliente_id: str, adaptadores: dict) -> dict:
+    with um_executor(cliente_id):
+        return _varrer(con, relogio, cliente_id, adaptadores)
+
+
+def _varrer(con: sqlite3.Connection, relogio: Relogio, cliente_id: str, adaptadores: dict) -> dict:
     """Depois de uma queda: 'enviada' sem desfecho -> lê a plataforma (confirmada/falhou); 'reservada' (nunca saiu)
     -> volta para 'aprovada'. Roda no início de cada ciclo, com um único executor por cliente."""
     r = {"enviadas": 0, "reservadas": 0}
@@ -354,7 +390,7 @@ def varrer_em_voo(con: sqlite3.Connection, relogio: Relogio, cliente_id: str, ad
         _mudar(con, relogio, op["id"], "incerta", "recuperada: enviada sem desfecho")
         con.execute("COMMIT")
         ad, conta = adaptadores[op["plataforma"]]
-        reconciliar(con, relogio, cliente_id, op["id"], ad, conta)
+        _reconciliar(con, relogio, cliente_id, op["id"], ad, conta)
         r["enviadas"] += 1
     return r
 
@@ -363,11 +399,25 @@ def varrer_em_voo(con: sqlite3.Connection, relogio: Relogio, cliente_id: str, ad
 
 def pausar_tudo(con: sqlite3.Connection, relogio: Relogio, cliente_id: str, adaptadores: dict, por: str) -> dict:
     """Pausa toda campanha ATIVA do cliente em todas as plataformas. Sem limites/aprovação: é proteção."""
+    with um_executor(cliente_id):
+        return _pausar_tudo(con, relogio, cliente_id, adaptadores, por)
+
+
+def _pausar_tudo(con, relogio, cliente_id, adaptadores, por) -> dict:
     feitas, falhas = 0, []
     for plat, (ad, conta) in adaptadores.items():
-        for ent in con.execute("SELECT * FROM entidades WHERE plataforma=? AND tipo='campanha' AND status='ATIVO'",
-                               (plat,)).fetchall():
-            ent = dict(ent)
+        ativas = {r["entidade_id"]: dict(r) for r in con.execute(
+            "SELECT * FROM entidades WHERE plataforma=? AND tipo='campanha' AND status='ATIVO'", (plat,))}
+        try:  # a verdade é a plataforma: pega também o que um 'ativar' em voo ligou depois da última coleta
+            for e in (ad.listar(conta) or []):
+                if e["tipo"] == "campanha" and e["status"] == "ATIVO" and e["entidade_id"] not in ativas:
+                    r = con.execute("SELECT * FROM entidades WHERE plataforma=? AND entidade_id=?",
+                                    (plat, e["entidade_id"])).fetchone()
+                    if r:
+                        ativas[e["entidade_id"]] = dict(r)
+        except ErroPlataforma:
+            pass  # sem leitura: pausa pelo que o banco sabe; o próximo ciclo tenta de novo
+        for ent in ativas.values():
             agora = iso(relogio.agora())
             chave = chave_idem(cliente_id, plat, ent["entidade_id"], "pausar", f"KILL-{agora}", ent["snapshot_id"])
             _tx(con)
@@ -387,7 +437,7 @@ def pausar_tudo(con: sqlite3.Connection, relogio: Relogio, cliente_id: str, adap
                 _tx(con)
                 _mudar(con, relogio, op_id, "incerta", "kill switch sem resposta")
                 con.execute("COMMIT")
-                st = reconciliar(con, relogio, cliente_id, op_id, ad, conta)
+                st = _reconciliar(con, relogio, cliente_id, op_id, ad, conta)
             except ErroPlataforma as e:
                 st = _falha_plataforma(con, relogio, op_id, e, enviada=True)
             if st == "confirmada":
