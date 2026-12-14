@@ -139,9 +139,15 @@ def cmd_modo(a):
 
 def cmd_integridade(a):
     import sqlite3
-    con = sqlite3.connect(f"file:{Path(a.db).resolve()}?mode=ro", uri=True)  # só leitura: serve para backup restaurado
-    con.row_factory = sqlite3.Row
-    ok, n, ult = conferir_cadeia(con)
+    alvo = Path(a.db).resolve()
+    try:
+        con = sqlite3.connect(f"file:{alvo}?mode=ro", uri=True)  # só leitura
+        con.row_factory = sqlite3.Row
+        ok, n, ult = conferir_cadeia(con)
+    except sqlite3.OperationalError:  # cópia restaurada em pasta só leitura (WAL sem -shm): abre como imutável
+        con = sqlite3.connect(f"file:{alvo}?immutable=1", uri=True)
+        con.row_factory = sqlite3.Row
+        ok, n, ult = conferir_cadeia(con)
     print(f"cadeia_auditoria={'OK' if ok else 'QUEBRADA'} linhas={n} hash_ledger={hash_ledger(con)}")
     return 0 if ok else 3
 
