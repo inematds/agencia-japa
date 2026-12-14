@@ -17,7 +17,7 @@
    - `operacao/inventario.sh --comparar` → `faltando=0 reinicios_terceiros=0`
 2. Escrever o resultado (saída real dos comandos) em `VALIDACAO.md` na seção "S3 — 48 h" (trocar "em andamento" pelo
    resultado). Se passou: README (PT/EN/ES) e guia trocam "operação de 48 h em andamento" por "48 h de operação contínua
-   sem falha" — só se passou. Commit (autor inematds) + push.
+   sem falha" — só se passou. Commit (autor inematds); push só se `git remote -v` já tiver o origin (o repo só é criado após o Nei responder o G4).
 3. Avisar o Nei no v3 com tarja vermelha: `~/projetos/wifi/scripts/avisa-v3.sh "🟥🟥🟥 agencia-japa (INEMA Traffic AI): ..."`
    dizendo o resultado das 48 h, o link https://japa.inema.club, o link do guia, e que as chaves reais seguem pendentes
    (VALIDAR-COM-CHAVES.md). NUNCA mandar senha. Se falhou: dizer o que falhou, com a saída.
