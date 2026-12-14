@@ -52,6 +52,7 @@ def laco(intervalo: int, uma_vez: bool = False) -> int:
                 try:
                     r = ciclo.rodar(c, rel)
                     if not all(x.get("valido") for x in r["coletas"].values()):
+                        ok = False  # coleta inválida não conta como ciclo válido
                         erros.append(f"{c}: coleta inválida {r['coletas']}")
                 except Exception as e:  # um cliente não derruba o laço
                     ok = False
