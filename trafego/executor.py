@@ -11,6 +11,7 @@ import datetime as dt
 import fcntl
 import hashlib
 import json
+import secrets
 import sqlite3
 
 from . import controle, limites
@@ -419,7 +420,6 @@ def _pausar_tudo(con, relogio, cliente_id, adaptadores, por) -> dict:
             falhas.append((plat, "listar", type(e).__name__))  # sem leitura: pausa pelo que o banco sabe e tenta de novo
         for ent in ativas.values():
             agora = iso(relogio.agora())
-            import secrets
             chave = chave_idem(cliente_id, plat, ent["entidade_id"], "pausar", f"KILL-{agora}-{secrets.token_hex(4)}",
                                ent["snapshot_id"])
             _tx(con)

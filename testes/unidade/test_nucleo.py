@@ -399,3 +399,23 @@ class TestAuditoria(Base):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestIaIsolada(unittest.TestCase):
+    def test_comando_da_ia_sem_ferramentas_mcp_nem_settings(self):
+        import subprocess as sp
+        from unittest import mock
+        from trafego import ia
+        os.environ["TRAFEGO_SEGREDOS"] = "/caminho/secreto"
+        con = sqlite3.connect(":memory:")
+        con.row_factory = sqlite3.Row
+        con.executescript("CREATE TABLE entidades(plataforma, entidade_id, tipo, nome, pai_id, status, orcamento_centavos);"
+                          "CREATE TABLE metricas_dia(plataforma, entidade_id, gasto_centavos, conversoes, cliques, impressoes);")
+        with mock.patch.object(sp, "run", return_value=sp.CompletedProcess([], 0, '{"propostas": []}', "")) as m:
+            ia.pedir_propostas(con, "assinatura")
+        args, kw = m.call_args
+        cmd = args[0]
+        for x in ("--tools=", "--strict-mcp-config", "--setting-sources="):
+            self.assertIn(x, cmd)
+        self.assertIn("DADOS", kw["input"])
+        self.assertFalse(any(k.startswith("TRAFEGO") for k in kw["env"]))

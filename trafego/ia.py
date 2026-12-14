@@ -98,7 +98,6 @@ def pedir_propostas(con: sqlite3.Connection, motor: str | None = None, cenario: 
     if motor == "assinatura":
         prompt = PROMPT_PROPOSTAS.format(dados=json.dumps(contexto_seguro(con), ensure_ascii=False))
         import tempfile
-        # isolamento: pasta vazia, ambiente mínimo (sem TRAFEGO_*), nenhuma ferramenta — a IA só devolve texto
         # isolamento: sem ferramentas embutidas, sem MCP, sem settings/plugins/hooks; prompt pela entrada padrão
         env = {k: os.environ[k] for k in ("PATH", "HOME", "LANG", "USER", "CLAUDE_CONFIG_DIR") if k in os.environ}
         with tempfile.TemporaryDirectory(prefix="ia-") as vazio:

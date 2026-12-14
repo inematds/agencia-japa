@@ -83,7 +83,11 @@ def atender_pedidos(rel) -> int:
     n = 0
     for p in sorted(d.glob("*.json")):
         try:
-            ped = json.loads(p.read_text(encoding="utf-8"))
+            try:
+                ped = json.loads(p.read_text(encoding="utf-8"))
+            except json.JSONDecodeError:
+                p.unlink(missing_ok=True)  # JSON malformado: descarta
+                continue
             if ped.get("proxima", 0) > time.time():
                 continue  # espera crescente entre tentativas
             cid = ped["cliente"]
@@ -94,6 +98,12 @@ def atender_pedidos(rel) -> int:
                     tent = ped.get("tentativas", 0) + 1
                     if tent >= 10:  # teto: a trava continua ativa; o ciclo reaplica a pausa a cada intervalo
                         print(json.dumps({"pedido": "parar", "cliente": cid, "desistiu_apos": tent}), flush=True)
+                        from .base import abrir, alertar
+                        c2 = abrir(cid)
+                        c2.execute("BEGIN IMMEDIATE")
+                        alertar(c2, rel, "critico", f"Parada: pausa não confirmada após {tent} tentativas; trava segue ativa e o ciclo reaplica")
+                        c2.execute("COMMIT")
+                        c2.close()
                         p.unlink(missing_ok=True)
                         continue
                     from .base import gravar_json_atomico
@@ -109,9 +119,6 @@ def atender_pedidos(rel) -> int:
                     except Bloqueado:
                         pass
                 con.close()
-        except ValueError:
-            p.unlink(missing_ok=True)  # JSON malformado: descarta
-            continue
         except Exception:
             traceback.print_exc()
             continue  # pedido fica para nova tentativa
