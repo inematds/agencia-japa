@@ -90,3 +90,15 @@ Token que não começa com `SIMTOKEN-` → `token-expirado`.
   `{"ok":true,"result":{"message_id":n,...}}`; guarda em `/__telegram/enviadas`.
 - `POST /__telegram/clicar` `{"callback_data","de": <user_id>}` → enfileira um `callback_query`.
 - `GET|POST /telegram/bot<token>/getUpdates` → devolve a fila.
+
+## Adendo v1.1 (14/12/2026) — detalhes que o consumidor usa, registrados depois da v1
+
+Passados ao autor do simulador no pedido e agora parte do contrato (linha no `DECISOES.md`):
+- IDs Meta: campanhas `SIM-MC-<X>-<n>`, anúncios `SIM-MA-<X>-<n>`, conta `act_SIM-META-<X>1`; Google: customer
+  `SIM-G-<X>1`, campanhas e orçamentos numéricos únicos por cliente (A: 1001/2001…, B: 1101/2101…).
+- `GET /__estado` → `{"agora", "fator_estouro", "clientes": {"<id>": {"meta": {"conta", "campanhas": [{"id","name",
+  "status","orcamento_centavos",…}], "anuncios": [...]}, "google": {"conta", "campanhas": [{"id","status",
+  "orcamento_centavos","budget_id",…}]}}}, "ativas": {"<id>": <campanhas ativas>}}`.
+- `estouro-diario` respeita o fator máximo da plataforma (1,75 / 2,0): o cenário prova o gatilho do **teto diário do
+  cliente** (soma do dia acima do teto → parada), não o de uma campanha acima do fator.
+- Conversões da Meta são inteiras (arredondadas para baixo, só sobem); no Google, double.

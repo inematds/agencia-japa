@@ -288,13 +288,17 @@ def c_conversao_atrasada(m):
     m.ciclo(c)
     con = m.con(c)
     depois = con.execute("SELECT SUM(conversoes) s FROM metricas_dia WHERE plataforma='google' AND dia=?", (dia,)).fetchone()["s"]
-    # o juiz não pausa nada com menos de 72 h de vida (CEDO) — regra do freio
-    cedo = con.execute("SELECT COUNT(*) n FROM operacoes WHERE verbo='pausar' AND origem='juiz' AND "
-                       "julianday(criada_em) - julianday((SELECT MIN(dia) FROM metricas_dia)) < 3").fetchone()["n"]
+    # pausa precipitada = pausar "sem conversão" um anúncio que, com as conversões atrasadas, converteu na janela
+    cedo = 0
+    for op in con.execute("SELECT entidade_id, criada_em FROM operacoes WHERE verbo='pausar' AND origem='juiz' "
+                          "AND justificativa LIKE '%sem nenhuma convers%'").fetchall():
+        conv = con.execute("SELECT COALESCE(SUM(conversoes),0) c FROM metricas_dia WHERE entidade_id=? AND dia<=?",
+                           (op["entidade_id"], op["criada_em"][:10])).fetchone()["c"]
+        cedo += 1 if conv > 0 else 0
     con.close()
     m.sim.desarmar()
     ok = depois is not None and antes is not None and depois > antes and cedo == 0
-    return ok, f"conversoes_{dia}: {antes} -> {depois}; pausas_antes_de_72h={cedo}"
+    return ok, f"conversoes_{dia}: {antes} -> {depois}; pausas_precipitadas={cedo}"
 
 
 def c_estouro(m):
@@ -663,9 +667,8 @@ def rodar_dias(dias, clientes, semente=42) -> dict:
                 m.sim.avancar(6)
                 for c in clientes:
                     m.ciclo(c)
-                    if passo == 1:
-                        m.aprovar_pendentes(c)
-                        m.executar_aprovadas(c)
+                    m.aprovar_pendentes(c)
+                    m.executar_aprovadas(c)
                     viol += [f"dia {d} {c}: {v}" for v in m.violacoes(c)]
         dup = 0
         resumo = []

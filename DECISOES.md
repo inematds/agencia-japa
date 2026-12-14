@@ -12,3 +12,4 @@
 | 13/12/2026 | Juiz = `freio.py` do kit meta-ads-com-freio sem alteração (29 testes) | único ativo já testado do ecossistema |
 | 14/12/2026 | Painel não guarda token: grava a trava na hora e deixa pedido; o núcleo pausa em ≤ 2 s | separação de credenciais; a trava sozinha já bloqueia toda escrita |
 | 14/12/2026 | Exposição no pior caso conta operações pendentes pelo alvo; aumento pendente reserva o envelope | duas mãos não reservam acima do teto (provado em `testes/carga/duas_maos.py`) |
+| 14/12/2026 | Contrato v1.1: adendo com formato de IDs, forma do /__estado e semântica do estouro (tag contrato-v1.1) | expectativas passadas ao autor do simulador viraram contrato escrito |
