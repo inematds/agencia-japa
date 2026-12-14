@@ -2,7 +2,8 @@
 
 - **Credenciais**: `segredos/<cliente>.json` (fora do git, pasta 700, arquivo 600), montado só leitura no `nucleo`. O
   painel não monta essa pasta. A pista da IA (`claude -p`) roda em pasta temporária vazia, com ambiente mínimo (sem
-  variáveis `TRAFEGO_*`) e sem ferramentas (`--tools ""`): só devolve texto. Ela roda na máquina local (a imagem da VPS
+  variáveis `TRAFEGO_*`), sem ferramentas embutidas (`--tools=`), sem MCP (`--strict-mcp-config` com lista vazia) e
+  sem settings/plugins/hooks do usuário (`--setting-sources=`); o prompt vai pela entrada padrão. Só devolve texto. Ela roda na máquina local (a imagem da VPS
   não tem o `claude`); no mesmo usuário, o isolamento é por processo, não por permissão de arquivo. `python3 -m trafego auditar-segredos` procura tokens e o endereço da VPS em
   repositório e logs.
 - **Isolamento entre clientes**: um banco por cliente, que guarda o próprio id e recusa abrir em outra pasta; token de

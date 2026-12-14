@@ -99,10 +99,12 @@ def pedir_propostas(con: sqlite3.Connection, motor: str | None = None, cenario: 
         prompt = PROMPT_PROPOSTAS.format(dados=json.dumps(contexto_seguro(con), ensure_ascii=False))
         import tempfile
         # isolamento: pasta vazia, ambiente mínimo (sem TRAFEGO_*), nenhuma ferramenta — a IA só devolve texto
-        env = {k: os.environ[k] for k in ("PATH", "HOME", "LANG", "USER") if k in os.environ}
+        # isolamento: sem ferramentas embutidas, sem MCP, sem settings/plugins/hooks; prompt pela entrada padrão
+        env = {k: os.environ[k] for k in ("PATH", "HOME", "LANG", "USER", "CLAUDE_CONFIG_DIR") if k in os.environ}
         with tempfile.TemporaryDirectory(prefix="ia-") as vazio:
-            r = subprocess.run(["claude", "-p", "--output-format", "text", "--tools", "", prompt],
-                               capture_output=True, text=True, timeout=600, env=env, cwd=vazio)
+            r = subprocess.run(["claude", "-p", "--output-format", "text", "--tools=", "--strict-mcp-config",
+                                "--mcp-config", '{"mcpServers":{}}', "--setting-sources="],
+                               input=prompt, capture_output=True, text=True, timeout=600, env=env, cwd=vazio)
         if r.returncode != 0:
             raise Bloqueado("ia_indisponivel", 7)
         m = re.search(r"\{.*\}", r.stdout, re.S)

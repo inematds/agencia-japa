@@ -84,12 +84,21 @@ def atender_pedidos(rel) -> int:
     for p in sorted(d.glob("*.json")):
         try:
             ped = json.loads(p.read_text(encoding="utf-8"))
+            if ped.get("proxima", 0) > time.time():
+                continue  # espera crescente entre tentativas
             cid = ped["cliente"]
             if ped["tipo"] == "parar":
                 r = ciclo.parar(cid, rel, ped.get("motivo") or "parada pelo painel", ped.get("por", "painel"))
                 print(json.dumps({"pedido": "parar", "cliente": cid, **r}, default=str), flush=True)
                 if r.get("falhas"):
-                    continue  # mantém o pedido: tenta de novo no próximo segundo/ciclo
+                    tent = ped.get("tentativas", 0) + 1
+                    if tent >= 10:  # teto: a trava continua ativa; o ciclo reaplica a pausa a cada intervalo
+                        print(json.dumps({"pedido": "parar", "cliente": cid, "desistiu_apos": tent}), flush=True)
+                        p.unlink(missing_ok=True)
+                        continue
+                    from .base import gravar_json_atomico
+                    gravar_json_atomico(p, {**ped, "tentativas": tent, "proxima": time.time() + 2 ** tent})
+                    continue
             elif ped["tipo"] == "executar":
                 con = abrir(cid)
                 ads = ciclo.adaptadores_do_cliente(cid)
@@ -100,6 +109,9 @@ def atender_pedidos(rel) -> int:
                     except Bloqueado:
                         pass
                 con.close()
+        except ValueError:
+            p.unlink(missing_ok=True)  # JSON malformado: descarta
+            continue
         except Exception:
             traceback.print_exc()
             continue  # pedido fica para nova tentativa

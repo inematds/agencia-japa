@@ -318,6 +318,32 @@ class TestDefeitosRevisor(Base):
         self.assertTrue(controle.travado(self.con))
 
 
+class TestConferencia(Base):
+    def test_teto_por_plataforma_trava(self):
+        from trafego import coletor
+        lim = {**limites.PADRAO, **LIM, "por_plataforma": {"meta": {"teto_diario_centavos": 30_000}}}
+        sid = self.con.execute("SELECT MAX(id) FROM snapshots").fetchone()[0]
+        for c in ("C1", "C2"):
+            self.con.execute("INSERT INTO metricas_dia VALUES ('meta',?,'2026-12-10',18000,1,1,0,NULL,?,?, 'simulado')",
+                             (c, sid, iso(self.rel.agora())))
+        r = coletor.conferir_estouro(self.con, self.rel, "meta", "2026-12-10", lim)
+        self.assertTrue(any("plataforma_dia" in a for a in r["achados"]))
+        self.assertTrue(controle.travado(self.con))
+
+    def test_parada_pausa_o_que_a_plataforma_diz_ativo(self):
+        self.con.execute("UPDATE entidades SET status='PAUSADO' WHERE entidade_id='C2'")  # banco desatualizado
+        r = executor.pausar_tudo(self.con, self.rel, "T1", {"meta": (self.ad, "act")}, "nei")
+        self.assertEqual(self.mundo["C2"]["status"], "PAUSADO")
+        self.assertEqual(r["pausadas"], 2)
+
+    def test_duas_paradas_no_mesmo_segundo(self):
+        executor.pausar_tudo(self.con, self.rel, "T1", {"meta": (self.ad, "act")}, "nei")
+        self.mundo["C1"]["status"] = "ATIVO"
+        self.con.execute("UPDATE entidades SET status='ATIVO' WHERE entidade_id='C1'")
+        r = executor.pausar_tudo(self.con, self.rel, "T1", {"meta": (self.ad, "act")}, "nei")  # mesmo relógio
+        self.assertEqual(r["pausadas"], 1)
+
+
 class TestAprovacao(Base):
     def _pend(self):
         r = executor.propor(self.con, self.rel, "T1", "meta", "C1", "aumentar", 22_000, "humano", "x")

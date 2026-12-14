@@ -415,11 +415,13 @@ def _pausar_tudo(con, relogio, cliente_id, adaptadores, por) -> dict:
                                     (plat, e["entidade_id"])).fetchone()
                     if r:
                         ativas[e["entidade_id"]] = dict(r)
-        except ErroPlataforma:
-            pass  # sem leitura: pausa pelo que o banco sabe; o próximo ciclo tenta de novo
+        except ErroPlataforma as e:
+            falhas.append((plat, "listar", type(e).__name__))  # sem leitura: pausa pelo que o banco sabe e tenta de novo
         for ent in ativas.values():
             agora = iso(relogio.agora())
-            chave = chave_idem(cliente_id, plat, ent["entidade_id"], "pausar", f"KILL-{agora}", ent["snapshot_id"])
+            import secrets
+            chave = chave_idem(cliente_id, plat, ent["entidade_id"], "pausar", f"KILL-{agora}-{secrets.token_hex(4)}",
+                               ent["snapshot_id"])
             _tx(con)
             cur = con.execute(
                 "INSERT INTO operacoes(chave, cliente_id, plataforma, entidade_id, verbo, alvo_status, antes_status, "
