@@ -61,7 +61,8 @@ def coletar(con: sqlite3.Connection, relogio: Relogio, cliente_id: str, platafor
                 _alerta_tx(con, relogio, "aviso", f"{plataforma}: gasto de {m['dia']} diminuiu; coleta descartada")
                 return {"valido": False, "motivo": "inconsistente", "snapshot": sid}
         # portão: dados velhos
-        ativos = [e for e in ents if e["status"] == "ATIVO"]
+        # só campanha ativa gasta (anúncio "ativo" dentro de campanha pausada não gera linha do dia)
+        ativos = [e for e in ents if e["status"] == "ATIVO" and e["tipo"] == "campanha"]
         motivo_velho = None
         if ativos:
             precisa = hoje if agora.astimezone(FUSO_PADRAO).hour >= 4 else hoje - dt.timedelta(days=1)
