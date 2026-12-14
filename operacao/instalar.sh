@@ -25,7 +25,8 @@ DC="docker compose -p agencia-japa --env-file $R/.env -f $R/operacao/compose.yml
 if [ "${1:-}" = "--primeira" ]; then
   echo "== primeira instalação: simulador, clientes SIMULADOS e usuários"
   "${S[@]}" "set -e; cd $R; $DC up -d simulador; for i in \$(seq 1 30); do $DC ps simulador --format '{{.Health}}' | grep -q healthy && break; sleep 2; done
-    $DC run --rm --no-deps -v $R/segredos:/segredos nucleo python3 -m trafego semear --clientes SIM-A,SIM-B --modo al4
+    $DC run --rm --no-deps nucleo python3 -c \"import json,urllib.request as u; r=u.Request('http://simulador:8701/__reset', data=json.dumps({'semente':42,'clientes':['SIM-A','SIM-B']}).encode(), headers={'Content-Type':'application/json'}, method='POST'); print('reset', u.urlopen(r, timeout=30).status)\"
+    $DC run --rm --no-deps -v $R/segredos:/segredos-rw -e TRAFEGO_SEGREDOS=/segredos-rw nucleo python3 -m trafego semear --clientes SIM-A,SIM-B --modo al4
     chown -R 10001:10001 dados clientes segredos
     for u in 'nei admin' 'cliente-a cliente:SIM-A'; do set -- \$u
       [ -f segredos/painel-\$1.txt ] || (umask 077; openssl rand -base64 18 | tr -d '/+=' > segredos/painel-\$1.txt)

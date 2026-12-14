@@ -6,7 +6,7 @@ Sistema que cuida de anúncios no **Meta Ads** e no **Google Ads** para vários 
 cada anúncio com regra fixa, propõe pausar ou mexer no orçamento, pede sua aprovação no painel e só então executa,
 sempre dentro de limites que você aprovou. A IA sugere; **quem mexe no dinheiro é código determinístico**.
 
-> **Estado atual (v0.1.0): validado em SIMULAÇÃO.** Meta e Google são simuladores que imitam as APIs oficiais.
+> **Estado atual (v0.1.0): em construção, só em SIMULAÇÃO.** Meta e Google são simuladores que imitam as APIs oficiais.
 > Nenhuma conta real foi tocada. O que falta provar com as chaves reais está em
 > [`VALIDAR-COM-CHAVES.md`](VALIDAR-COM-CHAVES.md).
 

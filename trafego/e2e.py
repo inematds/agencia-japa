@@ -373,7 +373,7 @@ def _bloqueio_por_dado(m, cenario, esperado):
     from . import executor
     from .base import Bloqueado
     c = "SIM-B"
-    _preparar(m, c, 3)
+    _preparar(m, c, 30)  # passa de um dia: precisa existir dia passado para o gasto "diminuir"
     camp = _uma_campanha(m, c, "meta")
     op = _op_aprovada(m, c, "meta", camp["entidade_id"], "reduzir", camp["orcamento_centavos"] * 90 // 100)
     m.sim.cenario(cenario, {"plataforma": "meta"})
