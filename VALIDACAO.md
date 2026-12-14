@@ -20,7 +20,7 @@ Tudo abaixo foi provado **contra o simulador**, não contra Meta/Google reais. O
 |---|---|---|
 | S1 | serviços | `nucleo healthy · painel healthy · simulador healthy` |
 | S2 | e2e completo dentro do contêiner `nucleo` | `cenarios=17/17 OK` · `dias=30 operacoes=11 violacoes_de_limite=0 duplicadas=0 hash=9dbaf4ff305597ed` (mesmo hash do local) |
-| S3 | 48 h em tempo real | **em andamento** desde 2026-12-14T15:55Z; o vigia `continua` mede e grava aqui |
+| S3 | 48 h em tempo real | **em andamento** desde 2026-12-14T16:10:57Z (recomeçou após as correções da auditoria); o vigia `continua` mede e grava aqui |
 | S4 | botão PARAR do painel, por HTTPS | `ativas_antes=4 ativas_depois=0 segundos=0.6 painel_mostra_parado=True`; executar sob trava → `BLOQUEADO kill_switch` (cenário `kill-switch`) |
 | S5 | isolamento | `token_A_na_conta_B=negado ops_de_outro_cliente=0 banco_trocado=recusado`; painel 403 entre clientes (testes) |
 | S6 | backup e restauração | `hash_ledger` idêntico antes e depois (SIM-A `2cd542d8…`, SIM-B `b18735cb…`), `cadeia_auditoria=OK`; sem a chave o arquivo não abre |
