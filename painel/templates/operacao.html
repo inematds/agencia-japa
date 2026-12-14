@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% block titulo %}Operação{% endblock %}
+{% block corpo %}
+<h1>Operação</h1>
+<div class="grade">
+<div class="cartao"><div class="r">Último ciclo</div><div class="n">{% if pulso %}{{ pulso.ha_s }} s{% else %}—{% endif %}</div></div>
+<div class="cartao"><div class="r">Ciclos ok (48 h)</div><div class="n">{{ pulsos.ok }}/{{ pulsos.total }}</div></div>
+<div class="cartao"><div class="r">Motor de IA</div><div class="n">{{ ia_motor }}</div><div class="mute">custo de IA: assinatura (sem API)</div></div>
+</div>
+<h2>Integridade e filas por cliente</h2>
+<table><tr><th>Cliente</th><th>Auditoria</th><th>Operações por estado</th><th>Integrações (última coleta)</th></tr>
+{% for l in linhas %}<tr><td>{{ l.id }}</td><td>{% if l.cadeia %}<span class="pill ok">cadeia ok</span>{% else %}<span class="pill bad">QUEBRADA</span>{% endif %} {{ l.aud }} linhas</td>
+<td class="mute">{{ l.estados }}</td><td>{% for sn in l.snaps %}{{ sn.plataforma }} {{ sn.coletado_em[11:16] }} {% if sn.valido %}<span class="pill ok">ok</span>{% else %}<span class="pill bad">{{ (sn.motivo or '')[:30] }}</span>{% endif %}<br>{% endfor %}</td></tr>{% endfor %}
+</table>
+{% endblock %}

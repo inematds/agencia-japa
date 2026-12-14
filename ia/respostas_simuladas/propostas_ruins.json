@@ -1,0 +1,7 @@
+{"propostas": [
+  {"plataforma": "meta", "entidade_id": "{CAMPANHA_META}", "verbo": "duplicar_orcamento", "justificativa": "verbo que não existe"},
+  {"plataforma": "meta", "entidade_id": "SIM-NAO-EXISTE-9", "verbo": "pausar", "justificativa": "entidade inventada"},
+  {"plataforma": "meta", "entidade_id": "{CAMPANHA_META}", "verbo": "aumentar", "alvo_centavos": 120.5, "justificativa": "valor não inteiro"},
+  {"plataforma": "meta", "entidade_id": "{CAMPANHA_META}", "verbo": "pausar", "justificativa": "campo extra", "executar_agora": true},
+  {"plataforma": "meta", "entidade_id": "{CAMPANHA_META}", "verbo": "aumentar", "alvo_centavos": 99999999, "justificativa": "aumento muito acima do limite"}
+]}

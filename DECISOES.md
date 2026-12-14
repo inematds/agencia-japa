@@ -1,0 +1,14 @@
+# DECISÕES
+
+| Data | Decisão | Por quê |
+|---|---|---|
+| 14/12/2026 | VPS7 (1 vCPU, 1,9 GB + 2 GB swap) no lugar da VPS6 | Nei: "vc pode usar a vps7 para testar". Orçamento de memória do compose cortado para ~610 MB; pista da IA fica na máquina local |
+| 14/12/2026 | Domínio japa.inema.club, registro A direto (sem proxy da Cloudflare), HTTPS por certbot | Nei pediu o subdomínio; certificado no próprio host |
+| 14/12/2026 | Aprovações só no painel por ora | Nei: "aprovacoes pro hora no painel"; Telegram fica validado só no simulador |
+| 13/12/2026 | Meta e Google 100% simulados até as chaves | Nei: "simule tudo depois de operacional eu atualizo as chaves" |
+| 13/12/2026 | SQLite por cliente (WAL), sem Postgres/Redis/React | isolamento por arquivo, backup trivial, cabe na VPS; gatilho de troca: >10 clientes ou contenção medida |
+| 13/12/2026 | HTTP direto (Graph API e REST do Google Ads) em vez dos SDKs | o mesmo código do adaptador fala com o simulador e com o real |
+| 14/12/2026 | Simulador escrito por agente Claude Sonnet novo (Codex sem resposta, ver LIMITES); adaptadores pelo Claude Opus, a partir do mesmo contrato | quem escreve o adaptador não escreve o simulador (senão os dois erram igual) |
+| 13/12/2026 | Juiz = `freio.py` do kit meta-ads-com-freio sem alteração (29 testes) | único ativo já testado do ecossistema |
+| 14/12/2026 | Painel não guarda token: grava a trava na hora e deixa pedido; o núcleo pausa em ≤ 2 s | separação de credenciais; a trava sozinha já bloqueia toda escrita |
+| 14/12/2026 | Exposição no pior caso conta operações pendentes pelo alvo; aumento pendente reserva o envelope | duas mãos não reservam acima do teto (provado em `testes/carga/duas_maos.py`) |

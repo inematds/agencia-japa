@@ -1,0 +1,29 @@
+{% extends "base.html" %}{% block titulo %}Visão geral{% endblock %}
+{% block corpo %}
+{% if global_ %}<div class="parado"><b>PARADA GERAL ATIVA</b> — {{ global_.motivo }} ({{ global_.por }}, {{ global_.em }})
+<form method="post" action="/retomar-tudo" style="margin-top:8px"><input type="hidden" name="csrf" value="{{ s.csrf }}">
+Para retomar, digite <b>RETOMAR TUDO</b>: <input name="confirmacao"> <button class="sec">Retomar</button></form></div>{% endif %}
+<h1>Visão geral</h1>
+<p class="mute">Relógio da operação: {{ agora.strftime('%d/%m/%Y %H:%M') }} ·
+{% if pulso %}último ciclo do núcleo há {{ pulso.ha_s }} s ({{ 'ok' if pulso.ok else 'com erro' }}){% else %}núcleo ainda não rodou{% endif %}</p>
+{% set tot_hoje = clientes|sum(attribute='gasto_hoje') %}{% set pend = clientes|map(attribute='pend')|map('length')|sum %}
+<div class="grade">
+<div class="cartao"><div class="r">Clientes</div><div class="n">{{ clientes|length }}</div></div>
+<div class="cartao"><div class="r">Campanhas ativas</div><div class="n">{{ clientes|sum(attribute='ativas') }}</div></div>
+<div class="cartao"><div class="r">Gasto hoje</div><div class="n">{{ tot_hoje|real }}</div></div>
+<div class="cartao"><div class="r">Aprovações pendentes</div><div class="n">{{ pend }}</div></div>
+</div>
+<h2>Clientes</h2>
+<table><tr><th>Cliente</th><th>Autonomia</th><th>Situação</th><th>Ativas</th><th>Gasto hoje</th><th>Gasto ontem</th><th>Conv. ontem</th><th>Exposição máx./dia</th><th>Teto/dia</th><th>Pendentes</th></tr>
+{% for c in clientes %}<tr>
+<td><a href="/clientes/{{ c.id }}">{{ c.cfg.nome }}</a><br><span class="mute">{{ c.id }}</span></td>
+<td><span class="pill">{{ c.modo|upper }}</span></td>
+<td>{% if c.trava %}<span class="pill bad">PARADO</span>{% elif not c.lim_ok %}<span class="pill aviso">limites não aprovados</span>{% else %}<span class="pill ok">operando</span>{% endif %}</td>
+<td>{{ c.ativas }}</td><td>{{ c.gasto_hoje|real }}</td><td>{{ c.gasto_ontem|real }}</td><td>{{ '%g'|format(c.conv_ontem) }}</td>
+<td>{{ c.exp.total|real if c.exp else '—' }}</td><td>{{ c.lim.teto_diario_centavos|real if c.lim else '—' }}</td><td>{{ c.pend|length }}</td></tr>{% endfor %}
+</table>
+<h2>Parar tudo</h2>
+<p class="mute">Trava todas as escritas de todos os clientes na hora e manda pausar todas as campanhas. Pausar não zera o gasto no mesmo segundo: a plataforma ainda pode cobrar um resto, que aparece no relatório.</p>
+<form method="post" action="/parar-tudo"><input type="hidden" name="csrf" value="{{ s.csrf }}">
+<input name="motivo" placeholder="motivo" value="parar tudo pelo painel"> <button class="perigo">PARAR TUDO</button></form>
+{% endblock %}

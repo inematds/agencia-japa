@@ -1,0 +1,13 @@
+# Sobreposição para MODO REAL: dá saída de internet ao núcleo (rede 'borda') e libera o adaptador real.
+# Usar SÓ depois das chaves e da autorização do Nei (VALIDAR-COM-CHAVES.md). O simulador continua para os testes.
+services:
+  nucleo:
+    networks: [interna, borda]
+    environment:
+      TRAFEGO_PERMITE_REAL: "1"
+      TRAFEGO_RELOGIO: real
+      TRAFEGO_AVANCAR_RELOGIO: "0"
+  painel:
+    environment:
+      TRAFEGO_PERMITE_REAL: "1"
+      TRAFEGO_RELOGIO: real

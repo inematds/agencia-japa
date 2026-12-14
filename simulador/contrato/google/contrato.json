@@ -1,0 +1,53 @@
+{
+  "plataforma": "google",
+  "nome": "Google Ads API (interface REST) — subconjunto usado pelo adaptador, campanhas de Pesquisa",
+  "versao_api": "configurável: GOOGLE_ADS_API_VERSAO (padrão v22; conferir a versão vigente na troca para real)",
+  "docs": [
+    {"url": "https://developers.google.com/google-ads/api/rest/overview", "consultado": "2026-12-13"},
+    {"url": "https://developers.google.com/google-ads/api/rest/common/search", "consultado": "2026-12-13"},
+    {"url": "https://developers.google.com/google-ads/api/rest/common/mutate", "consultado": "2026-12-13"},
+    {"url": "https://developers.google.com/google-ads/api/docs/best-practices/errors", "consultado": "2026-12-13"},
+    {"url": "https://developers.google.com/google-ads/api/docs/api-policy/access-levels", "consultado": "2026-12-13"}
+  ],
+  "aviso": "Escrito a partir da documentação pública, sem nunca ver uma resposta real. Primeiro passo com chave real: gravar respostas de leitura e comparar.",
+  "autenticacao": "cabeçalho Authorization: Bearer <token OAuth>; login-customer-id: <conta gerente> quando houver. developer-token: enviado se configurado (o ANALISE.md registra mudança de política em 09/09/2026; conferir na troca para real). Simulador: token SIMTOKEN-<cliente>.",
+  "dinheiro": "valores em MICROS (1 real = 1.000.000 micros), como string de inteiro em JSON (int64). O adaptador converte para centavos: micros // 10000.",
+  "consultas_nomeadas": {
+    "campanhas": "SELECT campaign.id, campaign.name, campaign.status, campaign.campaign_budget, campaign_budget.amount_micros FROM campaign WHERE campaign.status != 'REMOVED'",
+    "metricas_dia": "SELECT campaign.id, segments.date, metrics.cost_micros, metrics.impressions, metrics.clicks, metrics.conversions FROM campaign WHERE segments.date BETWEEN '{since}' AND '{until}'",
+    "campanha_uma": "SELECT campaign.id, campaign.status, campaign.campaign_budget, campaign_budget.amount_micros FROM campaign WHERE campaign.id = {campanha_id}"
+  },
+  "endpoints": [
+    {
+      "id": "search",
+      "metodo": "POST",
+      "caminho": "/{versao}/customers/{customer_id}/googleAds:search",
+      "corpo": {"query": "<uma das consultas_nomeadas, com os parâmetros substituídos>", "pageToken": "<opcional>"},
+      "resposta_campanhas": {"results": [{"campaign": {"resourceName": "customers/SIM-G-A1/campaigns/1001", "id": "1001", "name": "SIMULADO Pesquisa 1", "status": "ENABLED", "campaignBudget": "customers/SIM-G-A1/campaignBudgets/2001"}, "campaignBudget": {"resourceName": "customers/SIM-G-A1/campaignBudgets/2001", "amountMicros": "50000000"}}], "nextPageToken": "<opcional>", "fieldMask": "campaign.id,campaign.name,campaign.status,campaign.campaignBudget,campaignBudget.amountMicros"},
+      "resposta_metricas_dia": {"results": [{"campaign": {"resourceName": "customers/SIM-G-A1/campaigns/1001", "id": "1001"}, "segments": {"date": "2026-12-01"}, "metrics": {"costMicros": "41230000", "impressions": "900", "clicks": "61", "conversions": 2.0}}]},
+      "notas": "status: ENABLED | PAUSED | REMOVED. metrics.conversions é double. Conversões de dias passados podem SUBIR (atraso). customer_id sem hífens no real; no simulador, prefixo SIM-G-."
+    },
+    {
+      "id": "mutate_campanha",
+      "metodo": "POST",
+      "caminho": "/{versao}/customers/{customer_id}/campaigns:mutate",
+      "corpo": {"operations": [{"update": {"resourceName": "customers/{cid}/campaigns/{id}", "status": "PAUSED|ENABLED"}, "updateMask": "status"}]},
+      "resposta": {"results": [{"resourceName": "customers/{cid}/campaigns/{id}"}]}
+    },
+    {
+      "id": "mutate_orcamento",
+      "metodo": "POST",
+      "caminho": "/{versao}/customers/{customer_id}/campaignBudgets:mutate",
+      "corpo": {"operations": [{"update": {"resourceName": "customers/{cid}/campaignBudgets/{id}", "amountMicros": "<int64 string>"}, "updateMask": "amount_micros"}]},
+      "resposta": {"results": [{"resourceName": "customers/{cid}/campaignBudgets/{id}"}]},
+      "notas": "Orçamento é recurso separado da campanha. Alvo absoluto."
+    }
+  ],
+  "erros": [
+    {"cenario": "token-expirado", "http": 401, "corpo": {"error": {"code": 401, "message": "Request had invalid authentication credentials.", "status": "UNAUTHENTICATED"}}},
+    {"cenario": "sem-permissao", "http": 403, "corpo": {"error": {"code": 403, "message": "The caller does not have permission", "status": "PERMISSION_DENIED", "details": [{"@type": "type.googleapis.com/google.ads.googleads.v22.errors.GoogleAdsFailure", "errors": [{"errorCode": {"authorizationError": "USER_PERMISSION_DENIED"}, "message": "User doesn't have permission to access customer."}]}]}}},
+    {"cenario": "limite-frequencia", "http": 429, "corpo": {"error": {"code": 429, "message": "Resource has been exhausted (e.g. check quota).", "status": "RESOURCE_EXHAUSTED", "details": [{"@type": "type.googleapis.com/google.ads.googleads.v22.errors.GoogleAdsFailure", "errors": [{"errorCode": {"quotaError": "RESOURCE_EXHAUSTED"}, "message": "Too many requests. Retry in 30 seconds."}]}]}}},
+    {"cenario": "parametro-invalido", "http": 400, "corpo": {"error": {"code": 400, "message": "Request contains an invalid argument.", "status": "INVALID_ARGUMENT"}}},
+    {"cenario": "erro-500", "http": 500, "corpo": {"error": {"code": 500, "message": "Internal error encountered.", "status": "INTERNAL"}}}
+  ]
+}

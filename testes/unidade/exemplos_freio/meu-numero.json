@@ -1,0 +1,30 @@
+{
+  "versao": "1.0.0",
+  "ticket": 180.0,
+  "valor_de_vida": 180.0,
+  "base_do_teto": "valor de vida − custo de servir",
+  "custo_max_cliente": 99.0,
+  "fatia_pct": 40.0,
+  "custo_objetivo_cliente": 39.6,
+  "evento": "compra",
+  "fechamento_pct": null,
+  "alvo_por_resultado": 39.6,
+  "pausar_se_gastar_sem_resultado": 79.2,
+  "pausar_se_custo_passar_de": 99.0,
+  "orcamento_minimo_dia": 198.0,
+  "vendas_dia": 5.0,
+  "regras": {
+    "horas_sem_tocar": 72,
+    "pausar_gasto_sem_resultado": 2.0,
+    "pausar_custo_acima": 2.5,
+    "pausar_custo_min_resultados": 4,
+    "vigiar_custo_acima": 2.0,
+    "vencedor_min_resultados": 5,
+    "vencedor_custo_ate": 1.0,
+    "vencedor_ctr_min": 1.0,
+    "fadiga_frequencia": 3.0,
+    "subida_max_orcamento_pct": 20,
+    "subida_intervalo_dias": 3,
+    "escala_min_conversoes_conjunto": 15
+  }
+}

@@ -1,0 +1,138 @@
+-- Um banco SQLite por cliente: dados/<cliente>/trafego.db (WAL).
+-- Dinheiro sempre em CENTAVOS inteiros. Nunca REAL para dinheiro.
+PRAGMA journal_mode = WAL;
+PRAGMA foreign_keys = ON;
+
+CREATE TABLE IF NOT EXISTS meta (
+  chave TEXT PRIMARY KEY,
+  valor TEXT NOT NULL
+);
+
+-- Última fotografia conhecida de cada entidade (campanha ou anúncio) por plataforma.
+CREATE TABLE IF NOT EXISTS entidades (
+  plataforma TEXT NOT NULL CHECK (plataforma IN ('meta','google')),
+  entidade_id TEXT NOT NULL,
+  tipo TEXT NOT NULL CHECK (tipo IN ('campanha','anuncio')),
+  conta_id TEXT NOT NULL,
+  nome TEXT NOT NULL,
+  pai_id TEXT,
+  status TEXT NOT NULL,                  -- ATIVO | PAUSADO | REJEITADO | OUTRO
+  status_plataforma TEXT NOT NULL,
+  orcamento_centavos INTEGER,            -- só campanha
+  orcamento_ref TEXT,                    -- Google: resourceName do orçamento
+  criado_em TEXT,
+  snapshot_id INTEGER NOT NULL,
+  congelada INTEGER NOT NULL DEFAULT 0,  -- deriva detectada: ninguém escreve até um humano liberar
+  origem TEXT NOT NULL CHECK (origem IN ('simulado','real')),
+  PRIMARY KEY (plataforma, entidade_id)
+);
+
+CREATE TABLE IF NOT EXISTS snapshots (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  plataforma TEXT NOT NULL,
+  coletado_em TEXT NOT NULL,
+  valido INTEGER NOT NULL,
+  motivo TEXT,
+  ultimo_dia_dados TEXT,
+  origem TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS metricas_dia (
+  plataforma TEXT NOT NULL,
+  entidade_id TEXT NOT NULL,
+  dia TEXT NOT NULL,
+  gasto_centavos INTEGER NOT NULL,
+  impressoes INTEGER NOT NULL,
+  cliques INTEGER NOT NULL,
+  conversoes REAL NOT NULL,             -- contagem (pode ser fracionária no Google), nunca dinheiro
+  frequencia REAL,
+  snapshot_id INTEGER NOT NULL,
+  lido_em TEXT NOT NULL,
+  origem TEXT NOT NULL,
+  PRIMARY KEY (plataforma, entidade_id, dia)
+);
+
+-- Toda ação com efeito externo.
+CREATE TABLE IF NOT EXISTS operacoes (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  chave TEXT NOT NULL UNIQUE,            -- idempotência
+  cliente_id TEXT NOT NULL,
+  plataforma TEXT NOT NULL,
+  entidade_id TEXT NOT NULL,
+  verbo TEXT NOT NULL CHECK (verbo IN ('pausar','ativar','reduzir','aumentar')),
+  alvo_status TEXT,                      -- pausar/ativar
+  alvo_centavos INTEGER,                 -- reduzir/aumentar: valor ABSOLUTO
+  antes_status TEXT,
+  antes_centavos INTEGER,
+  estado TEXT NOT NULL CHECK (estado IN
+    ('proposta','validada','aprovada','reservada','enviada','confirmada','falhou','incerta','rejeitada','expirada')),
+  origem TEXT NOT NULL,                  -- juiz | ia | humano | kill_switch
+  justificativa TEXT NOT NULL,
+  snapshot_id INTEGER,
+  criada_em TEXT NOT NULL,
+  atualizada_em TEXT NOT NULL,
+  tentativas INTEGER NOT NULL DEFAULT 0,
+  motivo TEXT,
+  aprovacao_id INTEGER,
+  modo_dados TEXT NOT NULL CHECK (modo_dados IN ('simulado','real'))
+);
+CREATE INDEX IF NOT EXISTS ix_op_estado ON operacoes(estado);
+CREATE INDEX IF NOT EXISTS ix_op_entidade ON operacoes(plataforma, entidade_id);
+
+CREATE TABLE IF NOT EXISTS aprovacoes (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  op_id INTEGER NOT NULL REFERENCES operacoes(id),
+  hash_op TEXT NOT NULL,
+  criada_em TEXT NOT NULL,
+  valida_ate TEXT NOT NULL,
+  decidida_em TEXT,
+  decisao TEXT,                           -- aprovada | rejeitada
+  usuario TEXT,
+  canal TEXT
+);
+
+CREATE TABLE IF NOT EXISTS shadow (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  op_id INTEGER NOT NULL REFERENCES operacoes(id),
+  registrada_em TEXT NOT NULL,
+  metricas_antes TEXT NOT NULL,          -- JSON
+  avaliada_em TEXT,
+  desfecho TEXT                          -- JSON
+);
+
+CREATE TABLE IF NOT EXISTS travas (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  ativa INTEGER NOT NULL,
+  motivo TEXT NOT NULL,
+  por TEXT NOT NULL,
+  em TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS limites_aprovados (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  hash TEXT NOT NULL,
+  por TEXT NOT NULL,
+  em TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS alertas (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  em TEXT NOT NULL,
+  nivel TEXT NOT NULL,                   -- info | aviso | critico
+  texto TEXT NOT NULL,
+  lido INTEGER NOT NULL DEFAULT 0
+);
+
+-- Só acréscimo; cada linha guarda o hash da anterior (cadeia).
+CREATE TABLE IF NOT EXISTS auditoria (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  em TEXT NOT NULL,
+  tipo TEXT NOT NULL,
+  dados TEXT NOT NULL,
+  hash_ant TEXT NOT NULL,
+  hash TEXT NOT NULL
+);
+CREATE TRIGGER IF NOT EXISTS auditoria_sem_update BEFORE UPDATE ON auditoria
+BEGIN SELECT RAISE(ABORT, 'auditoria é só acréscimo'); END;
+CREATE TRIGGER IF NOT EXISTS auditoria_sem_delete BEFORE DELETE ON auditoria
+BEGIN SELECT RAISE(ABORT, 'auditoria é só acréscimo'); END;

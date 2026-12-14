@@ -1,0 +1,75 @@
+# INEMA Traffic AI — modo SIMULADO. Rodar em /opt/agencia-japa:  docker compose -p agencia-japa -f operacao/compose.yml up -d
+# Só o painel publica porta, e só em 127.0.0.1. O núcleo e o simulador ficam numa rede SEM saída para a internet.
+name: agencia-japa
+
+x-base: &base
+  image: agencia-japa:${VERSAO:-dev}
+  restart: unless-stopped
+  logging: {driver: json-file, options: {max-size: "10m", max-file: "3"}}
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: ["ALL"]
+  read_only: true
+  tmpfs: ["/tmp:size=32m"]
+
+services:
+  simulador:
+    <<: *base
+    command: ["python3", "-m", "simulador.servidor", "--host", "0.0.0.0", "--porta", "8701", "--semente", "42", "--estado", "/dados/simulador.json"]
+    networks: [interna]
+    volumes: ["../dados:/dados"]
+    mem_limit: 160m
+    cpus: 0.3
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8701/__saude', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  nucleo:
+    <<: *base
+    command: ["python3", "-m", "trafego", "daemon", "--intervalo", "300"]
+    environment:
+      TRAFEGO_DADOS: /dados
+      TRAFEGO_CLIENTES: /clientes
+      TRAFEGO_SEGREDOS: /segredos
+      TRAFEGO_SIMULADOR_URL: http://simulador:8701
+      TRAFEGO_RELOGIO: simulador
+      TRAFEGO_AVANCAR_RELOGIO: "1"
+      TRAFEGO_INTERVALO_S: "300"
+      TRAFEGO_ADMINS: nei
+    networks: [interna]
+    volumes: ["../dados:/dados", "../clientes:/clientes", "../segredos:/segredos:ro"]
+    depends_on: {simulador: {condition: service_healthy}}
+    mem_limit: 256m
+    cpus: 0.5
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import json,time; l=open('/dados/pulso.jsonl').read().splitlines()[-1]; assert time.time()-json.loads(l)['t'] < 900"]
+      interval: 60s
+      timeout: 5s
+      retries: 3
+      start_period: 120s
+
+  painel:
+    <<: *base
+    command: ["uvicorn", "painel.app:app", "--host", "0.0.0.0", "--port", "8710", "--proxy-headers", "--forwarded-allow-ips", "*", "--workers", "1"]
+    environment:
+      TRAFEGO_DADOS: /dados
+      TRAFEGO_CLIENTES: /clientes
+      TRAFEGO_SIMULADOR_URL: http://simulador:8701
+      TRAFEGO_RELOGIO: simulador
+      TRAFEGO_COOKIE_SEGURO: "1"
+    networks: [interna, borda]
+    ports: ["127.0.0.1:8710:8710"]
+    volumes: ["../dados:/dados", "../clientes:/clientes:ro"]
+    depends_on: {simulador: {condition: service_healthy}}
+    mem_limit: 192m
+    cpus: 0.5
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8710/saude', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+networks:
+  interna: {internal: true}
+  borda: {}

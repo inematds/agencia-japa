@@ -1,0 +1,105 @@
+"""Laço permanente do núcleo: a cada intervalo roda o ciclo de todos os clientes e grava um pulso.
+
+Em simulação na VPS (TRAFEGO_AVANCAR_RELOGIO=1), o relógio do simulador anda junto com o tempo real, para a
+operação de 48 h ser em tempo real. Uma falha num cliente não derruba os outros nem o laço.
+"""
+from __future__ import annotations
+
+import json
+import os
+import signal
+import time
+import traceback
+
+from . import ciclo
+from .base import dir_dados, listar_clientes, relogio_padrao
+from .relogio import RelogioSimulador
+
+_parar = False
+
+
+def _sinal(*_):
+    global _parar
+    _parar = True
+
+
+def _pulso(d: dict) -> None:
+    p = dir_dados() / "pulso.jsonl"
+    p.parent.mkdir(parents=True, exist_ok=True)
+    with open(p, "a", encoding="utf-8") as f:
+        f.write(json.dumps(d, ensure_ascii=False, default=str) + "\n")
+    # mantém o arquivo curto: últimas 5000 linhas
+    if p.stat().st_size > 2_000_000:
+        linhas = p.read_text(encoding="utf-8").splitlines()[-5000:]
+        p.write_text("\n".join(linhas) + "\n", encoding="utf-8")
+
+
+def laco(intervalo: int, uma_vez: bool = False) -> int:
+    signal.signal(signal.SIGTERM, _sinal)
+    signal.signal(signal.SIGINT, _sinal)
+    rel = relogio_padrao()
+    avancar = os.environ.get("TRAFEGO_AVANCAR_RELOGIO") == "1" and isinstance(rel, RelogioSimulador)
+    _pulso({"t": time.time(), "inicio": True, "ok": True})
+    ultimo = time.time()
+    while not _parar:
+        t0 = time.time()
+        ok, erros = True, []
+        try:
+            if avancar:
+                rel.avancar(round((t0 - ultimo) / 3600, 4))
+            ultimo = t0
+            for c in listar_clientes():
+                try:
+                    r = ciclo.rodar(c, rel)
+                    if not all(x.get("valido") for x in r["coletas"].values()):
+                        erros.append(f"{c}: coleta inválida {r['coletas']}")
+                except Exception as e:  # um cliente não derruba o laço
+                    ok = False
+                    erros.append(f"{c}: {type(e).__name__}: {e}")
+                    traceback.print_exc()
+        except Exception as e:
+            ok = False
+            erros.append(f"laço: {type(e).__name__}: {e}")
+            traceback.print_exc()
+        _pulso({"t": time.time(), "ok": ok, "duracao_s": round(time.time() - t0, 2), "erros": erros[:5]})
+        print(json.dumps({"ciclo": "ok" if ok else "erro", "erros": erros[:3]}, ensure_ascii=False), flush=True)
+        if uma_vez:
+            atender_pedidos(rel)
+            return 0 if ok else 3
+        while not _parar and time.time() - t0 < intervalo:
+            atender_pedidos(rel)
+            time.sleep(1)
+    return 0
+
+
+def atender_pedidos(rel) -> int:
+    """Pedidos do painel (que não tem token): parar -> pausar tudo do cliente; executar -> rodar as aprovadas."""
+    from . import executor
+    from .base import Bloqueado, abrir
+    d = dir_dados() / "pedidos"
+    if not d.exists():
+        return 0
+    n = 0
+    for p in sorted(d.glob("*.json")):
+        try:
+            ped = json.loads(p.read_text(encoding="utf-8"))
+            cid = ped["cliente"]
+            if ped["tipo"] == "parar":
+                r = ciclo.parar(cid, rel, ped.get("motivo") or "parada pelo painel", ped.get("por", "painel"))
+                print(json.dumps({"pedido": "parar", "cliente": cid, **r}, default=str), flush=True)
+            elif ped["tipo"] == "executar":
+                con = abrir(cid)
+                ads = ciclo.adaptadores_do_cliente(cid)
+                for op in con.execute("SELECT id, plataforma FROM operacoes WHERE estado='aprovada' ORDER BY id").fetchall():
+                    ad, conta = ads[op["plataforma"]]
+                    try:
+                        executor.executar(con, rel, cid, op["id"], ad, conta)
+                    except Bloqueado:
+                        pass
+                con.close()
+        except Exception:
+            traceback.print_exc()
+        finally:
+            p.unlink(missing_ok=True)
+            n += 1
+    return n

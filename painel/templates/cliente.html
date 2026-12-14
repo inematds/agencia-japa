@@ -1,0 +1,62 @@
+{% extends "base.html" %}{% block titulo %}{{ c.cfg.nome }}{% endblock %}
+{% block corpo %}
+{% if msg %}<div class="msg">{{ msg }}</div>{% endif %}
+{% if c.trava %}<div class="parado"><b>PARADO</b> — {{ c.trava }}
+{% if s.p == 'admin' %}<form method="post" action="/clientes/{{ c.id }}/retomar" style="margin-top:8px"><input type="hidden" name="csrf" value="{{ s.csrf }}">
+Para retomar, digite <b>RETOMAR {{ c.id }}</b>: <input name="confirmacao"> <button class="sec">Retomar</button></form>{% endif %}</div>{% endif %}
+<h1>{{ c.cfg.nome }}</h1>
+<p class="mute">{{ c.id }} · autonomia <b>{{ c.modo|upper }}</b> ·
+{% if c.lim_ok %}limites aprovados{% else %}<span class="bad">limites NÃO aprovados: nada é executado</span>{% endif %} ·
+<a href="/clientes/{{ c.id }}/relatorio">relatório de ontem</a></p>
+<div class="grade">
+<div class="cartao"><div class="r">Gasto hoje</div><div class="n">{{ c.gasto_hoje|real }}</div></div>
+<div class="cartao"><div class="r">Gasto ontem</div><div class="n">{{ c.gasto_ontem|real }}</div></div>
+<div class="cartao"><div class="r">Conversões ontem</div><div class="n">{{ '%g'|format(c.conv_ontem) }}</div></div>
+<div class="cartao"><div class="r">Pior caso por dia</div><div class="n">{{ c.exp.total|real if c.exp else '—' }}</div><div class="mute">teto {{ c.lim.teto_diario_centavos|real if c.lim else '—' }}</div></div>
+</div>
+
+<h2>Esperando sua decisão ({{ c.pend|length }})</h2>
+{% if not c.pend %}<p class="mute">Nada pendente.</p>{% endif %}
+{% for p in c.pend %}<div class="cartao" style="margin-bottom:10px">
+<b>{{ p.verbo|upper }}</b> {{ p.plataforma }} · {{ p.entidade_id }}
+{% if p.alvo_centavos %} · orçamento {{ p.antes_centavos|real }} → <b>{{ p.alvo_centavos|real }}</b>/dia{% endif %}
+<div class="mute">Por quê: {{ p.justificativa }}</div>
+<div class="mute">Impacto: {% if p.verbo in ['aumentar','ativar'] %}pode aumentar o gasto, dentro do teto aprovado{% else %}reduz ou para o gasto{% endif %} · origem {{ p.origem }} · vale até {{ p.valida_ate[11:16] }} · código {{ p.hash_op }}</div>
+{% if pode_aprovar %}<form class="inline" method="post" action="/clientes/{{ c.id }}/aprovacoes/{{ p.aid }}"><input type="hidden" name="csrf" value="{{ s.csrf }}"><input type="hidden" name="hash_op" value="{{ p.hash_op }}"><input type="hidden" name="decisao" value="aprovada"><button>Aprovar</button></form>
+<form class="inline" method="post" action="/clientes/{{ c.id }}/aprovacoes/{{ p.aid }}"><input type="hidden" name="csrf" value="{{ s.csrf }}"><input type="hidden" name="hash_op" value="{{ p.hash_op }}"><input type="hidden" name="decisao" value="rejeitada"><button class="sec">Recusar</button></form>{% endif %}
+</div>{% endfor %}
+
+<h2>Campanhas</h2>
+<table><tr><th>Plataforma</th><th>Campanha</th><th>Status</th><th>Orçamento/dia</th><th>Gasto hoje</th><th>Gasto ontem</th><th>Conv. ontem</th><th></th></tr>
+{% for x in c.camps %}<tr><td>{{ x.plataforma }}</td><td>{{ x.nome }}<br><span class="mute">{{ x.entidade_id }}</span></td>
+<td>{% if x.status == 'ATIVO' %}<span class="pill ok">ativa</span>{% elif x.status == 'PAUSADO' %}<span class="pill">pausada</span>{% else %}<span class="pill bad">{{ x.status|lower }}</span>{% endif %}
+{% if x.congelada %}<span class="pill aviso">mudou por fora</span>{% endif %}</td>
+<td>{{ x.orcamento_centavos|real }}</td><td>{{ x.gasto_hoje|real }}</td><td>{{ x.gasto_ontem|real }}</td><td>{{ '%g'|format(x.conv_ontem) }}</td>
+<td>{% if x.congelada and s.p == 'admin' %}<form class="inline" method="post" action="/clientes/{{ c.id }}/liberar/{{ x.plataforma }}/{{ x.entidade_id }}"><input type="hidden" name="csrf" value="{{ s.csrf }}"><button class="sec">liberar</button></form>{% endif %}</td></tr>{% endfor %}
+</table>
+<p class="mute">Coleta: {% for p, sn in c.snaps.items() %}{{ p }} {{ sn.coletado_em[11:16] }} {% if sn.valido %}<span class="pill ok">ok</span>{% else %}<span class="pill bad">{{ (sn.motivo or '')[:40] }}</span>{% endif %} &nbsp; {% endfor %}</p>
+
+<h2>Alertas</h2>
+{% for a in c.alertas %}<div><span class="pill {{ 'bad' if a.nivel=='critico' else ('aviso' if a.nivel=='aviso' else '') }}">{{ a.nivel }}</span> <span class="mute">{{ a.em[:16]|replace('T',' ') }}</span> {{ a.texto[:220] }}</div>{% else %}<p class="mute">Nenhum.</p>{% endfor %}
+
+<h2>Histórico de operações</h2>
+<table><tr><th>#</th><th>Quando</th><th>O quê</th><th>Estado</th><th>Origem</th><th>Por quê</th></tr>
+{% for o in c.ops %}<tr><td>{{ o.id }}</td><td class="mute">{{ o.atualizada_em[:16]|replace('T',' ') }}</td>
+<td>{{ o.verbo }} {{ o.plataforma }} {{ o.entidade_id }}{% if o.alvo_centavos %} → {{ o.alvo_centavos|real }}{% endif %}</td>
+<td><span class="pill {{ 'ok' if o.estado=='confirmada' else ('bad' if o.estado in ['falhou','rejeitada'] else '') }}">{{ o.estado }}</span>{% if o.motivo %}<br><span class="mute">{{ o.motivo[:60] }}</span>{% endif %}</td>
+<td>{{ o.origem }}</td><td class="mute">{{ o.justificativa[:120] }}</td></tr>{% endfor %}</table>
+
+{% if c.shadow %}<h2>Modo sombra (o que teria feito)</h2>
+<table><tr><th>Proposta</th><th>Registrada</th><th>Desfecho</th></tr>
+{% for x in c.shadow %}<tr><td>{{ x.verbo }} {{ x.plataforma }} {{ x.entidade_id }}</td><td class="mute">{{ x.registrada_em[:16] }}</td><td>{{ x.desfecho or 'aguardando 3 dias' }}</td></tr>{% endfor %}</table>{% endif %}
+
+{% if c.conteudo %}<h2>Diagnóstico, estratégia e criativos</h2>
+{% for nome, t in c.conteudo.items() %}<details class="cartao" style="margin-bottom:8px"><summary><b>{{ nome }}</b></summary><pre>{{ t }}</pre></details>{% endfor %}{% endif %}
+
+<h2>Controles</h2>
+<form method="post" action="/clientes/{{ c.id }}/parar"><input type="hidden" name="csrf" value="{{ s.csrf }}">
+<input name="motivo" placeholder="motivo" value="parada pelo painel"> <button class="perigo">PARAR este cliente</button></form>
+{% if s.p == 'admin' %}<form method="post" action="/clientes/{{ c.id }}/modo" style="margin-top:12px"><input type="hidden" name="csrf" value="{{ s.csrf }}">
+Autonomia: <select name="nivel"><option value="al3">AL3 (só observa)</option><option value="shadow">SOMBRA (propõe, não executa)</option><option value="al4">AL4 (executa com aprovação)</option><option value="al5">AL5 (regras autorizadas sozinho)</option></select>
+digite o nível e o cliente (ex.: <b>AL4 {{ c.id }}</b>): <input name="confirmacao"> <button class="sec">Mudar</button></form>{% endif %}
+{% endblock %}

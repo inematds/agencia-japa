@@ -1,0 +1,88 @@
+# INEMA Traffic AI — agência de tráfego pago com freio
+
+[English](README.en.md) · [Español](README.es.md)
+
+Sistema que cuida de anúncios no **Meta Ads** e no **Google Ads** para vários clientes: coleta os números, julga
+cada anúncio com regra fixa, propõe pausar ou mexer no orçamento, pede sua aprovação no painel e só então executa,
+sempre dentro de limites que você aprovou. A IA sugere; **quem mexe no dinheiro é código determinístico**.
+
+> **Estado atual (v0.1.0): validado em SIMULAÇÃO.** Meta e Google são simuladores que imitam as APIs oficiais.
+> Nenhuma conta real foi tocada. O que falta provar com as chaves reais está em
+> [`VALIDAR-COM-CHAVES.md`](VALIDAR-COM-CHAVES.md).
+
+## O que ele faz
+
+| Motor | O que faz | Onde |
+|---|---|---|
+| Inteligência | diagnóstico, estratégia e criativos como arquivos para aprovação; fato com fonte, hipótese marcada | `trafego/ia.py`, `clientes/<id>/conteudo/` |
+| Execução | adaptadores Meta (Graph API) e Google (REST) — o mesmo código fala com o simulador e com o real | `trafego/adaptadores/` |
+| Otimização | juiz com as regras do kit `meta-ads-com-freio` (72 h sem tocar, corte por custo, fadiga, vencedor) | `trafego/juiz.py`, `trafego/freio.py` |
+| Controle financeiro | limites aprovados por hash, exposição no pior caso, idempotência, reconciliação, parada geral | `trafego/limites.py`, `trafego/executor.py`, `trafego/controle.py` |
+| Painel | ver, aprovar, parar, retomar, mudar autonomia; papéis admin e cliente | `painel/` |
+
+Os 4 verbos de escrita: **pausar, reduzir orçamento, aumentar até 20%, ativar**. Criar campanha por código fica fora
+até a fase real estar provada.
+
+## Níveis de autonomia
+
+| Nível | O que acontece |
+|---|---|
+| AL3 | só observa; nada é executado (rebaixamento automático em credencial vencida ou permissão perdida) |
+| SOMBRA | propõe e registra o que teria feito; avalia depois se teria acertado; nada é executado |
+| AL4 | executa só o que um humano aprovou no painel (código da operação, validade de 30 min, uso único) |
+| AL5 | executa sozinho os verbos que o `limites.json` marca como `al5` (ex.: pausar, reduzir); o resto continua AL4 |
+
+Subir de nível: só um humano, no painel, digitando o nível e o cliente. Descer: automático.
+
+## O processo, do início ao fim
+
+🧠 sessão com o Nei · ⚙️ script/timer · 🤖 `claude -p`
+
+| # | Passo | Comando | Quem |
+|---|---|---|---|
+| 1 | Testes locais (unidade, painel, freio) | `python3 -m unittest discover -s testes -t . -v` | ⚙️ |
+| 2 | Carga: várias mãos disputando o mesmo envelope | `python3 testes/carga/duas_maos.py --processos 8 --ops 200` | ⚙️ |
+| 3 | Ponta a ponta acelerado (17 cenários + 30 dias, 2 clientes) | `python3 -m trafego e2e --dias 30 --cenarios todos --semente 42` | ⚙️ |
+| 4 | Implantar na VPS (primeira vez semeia clientes simulados e usuários) | `operacao/instalar.sh --primeira` | 🧠 |
+| 5 | Atualizar a VPS | `operacao/instalar.sh` | 🧠 |
+| 6 | Operação contínua: coleta, juiz, execução das aprovadas a cada 5 min | serviço `nucleo` do compose (`trafego daemon`) | ⚙️ |
+| 7 | Aprovar ou recusar propostas, parar, retomar | painel `https://japa.inema.club` | 🧠 |
+| 8 | Backup criptografado diário (14 dias) | timer `agencia-japa-backup.timer` → `operacao/backup.sh` | ⚙️ |
+| 9 | Conferir saúde | `docker compose -p agencia-japa exec nucleo python3 -m trafego saude --janela 48h` | ⚙️ |
+| 10 | Diagnóstico/estratégia/criativos de um cliente (pela assinatura, nunca API) | `TRAFEGO_IA_MOTOR=assinatura python3 -m trafego ia --cliente <id>` | 🤖 |
+| 11 | Trocar uma plataforma para real (depois das chaves e da autorização) | `operacao/modo.sh real meta <cliente> --por <nome>` | 🧠 |
+
+## Linha de comando
+
+```
+python3 -m trafego estado --cliente SIM-A           # modo, trava, campanhas ativas, operações por estado
+python3 -m trafego juiz --cliente SIM-A             # vereditos do juiz
+python3 -m trafego relatorio --cliente SIM-A        # relatório diário (marca SIMULADO)
+python3 -m trafego parar --cliente SIM-A --por nei  # trava + pausa todas as campanhas
+python3 -m trafego retomar --cliente SIM-A --por nei --confirmacao "RETOMAR SIM-A"
+python3 -m trafego limites --cliente SIM-A --conferir
+python3 -m trafego pendencias-reais > VALIDAR-COM-CHAVES.md
+```
+
+Códigos de saída: 0 ok · 2 entrada · 3 bloqueado por regra · 4 parada geral · 5 modo (sombra/AL3) · 6 aprovação recusada.
+
+## Implantação
+
+- Docker Compose com 3 serviços (`simulador`, `nucleo`, `painel`), limites de memória (160/256/192 MB),
+  contêineres sem privilégio e só leitura. Só o painel publica porta, e só em `127.0.0.1`.
+- Em simulação, núcleo e simulador ficam numa rede **sem saída para a internet**: chamar a API real por engano é
+  impossível por construção.
+- nginx do host com HTTPS (certbot), firewall com 22/80/443, backup diário criptografado.
+
+## Limites honestos
+
+- O simulador foi escrito a partir da documentação pública, sem ver respostas reais. Prova a lógica deste lado,
+  não a fidelidade à plataforma. Primeiro passo com chave real: gravar respostas e comparar com o contrato.
+- Pausar não zera o gasto no mesmo segundo; o gasto reportado atrasa. O sistema mede o resto e avisa; não promete
+  teto inviolável.
+- Nenhum número do relatório é promessa de resultado. Receita atribuída ≠ confirmada ≠ lucro.
+
+## Arquivos
+
+`PLANO.md` (plano), `ANALISE.md` (análise do pedido original), `DECISOES.md`, `SEGURANCA.md`, `FALHAS.md`,
+`CHANGELOG.md`, `VALIDAR-COM-CHAVES.md`, `CONTINUAR.md` (retomar o trabalho), `simulador/contrato/` (contrato das APIs).
