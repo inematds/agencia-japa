@@ -108,3 +108,9 @@ Passados ao autor do simulador no pedido e agora parte do contrato (linha no `DE
 Em [`CRIACAO-v1.2.md`](CRIACAO-v1.2.md): endpoints de criação do Meta (campanha, conjunto, imagem, criativo, anúncio) e do
 Google (orçamento, campanha, grupo, anúncio responsivo, palavras-chave, região e negativas), revisão simulada, 4
 cenários novos e a regra de compatibilidade (nada da v1/v1.1 muda; e2e antigo com o mesmo hash).
+
+## Adendo v1.3 (15/12/2026) — conversões, receita e página de destino
+
+Em [`CONVERSOES-v1.3.md`](CONVERSOES-v1.3.md): a loja simulada do cliente (pedidos com valor, status, UTM e
+consentimento), o valor das conversões nas plataformas (com atribuição de visualização na Meta), o envio de
+conversões (Conversions API e conversões offline do Google) com deduplicação, a página de destino e 5 cenários.
