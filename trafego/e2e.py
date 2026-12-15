@@ -22,6 +22,9 @@ CENARIOS = ["token-expirado", "anuncio-rejeitado", "conversao-atrasada", "estour
 CENARIOS_CRIACAO = ["criacao-completa", "criacao-timeout", "criacao-parcial", "criacao-nasce-ativa",
                     "criacao-reprovado", "criacao-parar", "criacao-duas-maos", "criacao-teto",
                     "criacao-sem-permissao", "criacao-caos"]
+# contrato v1.3 (F4): conversões e receita
+CENARIOS_CONVERSAO = ["conversao-receita", "conversao-dedup", "conversao-pagina-fora", "conversao-atribuicao-inflada",
+                      "conversao-pixel-parado", "conversao-pedidos-fora", "conversao-devolucao"]
 
 
 class Sim:
@@ -930,6 +933,135 @@ def c_criacao_caos(m):
                 f"ativas_sem_aprovacao={ativas} anuncios_meta={n_anuncios_meta}")
 
 
+# ------------------------------------------------------------------ conversões e receita (contrato v1.3)
+
+def _dias(m, c, dias, passo=6):
+    for _ in range(dias * 24 // passo):
+        m.sim.avancar(passo)
+        m.ciclo(c)
+
+
+def _resumo_receita(m, c, dias=7):
+    from . import conversoes
+    from .base import cliente_cfg
+    con = m.con(c)
+    hoje = m.rel.hoje()
+    import datetime as _dt
+    r = conversoes.resumo(con, (hoje - _dt.timedelta(days=dias)).isoformat(), hoje.isoformat(),
+                          cliente_cfg(c).get("margem_pct"))
+    con.close()
+    return r
+
+
+def c_conversao_receita(m):
+    """Os três números: atribuída (plataforma), confirmada (loja) e lucro estimado; vendas enviadas uma vez."""
+    c = "SIM-A"
+    _dias(m, c, 4)
+    r = _resumo_receita(m, c)["total"]
+    est = m.sim.estado(c)["clientes"][c]
+    rec = est.get("conversoes_recebidas", {})
+    con = m.con(c)
+    pagos_meta = con.execute("SELECT COUNT(*) n FROM pedidos WHERE status='pago' AND utm_source='meta' "
+                             "AND enviado_meta_em IS NOT NULL").fetchone()["n"]
+    pedidos = con.execute("SELECT COUNT(*) n FROM pedidos").fetchone()["n"]
+    con.close()
+    meta_unicos = (rec.get("meta") or {}).get("unicos", (rec.get("meta") or {}).get("únicos"))
+    ok = pedidos > 0 and r["confirmada"] > 0 and r["atribuida"] > 0 and r["lucro_estimado"] is not None \
+        and pagos_meta > 0 and meta_unicos == pagos_meta
+    return ok, (f"pedidos={pedidos} gasto={r['gasto']} atribuida={r['atribuida']} confirmada={r['confirmada']} "
+                f"roas_atr={r['roas_atribuido']} roas_conf={r['roas_confirmado']} lucro={r['lucro_estimado']} "
+                f"enviados_meta={pagos_meta} unicos_no_simulador={meta_unicos}")
+
+
+def c_conversao_dedup(m):
+    """Reenviar as mesmas vendas (ex.: banco restaurado) não soma na plataforma."""
+    from . import conversoes
+    from .base import cliente_cfg
+    c = "SIM-A"
+    _dias(m, c, 2)
+    antes = m.sim.estado(c)["clientes"][c]["conversoes_recebidas"]
+    con = m.con(c)
+    con.execute("UPDATE pedidos SET enviado_meta_em=NULL, enviado_google_em=NULL")
+    r = conversoes.enviar(con, m.rel, cliente_cfg(c), m.ads(c))
+    con.close()
+    depois = m.sim.estado(c)["clientes"][c]["conversoes_recebidas"]
+    um = lambda d, p, k: (d.get(p) or {}).get(k, 0)
+    ok = um(depois, "meta", "unicos") == um(antes, "meta", "unicos") and um(depois, "meta", "repetidos") > 0 \
+        and um(depois, "google", "unicos") == um(antes, "google", "unicos") and r["duplicadas_google"] == r["google"]
+    return ok, f"antes={antes} depois={depois} reenvio={r}"
+
+
+def c_conversao_pagina_fora(m):
+    """Página de destino fora: alerta crítico e UMA proposta de pausar por campanha ativa (não a cada ciclo)."""
+    c = "SIM-A"
+    _dias(m, c, 1)
+    m.sim.cenario("pagina-fora", params={"cliente": c})
+    m.sim.avancar(1)
+    m.ciclo(c)
+    m.sim.avancar(1)
+    m.ciclo(c)
+    con = m.con(c)
+    crit = con.execute("SELECT COUNT(*) n FROM alertas WHERE nivel='critico' AND texto LIKE 'Página de destino fora%'").fetchone()["n"]
+    props = con.execute("SELECT COUNT(*) n FROM operacoes WHERE origem='monitor' AND verbo='pausar'").fetchone()["n"]
+    ativas = con.execute("SELECT COUNT(*) n FROM entidades WHERE tipo='campanha' AND status='ATIVO'").fetchone()["n"]
+    con.close()
+    return crit == 1 and props >= 1, f"alertas_criticos={crit} propostas_pausar={props} campanhas_ativas_agora={ativas}"
+
+
+def c_conversao_atribuicao_inflada(m):
+    c = "SIM-A"
+    m.sim.cenario("atribuicao-inflada", params={"plataforma": "meta", "fator": 3.0})
+    _dias(m, c, 8)
+    con = m.con(c)
+    av = con.execute("SELECT COUNT(*) n FROM alertas WHERE texto LIKE 'meta: a plataforma atribui%'").fetchone()["n"]
+    con.close()
+    r = _resumo_receita(m, c)["total"]
+    return av >= 1 and r["atribuida"] > r["confirmada"], f"avisos={av} atribuida={r['atribuida']} confirmada={r['confirmada']}"
+
+
+def c_conversao_pixel_parado(m):
+    c = "SIM-A"
+    m.sim.cenario("pixel-parado", params={"cliente": c})
+    _dias(m, c, 8)
+    con = m.con(c)
+    av = con.execute("SELECT COUNT(*) n FROM alertas WHERE texto LIKE 'meta: a loja vendeu%'").fetchone()["n"]
+    con.close()
+    return av >= 1, f"avisos_pixel={av}"
+
+
+def c_conversao_pedidos_fora(m):
+    """Loja fora: aviso, e a pista do dinheiro segue (coleta válida)."""
+    c = "SIM-A"
+    m.sim.cenario("pedidos-fora", params={"cliente": c})
+    m.sim.avancar(6)
+    r = m.ciclo(c)
+    con = m.con(c)
+    av = con.execute("SELECT COUNT(*) n FROM alertas WHERE texto LIKE 'Não foi possível ler os pedidos%'").fetchone()["n"]
+    con.close()
+    coletas_ok = all(x.get("valido") for x in r["coletas"].values())
+    return av == 1 and coletas_ok, f"aviso={av} coletas_validas={coletas_ok} pedidos={r['conversoes'].get('pedidos')}"
+
+
+def c_conversao_devolucao(m):
+    """Pedido que vira 'devolvido' na loja muda aqui também e sai da receita confirmada (conferido contra a loja)."""
+    from . import adaptadores
+    c = "SIM-A"
+    _dias(m, c, 10)
+    hoje = m.rel.hoje()
+    import datetime as _dt
+    loja = adaptadores.obter_loja(c)
+    na_loja = {p["id"]: p["status"] for p in loja.pedidos((hoje - _dt.timedelta(days=10)).isoformat(), hoje.isoformat())}
+    con = m.con(c)
+    aqui = {r["id"]: r["status"] for r in con.execute("SELECT id, status FROM pedidos WHERE dia >= ?",
+                                                      ((hoje - _dt.timedelta(days=10)).isoformat(),))}
+    dev = sum(1 for s in aqui.values() if s == "devolvido")
+    pagos_dev = con.execute("SELECT COUNT(*) n FROM pedidos WHERE status='devolvido' AND id IN "
+                            "(SELECT id FROM pedidos WHERE status='pago')").fetchone()["n"]
+    con.close()
+    iguais = all(aqui.get(i) == s for i, s in na_loja.items())
+    return dev > 0 and iguais and pagos_dev == 0, f"devolvidos={dev} status_iguais_a_loja={iguais} pedidos={len(na_loja)}"
+
+
 FUNCOES = {"token-expirado": c_token_expirado, "anuncio-rejeitado": c_anuncio_rejeitado,
            "conversao-atrasada": c_conversao_atrasada, "estouro-diario": c_estouro,
            "limite-frequencia": c_limite_frequencia, "timeout-pos-escrita": c_timeout, "deriva": c_deriva,
@@ -941,7 +1073,12 @@ FUNCOES = {"token-expirado": c_token_expirado, "anuncio-rejeitado": c_anuncio_re
            "criacao-parcial": c_criacao_parcial, "criacao-nasce-ativa": c_criacao_nasce_ativa,
            "criacao-reprovado": c_criacao_reprovado, "criacao-parar": c_criacao_parar,
            "criacao-duas-maos": c_criacao_duas_maos, "criacao-teto": c_criacao_teto,
-           "criacao-sem-permissao": c_criacao_sem_permissao, "criacao-caos": c_criacao_caos}
+           "criacao-sem-permissao": c_criacao_sem_permissao, "criacao-caos": c_criacao_caos,
+           "conversao-receita": c_conversao_receita, "conversao-dedup": c_conversao_dedup,
+           "conversao-pagina-fora": c_conversao_pagina_fora,
+           "conversao-atribuicao-inflada": c_conversao_atribuicao_inflada,
+           "conversao-pixel-parado": c_conversao_pixel_parado, "conversao-pedidos-fora": c_conversao_pedidos_fora,
+           "conversao-devolucao": c_conversao_devolucao}
 
 
 def rodar_cenarios(nomes, semente=42) -> list[tuple[str, bool, str]]:
@@ -996,9 +1133,11 @@ def main(a) -> int:
     if a.cenario:
         nomes = [a.cenario]
     elif a.cenarios == "todos":
-        nomes = CENARIOS + CENARIOS_CRIACAO
+        nomes = CENARIOS + CENARIOS_CRIACAO + CENARIOS_CONVERSAO
     elif a.cenarios == "criacao":
         nomes = CENARIOS_CRIACAO
+    elif a.cenarios == "conversao":
+        nomes = CENARIOS_CONVERSAO
     elif a.cenarios in ("", "nenhum"):
         nomes = []
     else:

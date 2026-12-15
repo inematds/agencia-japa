@@ -20,6 +20,21 @@ def segredo(cliente_id: str) -> dict:
         return json.load(f)
 
 
+def obter_loja(cliente_id: str):
+    """Loja do cliente (contrato v1.3) ou None se o cliente não tem loja ligada."""
+    from .loja import AdaptadorLoja
+    cfg = cliente_cfg(cliente_id)
+    lj = cfg.get("loja")
+    if not lj:
+        return None
+    if lj.get("modo", "simulado") != "simulado":
+        raise Bloqueado("loja_real_sem_adaptador")  # lacuna L4 do TORNAR-REAL.md
+    token = segredo(cliente_id).get("loja_token")
+    if not token or not token.startswith("SIMLOJA-"):
+        raise Bloqueado("sem_credencial_loja")
+    return AdaptadorLoja(url_simulador(), cliente_id, token, "simulado")
+
+
 def obter(cliente_id: str, plataforma: str, http: Http | None = None) -> tuple[Adaptador, str]:
     cfg = cliente_cfg(cliente_id)
     p = cfg.get("plataformas", {}).get(plataforma)

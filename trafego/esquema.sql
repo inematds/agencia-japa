@@ -171,3 +171,41 @@ CREATE TABLE IF NOT EXISTS criacao_passos (
   feito_em TEXT NOT NULL,
   PRIMARY KEY (criacao_id, passo)
 );
+
+-- contrato v1.3 (F4): conversões e receita. Tabelas próprias: nenhuma tabela antiga muda.
+CREATE TABLE IF NOT EXISTS pedidos (            -- a verdade: pedidos da loja do cliente
+  id TEXT PRIMARY KEY,
+  criado_em TEXT NOT NULL,
+  dia TEXT NOT NULL,
+  valor_centavos INTEGER NOT NULL,
+  status TEXT NOT NULL,                         -- pago | cancelado | devolvido
+  utm_source TEXT,
+  utm_campaign TEXT,
+  clique_id TEXT,
+  consentimento INTEGER NOT NULL DEFAULT 0,
+  email_sha256 TEXT,
+  atualizado_em TEXT NOT NULL,
+  enviado_meta_em TEXT,                         -- Conversions API (event_id = id do pedido)
+  enviado_google_em TEXT,                       -- conversão offline (orderId = id do pedido)
+  origem TEXT NOT NULL CHECK (origem IN ('simulado','real'))
+);
+CREATE INDEX IF NOT EXISTS ix_pedidos_dia ON pedidos(dia);
+
+CREATE TABLE IF NOT EXISTS receita_dia (        -- o que a plataforma diz (atribuída), por campanha e dia
+  plataforma TEXT NOT NULL,
+  campanha_id TEXT NOT NULL,
+  dia TEXT NOT NULL,
+  conversoes REAL NOT NULL,
+  valor_centavos INTEGER NOT NULL,
+  lido_em TEXT NOT NULL,
+  PRIMARY KEY (plataforma, campanha_id, dia)
+);
+
+CREATE TABLE IF NOT EXISTS paginas (            -- monitor da página de destino
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  conferida_em TEXT NOT NULL,
+  ok INTEGER NOT NULL,
+  status INTEGER,
+  tempo_ms INTEGER,
+  motivo TEXT
+);

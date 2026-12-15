@@ -184,3 +184,34 @@ class AdaptadorMeta(Adaptador):
                                "pai": a.get("adset_id"), "campanha": a.get("campaign_id"),
                                "status_plataforma": a.get("effective_status") or a.get("status")})
         return out
+
+    # --- conversões (contrato v1.3)
+    def valores(self, conta: str, desde: str, ate: str) -> list[dict]:
+        """Conversões e valor ATRIBUÍDOS pela Meta, por campanha e dia (inclui visualização)."""
+        self._conferir_id(conta)
+        linhas = self._paginar(f"{conta}/insights", {
+            "level": "ad", "fields": "ad_id,campaign_id,actions,action_values", "time_increment": "1",
+            "time_range": json.dumps({"since": desde, "until": ate}, separators=(",", ":"))})
+        soma: dict[tuple[str, str], list] = {}
+        for l in linhas:
+            conv = sum(float(a.get("value", 0)) for a in l.get("actions", []) or [] if a.get("action_type") in CONVERSOES)
+            val = sum(centavos_de_unidade(a.get("value")) for a in l.get("action_values", []) or []
+                      if a.get("action_type") in CONVERSOES)
+            k = (l.get("campaign_id"), l["date_start"])
+            s = soma.setdefault(k, [0.0, 0])
+            s[0] += conv
+            s[1] += val
+        return [{"campanha_id": c, "dia": d, "conversoes": v[0], "valor_centavos": v[1]} for (c, d), v in sorted(soma.items())]
+
+    def enviar_conversoes(self, pixel: str, eventos: list[dict], chave: str | None = None) -> dict:
+        """Conversions API: eventos {event_name, event_time, event_id, action_source, user_data?, custom_data}."""
+        if not eventos:
+            return {"events_received": 0}
+        url = f"{self.url_base}/{self.versao}/{pixel}/events"
+        corpo = urllib.parse.urlencode({"data": json.dumps(eventos, separators=(",", ":")),
+                                        "access_token": self.token}).encode()
+        cab = {"Content-Type": "application/x-www-form-urlencoded"}
+        if chave:
+            cab["X-Idempotencia"] = chave
+        dados, _ = self.http.pedir("POST", url, corpo, cab, True, self._classificar)
+        return dados

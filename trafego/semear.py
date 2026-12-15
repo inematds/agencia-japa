@@ -30,11 +30,15 @@ def semear(cliente_id: str, relogio: Relogio, modo: str = "al4", por: str = "sem
     d = dir_clientes() / cliente_id
     cfg = {
         "id": cliente_id, "nome": f"SIMULADO Loja {s}", "segmento": "varejo (sintético)",
-        "plataformas": {"meta": {"conta": f"act_SIM-META-{s}1", "modo": "simulado", "pagina": f"SIM-PAGE-{s}"},
-                        "google": {"conta": f"SIM-G-{s}1", "modo": "simulado"}},
+        "plataformas": {"meta": {"conta": f"act_SIM-META-{s}1", "modo": "simulado", "pagina": f"SIM-PAGE-{s}",
+                                 "pixel": f"SIM-PIXEL-{s}"},
+                        "google": {"conta": f"SIM-G-{s}1", "modo": "simulado",
+                                   "acao_conversao": f"customers/SIM-G-{s}1/conversionActions/9001"}},
         "numero": NUMERO_PADRAO,
         "usuarios_aprovadores": ["nei"],
         "dominios_autorizados": [f"loja-{s.lower()}.simulado.example"],
+        "loja": {"modo": "simulado"},   # contrato v1.3: pedidos da loja = a verdade da receita
+        "margem_pct": 35,               # margem informada pelo cliente: base do lucro ESTIMADO
     }
     lim = {
         "cliente": cliente_id, "moeda": "BRL",
@@ -61,7 +65,8 @@ def semear(cliente_id: str, relogio: Relogio, modo: str = "al4", por: str = "sem
     sec.mkdir(parents=True, exist_ok=True)
     os.chmod(sec, 0o700)
     gravar_json_atomico(sec / f"{cliente_id}.json", {"meta_token": f"SIMTOKEN-{cliente_id}",
-                                                     "google_token": f"SIMTOKEN-{cliente_id}"}, modo=0o600)
+                                                     "google_token": f"SIMTOKEN-{cliente_id}",
+                                                     "loja_token": f"SIMLOJA-{cliente_id}"}, modo=0o600)
     con = abrir(cliente_id)
     limites.aprovar(con, relogio, cliente_id, por)
     con.execute("BEGIN IMMEDIATE")

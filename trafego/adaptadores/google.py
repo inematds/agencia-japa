@@ -20,6 +20,8 @@ CONSULTAS = {
     "palavras": ("SELECT ad_group_criterion.criterion_id, ad_group_criterion.ad_group, ad_group_criterion.keyword.text, "
                  "ad_group_criterion.keyword.match_type, ad_group_criterion.negative, ad_group_criterion.status "
                  "FROM ad_group_criterion"),
+    "metricas_valor": ("SELECT campaign.id, segments.date, metrics.cost_micros, metrics.conversions, "
+                       "metrics.conversions_value FROM campaign WHERE segments.date BETWEEN '{since}' AND '{until}'"),
     "orcamentos": "SELECT campaign_budget.id, campaign_budget.name, campaign_budget.amount_micros FROM campaign_budget",
     "criterios_campanha": ("SELECT campaign_criterion.criterion_id, campaign_criterion.campaign, campaign_criterion.negative, "
                            "campaign_criterion.location.geo_target_constant, campaign_criterion.keyword.text, "
@@ -194,4 +196,26 @@ class AdaptadorGoogle(Adaptador):
             nome = f"geo|{loc}" if loc else f"{kw.get('text', '')}|{kw.get('matchType', '')}|True"
             out["campaignCriteria"].append({"id": k.get("resourceName"), "nome": nome, "status": None, "pai": k.get("campaign")})
         return out
+
+    # --- conversões (contrato v1.3)
+    def valores(self, conta: str, desde: str, ate: str) -> list[dict]:
+        """Conversões e valor ATRIBUÍDOS pelo Google, por campanha e dia."""
+        self._conferir_id(conta)
+        saida = []
+        for r in self._buscar(conta, CONSULTAS["metricas_valor"].format(since=desde, until=ate)):
+            m = r.get("metrics", {})
+            reais = float(m.get("conversionsValue") or 0)
+            saida.append({"campanha_id": str(r["campaign"]["id"]), "dia": r["segments"]["date"],
+                          "conversoes": float(m.get("conversions") or 0), "valor_centavos": int(round(reais * 100))})
+        return saida
+
+    def enviar_conversoes(self, conta: str, conversoes: list[dict], chave: str | None = None) -> dict:
+        """Conversões offline (uploadClickConversions, partialFailure): duplicadas voltam em partialFailureError."""
+        self._conferir_id(conta)
+        if not conversoes:
+            return {"results": []}
+        url = f"{self.url_base}/{self.versao}/customers/{_cid(conta)}:uploadClickConversions"
+        dados, _ = self.http.pedir("POST", url, json.dumps({"conversions": conversoes, "partialFailure": True}).encode(),
+                                   self._cab(chave), True, self._classificar)
+        return dados
 

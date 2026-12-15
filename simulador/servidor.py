@@ -39,6 +39,8 @@ CENARIOS_VALIDOS = {
     "gasto-diminuiu", "pausa-lenta", "erro-500", "paginacao-longa",
     # v1.2 (criacao)
     "nasce-ativa", "revisao-reprova", "sem-permissao-criacao", "erro-recurso",
+    # v1.3 (conversoes e loja)
+    "pagina-fora", "pagina-lenta", "atribuicao-inflada", "pixel-parado", "pedidos-fora",
 }
 # Cenarios com contador "n" de chamadas e o padrao quando n nao vem.
 N_PADRAO = {"limite-frequencia": 3, "timeout-pos-escrita": 1, "erro-500": 2,
@@ -67,12 +69,29 @@ CONSULTAS_GOOGLE = {
                           "campaign_criterion.negative, campaign_criterion.location.geo_target_constant, "
                           "campaign_criterion.keyword.text, campaign_criterion.keyword.match_type "
                           "FROM campaign_criterion",
+    # v1.3
+    "metricas_valor": "SELECT campaign.id, segments.date, metrics.cost_micros, metrics.conversions, "
+                      "metrics.conversions_value FROM campaign WHERE segments.date BETWEEN "
+                      "'{since}' AND '{until}'",
+    "metricas_dia_valor": "SELECT campaign.id, segments.date, metrics.cost_micros, metrics.impressions, "
+                          "metrics.clicks, metrics.conversions, metrics.conversions_value FROM campaign "
+                          "WHERE segments.date BETWEEN '{since}' AND '{until}'",
 }
 
 REGIOES_GOOGLE = {"geoTargetConstants/1001773", "geoTargetConstants/1001566", "geoTargetConstants/2076"}
 RECURSOS_META = {"campaigns", "adsets", "adcreatives", "ads", "adimages"}
 RECURSOS_GOOGLE = {"campaignBudgets", "campaigns", "adGroups", "adGroupAds", "adGroupCriteria", "campaignCriteria"}
 HORAS_REVISAO = 2
+
+# v1.3: loja simulada e conversoes
+PRODUTOS = (11900, 14900, 23900)
+PESOS_PRODUTOS = (0.3, 0.5, 0.2)
+VISUALIZACAO = 1.15          # Meta atribui tambem conversoes "de visualizacao" (so nos campos novos)
+HORAS_DEDUP_META = 48
+DIAS_DEVOLUCAO = 3
+DIAS_EVENTO_MAX = 7
+EPOCH_INICIO = int(INICIO.timestamp())
+RE_DATA_GOOGLE = re.compile(r"\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}")
 
 
 class _Inv(Exception):
@@ -351,6 +370,7 @@ class Mundo:
         m["horas"] = h0 + n
         if n > 0:
             self._aplicar_estouros(self.dia_da_hora(h0 + n - 1))
+            self._materializar(h0, h0 + n)
 
     # -- v1.2: gasto das entidades CRIADAS (as semeadas nao passam por aqui)
     def _ad_gasta(self, a, h):
@@ -542,6 +562,8 @@ class Mundo:
             return Resposta(400, {"erro": str(e)})
         if raiz.startswith("__"):
             return self._controle(metodo, raiz, q, dados)
+        if raiz == "loja":
+            return self._loja_rota(metodo, partes, q, hdrs)
         if raiz == "telegram":
             return self._telegram(metodo, partes, {**q, **dados})
         if raiz in ("meta", "google"):
@@ -745,6 +767,10 @@ class Mundo:
             else:
                 return Resposta(404, {"erro": "rota inexistente"})
             return Resposta(200, self._paginar_meta(itens, params, host, partes, q))
+        if prim.startswith("SIM-PIXEL-"):
+            if metodo == "POST" and len(rest) == 2 and rest[1] == "events":
+                return self._meta_eventos(cli, prim, params)
+            return Resposta(404, {"erro": "rota inexistente"})
         # objeto avulso (campanha ou anuncio)
         dono, camp = self.meta_camp(prim)
         ad = conj = crit = None
@@ -857,28 +883,40 @@ class Mundo:
         hoje = self.hoje()
         velhos = bool(self.cens("dados-velhos", "meta"))
         linhas = []
+        fields = params.get("fields")
+        quer_valor = bool(fields) and "action_values" in {f.strip() for f in fields.split(",")}
+        vals = self._valores_loja(cli) if quer_valor else {}
+        parado = [cn["cfg"].get("desde_dia", "") for cn in self.cens("pixel-parado")
+                  if self._cfg_cliente(cn, cli)]
         for dia in self._intervalo("meta", since, until):
             if velhos and dia >= hoje:
                 continue  # dados-velhos: sem o dia corrente (nem as ultimas 24 h)
+            sem_pixel = any(dia >= d0 for d0 in parado)
             if nivel == "ad":
                 for ad in c["anuncios"]:
                     camp = ad["campaign_id"]
                     x = self._metricas(ad["id"], dia, ad["ctr"], ad["cpa"], True)
+                    if sem_pixel:
+                        x["conv"] = 0
+                    x["valor"] = self._valor_meta(ad, dia, x["conv"], vals) if quer_valor else 0.0
                     linhas.append({"dia": dia, "ad_id": ad["id"], "campaign_id": camp, **x})
             else:
                 for camp in c["campanhas"]:
-                    soma = {"gasto": 0.0, "imp": 0, "clicks": 0, "conv": 0, "freq": 0.0}
+                    soma = {"gasto": 0.0, "imp": 0, "clicks": 0, "conv": 0, "freq": 0.0, "valor": 0.0}
                     for ad in c["anuncios"]:
                         if ad["campaign_id"] != camp["id"]:
                             continue
                         x = self._metricas(ad["id"], dia, ad["ctr"], ad["cpa"], True)
+                        if sem_pixel:
+                            x["conv"] = 0
                         for k in ("gasto", "imp", "clicks", "conv"):
                             soma[k] += x[k]
                         soma["freq"] = x["freq"]
+                        if quer_valor:
+                            soma["valor"] += self._valor_meta(ad, dia, x["conv"], vals)
                     linhas.append({"dia": dia, "campaign_id": camp["id"], **soma})
         linhas = [l for l in linhas if l["gasto"] > 0 or l["conv"] > 0]
         self._reducao("meta", not params.get("after"), linhas)
-        fields = params.get("fields")
         saida = []
         for l in linhas:
             ctr = (l["clicks"] / l["imp"] * 100) if l["imp"] else 0.0
@@ -888,6 +926,8 @@ class Mundo:
             if "ad_id" in l:
                 d = {"ad_id": l["ad_id"], **d}
             d = {"campaign_id": l["campaign_id"], **d}
+            if quer_valor:
+                d["action_values"] = [{"action_type": "purchase", "value": "%.2f" % (l["valor"] / 100.0)}]
             d = self._campos(d, fields, sempre=())
             d["date_start"] = d["date_stop"] = l["dia"]
             saida.append(d)
@@ -906,6 +946,13 @@ class Mundo:
 
     def _google(self, metodo, partes, q, dados, cli):
         # /google/{versao}/customers/{cid}/{googleAds:search|campaigns:mutate|campaignBudgets:mutate}
+        if metodo == "POST" and len(partes) == 4 and partes[2] == "customers" \
+                and partes[3].endswith(":uploadClickConversions"):
+            cust = partes[3].split(":")[0]
+            dono = self.dono_conta("google", cust)
+            if dono is None or dono != cli:
+                return self.erro("google", "sem-permissao")
+            return self._g_upload(dono, cust, dados)
         if metodo != "POST" or len(partes) != 5 or partes[2] != "customers":
             return Resposta(404, {"erro": "rota inexistente"})
         cust, rec = partes[3], partes[4]
@@ -956,7 +1003,11 @@ class Mundo:
                     r["campaign"].pop("name")
                     itens.append(r)
             return self._g_paginar(itens, dados)
-        mt = CONSULTAS_RE["metricas_dia"].fullmatch(nq)
+        mt = nome_m = None
+        for nome_m in ("metricas_dia", "metricas_dia_valor", "metricas_valor"):
+            mt = CONSULTAS_RE[nome_m].fullmatch(nq)
+            if mt:
+                break
         if mt:
             hoje, velhos = self.hoje(), bool(self.cens("dados-velhos", "google"))
             cust = self.m["clientes"][cli]["google"]["conta"]
@@ -974,6 +1025,16 @@ class Mundo:
                       "metrics": {"costMicros": str(int(round(l["gasto"] * 1_000_000))),
                                   "impressions": str(l["imp"]), "clicks": str(l["clicks"]),
                                   "conversions": float(l["conv"])}} for l in linhas]
+            if nome_m != "metricas_dia":
+                vals = self._valores_loja(cli)
+                fat = self._fator_inflada("google")
+                for it, l in zip(itens, linhas):
+                    valor = sum(vals.get((l["id"], l["dia"]), [])) / 100.0 * self._share(l["dia"]) * fat
+                    it["metrics"]["conversionsValue"] = round(valor, 2)
+                    if nome_m == "metricas_valor":
+                        it["metrics"] = {"costMicros": it["metrics"]["costMicros"],
+                                         "conversions": round(float(l["conv"]) * fat, 4),
+                                         "conversionsValue": it["metrics"]["conversionsValue"]}
             return self._g_paginar(itens, dados)
         for nome in ("grupos", "anuncios", "palavras", "orcamentos", "criterios_campanha"):
             if CONSULTAS_RE[nome].fullmatch(nq):
@@ -1503,6 +1564,28 @@ class Mundo:
             return Resposta(400, {"erro": "recurso invalido"})
         if nome == "sem-permissao-criacao" and not cfg.get("cliente"):
             return Resposta(400, {"erro": "cliente obrigatorio"})
+        if nome in ("pagina-fora", "pagina-lenta", "pixel-parado", "pedidos-fora"):
+            if not cfg.get("cliente") or not any(sufixo(str(cfg["cliente"])) == sufixo(c)
+                                                 for c in self.m["clientes"]):
+                return Resposta(400, {"erro": "cliente obrigatorio (e existente)"})
+            if nome == "pagina-lenta":
+                try:
+                    cfg["ms"] = int(cfg.get("ms", 6000))
+                except (TypeError, ValueError):
+                    return Resposta(400, {"erro": "ms invalido"})
+                if cfg["ms"] < 0:
+                    return Resposta(400, {"erro": "ms invalido"})
+            if nome == "pixel-parado":
+                cfg["desde_dia"] = self.hoje()
+        if nome == "atribuicao-inflada":
+            if cfg.get("plataforma") not in ("meta", "google"):
+                return Resposta(400, {"erro": "plataforma obrigatoria (meta ou google)"})
+            try:
+                cfg["fator"] = float(cfg.get("fator", 2.0))
+            except (TypeError, ValueError):
+                return Resposta(400, {"erro": "fator invalido"})
+            if cfg["fator"] <= 0:
+                return Resposta(400, {"erro": "fator invalido"})
         if nome in N_PADRAO:
             try:
                 cen["restante"] = int(cfg.get("n", N_PADRAO[nome]))
@@ -1588,7 +1671,9 @@ class Mundo:
                                                     "status": x["status"]} for x in cg.get("grupos", [])],
                                         "anuncios": [{"id": x["id"], "grupo_id": x["grupo_id"], "status": x["status"],
                                                       "aprovacao": self._g_aprov(x)[1]} for x in cg.get("anuncios", [])],
-                                        "criterios": self._g_criterios_estado(cg)}}
+                                        "criterios": self._g_criterios_estado(cg)},
+                             "loja": self._estado_loja(cli),
+                             "conversoes_recebidas": self._estado_conv(cli)}
             ativas[cli] = (sum(1 for x in mc if x["status"] == "ACTIVE")
                            + sum(1 for x in gc if x["status"] == "ENABLED"))
         return Resposta(200, {"agora": self.agora().isoformat(), "semente": m["semente"],
@@ -1601,6 +1686,271 @@ class Mundo:
             for dia, v in self.m["gasto"].get(i, {}).items():
                 out[dia] = out.get(dia, 0.0) + v
         return out
+
+    # ------------------------------------------------------------ v1.3: loja, conversoes, valor
+    @staticmethod
+    def _cfg_cliente(cen, cli):
+        alvo = cen["cfg"].get("cliente")
+        return bool(alvo) and sufixo(str(alvo)) == sufixo(cli)
+
+    def _lj(self, cli):
+        return self.m.setdefault("loja", {}).setdefault(cli, {"pedidos": [], "feitos": {}, "prox": 1})
+
+    def _cv(self, cli):
+        cv = self.m.setdefault("conv", {}).setdefault(cli, {})
+        cv.setdefault("meta", {"vistos": {}, "unicos": 0, "repetidos": 0})
+        cv.setdefault("google", {"vistos": {}, "unicos": 0, "duplicados": 0})
+        return cv
+
+    def _fator_inflada(self, plat) -> float:
+        cen = self.cens("atribuicao-inflada", plat)
+        return float(cen[0]["cfg"].get("fator", 2.0)) if cen else 1.0
+
+    def _n_verdadeiras(self, plat, eid, dia, cpa) -> int:
+        """Conversoes VERDADEIRAS do dia (antes do atraso de atribuicao). Na Meta e o mesmo
+        'origem' inteiro de _metricas (mesmo gerador, mesma ordem de sorteio)."""
+        gasto = self._gasto_dia(eid, dia)
+        if plat == "meta":
+            r = rng(self.m["semente"], eid, dia)
+            r.uniform(60, 120)
+            return int(gasto / cpa + r.random())
+        return int(gasto / cpa + rng(self.m["semente"], eid, dia, "loja").random())
+
+    def _materializar(self, h0, h1):
+        """Cria os pedidos das horas [h0, h1): um por conversao verdadeira nova + organicos."""
+        m = self.m
+        sem = m["semente"]
+        d_ini = INICIO.date()
+        for cli, c in m["clientes"].items():
+            lj = self._lj(cli)
+            novos = []
+            dias = sorted({self.dia_da_hora(h) for h in (h0, h1 - 1)})
+            if len(dias) == 2:
+                a, b = date.fromisoformat(dias[0]), date.fromisoformat(dias[1])
+                dias = [(a + timedelta(days=i)).isoformat() for i in range((b - a).days + 1)]
+            for dia in dias:
+                dsh = (date.fromisoformat(dia) - d_ini).days * 24
+                ini, fim = max(h0, dsh) * 3600, min(h1, dsh + 24) * 3600
+                if fim <= ini:
+                    continue
+                ents = [("meta", a["id"], a["campaign_id"], a["cpa"]) for a in c["meta"]["anuncios"]]
+                ents += [("google", g["id"], g["id"], g["cpa"]) for g in c["google"]["campanhas"]]
+                for plat, eid, camp, cpa in ents:
+                    n = self._n_verdadeiras(plat, eid, dia, cpa)
+                    chave = f"{eid}|{dia}"
+                    feitos = lj["feitos"].get(chave, 0)
+                    for j in range(feitos, n):
+                        t = ini + int(rng(sem, cli, "loja", "t", eid, dia, j).uniform(0, fim - ini))
+                        novos.append({"t": min(t, fim - 1), "ent": eid, "j": j, "dia": dia,
+                                      "plat": plat, "camp": camp})
+                    lj["feitos"][chave] = max(feitos, n)
+                no = rng(sem, cli, "loja", dia).randint(0, 3)  # organicos do dia (0 a 3)
+                for j in range(no):
+                    r = rng(sem, cli, "loja", dia, "org", j)
+                    t = dsh * 3600 + r.randrange(24) * 3600 + r.randrange(3600)
+                    if ini <= t < fim:
+                        novos.append({"t": t, "ent": "~organico", "j": j, "dia": dia, "plat": None, "camp": None})
+            novos.sort(key=lambda p: (p["t"], p["ent"], p["j"]))
+            for p in novos:
+                n = lj["prox"]
+                lj["prox"] += 1
+                pid = f"SIM-P-{sufixo(cli)}-{n}"
+                r = rng(sem, cli, pid, p["dia"])
+                p["id"], p["n"] = pid, n
+                p["valor"] = r.choices(PRODUTOS, weights=PESOS_PRODUTOS)[0]
+                x = r.random()
+                p["final"] = "pago" if x < 0.90 else ("cancelado" if x < 0.96 else "devolvido")
+                p["consent"] = r.random() < 0.80
+                p["email"] = (hashlib.sha256(f"cliente{n}@sim.example".encode()).hexdigest()
+                              if r.random() < 0.90 else None)
+                if p["plat"] == "meta":
+                    p["utm_source"], p["utm_campaign"] = "meta", p["camp"]
+                    p["clique_id"] = f"fbclid-{r.getrandbits(32):08x}"
+                elif p["plat"] == "google":
+                    p["utm_source"], p["utm_campaign"] = "google", p["camp"]
+                    p["clique_id"] = f"gclid-{r.getrandbits(32):08x}"
+                else:
+                    p["utm_source"] = p["utm_campaign"] = p["clique_id"] = None
+                lj["pedidos"].append(p)
+
+    def _status_pedido(self, p) -> str:
+        if p["final"] == "devolvido" and self.m["horas"] * 3600 < p["t"] + DIAS_DEVOLUCAO * 86400:
+            return "pago"
+        return p["final"]
+
+    def _valores_loja(self, cli) -> dict:
+        """(entidade, dia) -> valores (centavos) dos pedidos, na ordem de criacao (todos os status)."""
+        out = {}
+        for p in sorted(self._lj(cli)["pedidos"], key=lambda p: (p["ent"], p["dia"], p["j"])):
+            if p["ent"] != "~organico":
+                out.setdefault((p["ent"], p["dia"]), []).append(p["valor"])
+        return out
+
+    def _valor_meta(self, ad, dia, conv, vals) -> float:
+        """Valor (centavos) que a Meta 'acha': soma dos pedidos das conv atribuidas, x visualizacao."""
+        lst = vals.get((ad["id"], dia), [])
+        k = min(int(conv), len(lst))
+        if k <= 0:
+            return 0.0
+        fat = self._fator_inflada("meta")
+        f = fat if self.cens("atribuicao-inflada", "meta") else VISUALIZACAO
+        u = rng(self.m["semente"], ad["id"], dia, "vis").uniform(0.97, 1.03)
+        krep = int(k * f * u + 1e-9)
+        return sum(lst[:k]) * krep / k
+
+    def _estado_loja(self, cli):
+        ps = self._lj(cli)["pedidos"]
+        pagos = [p for p in ps if self._status_pedido(p) == "pago"]
+        return {"pedidos": len(ps), "pagos": len(pagos), "receita_paga_centavos": sum(p["valor"] for p in pagos)}
+
+    def _estado_conv(self, cli):
+        cv = self._cv(cli)
+        return {"meta": {"unicos": cv["meta"]["unicos"], "repetidos": cv["meta"]["repetidos"]},
+                "google": {"unicos": cv["google"]["unicos"], "duplicados": cv["google"]["duplicados"]}}
+
+    # -- rotas da loja
+    def _loja_rota(self, metodo, partes, q, hdrs):
+        if metodo != "GET" or len(partes) != 3 or partes[2] not in ("pedidos", "pagina"):
+            return Resposta(404, {"erro": "rota inexistente"})
+        cli, sub = partes[1], partes[2]
+        if cli not in self.m["clientes"]:
+            return Resposta(404, {"erro": "cliente desconhecido"})
+        if sub == "pagina":
+            if any(self._cfg_cliente(cn, cli) for cn in self.cens("pagina-fora")):
+                return Resposta(503, {"erro": "pagina-fora"})
+            ms = rng(self.m["semente"], cli, "loja", "pagina", self.m["horas"]).randint(300, 900)
+            for cn in self.cens("pagina-lenta"):
+                if self._cfg_cliente(cn, cli):
+                    ms = int(cn["cfg"].get("ms", 6000))
+            html = (f"<!doctype html><html><head><meta charset=\"utf-8\"><title>SIMULADO Loja {sufixo(cli)}"
+                    f"</title></head><body>\n<!-- SIMULADO pixel SIM-PIXEL-{sufixo(cli)} -->\n"
+                    f"<h1>SIMULADO Loja {sufixo(cli)}</h1><p>Pagina de destino simulada.</p></body></html>\n")
+            return Resposta(200, html, {"X-Tempo-Ms": str(ms)})
+        if any(self._cfg_cliente(cn, cli) for cn in self.cens("pedidos-fora")):
+            return Resposta(503, {"erro": "pedidos-fora"})
+        aut = hdrs.get("authorization") or ""
+        if not aut.lower().startswith("bearer ") or not aut[7:].strip().startswith("SIMLOJA-"):
+            return Resposta(401, {"erro": "sem-token"})
+        if aut[7:].strip() != f"SIMLOJA-{cli}":
+            return Resposta(403, {"erro": "sem-permissao"})
+        try:
+            desde = date.fromisoformat(q["desde"]) if q.get("desde") else None
+            ate = date.fromisoformat(q["ate"]) if q.get("ate") else None
+        except ValueError:
+            return Resposta(400, {"erro": "data-invalida"})
+        saida = []
+        for p in sorted(self._lj(cli)["pedidos"], key=lambda p: (p["t"], p["n"])):
+            if p["t"] > self.m["horas"] * 3600:
+                continue
+            quando = INICIO + timedelta(seconds=p["t"])
+            if (desde and quando.date() < desde) or (ate and quando.date() > ate):
+                continue
+            saida.append({"id": p["id"], "criado_em": quando.isoformat(), "valor_centavos": p["valor"],
+                          "status": self._status_pedido(p), "utm_source": p["utm_source"],
+                          "utm_campaign": p["utm_campaign"], "clique_id": p["clique_id"],
+                          "consentimento": p["consent"], "email_sha256": p["email"]})
+        return Resposta(200, {"pedidos": saida})
+
+    # -- envio de conversoes: Meta (Conversions API)
+    def _meta_eventos(self, cli, pixel, params):
+        dono = next((c for c in self.m["clientes"] if f"SIM-PIXEL-{sufixo(c)}" == pixel), None)
+        if dono is None:
+            return self.erro("meta", "parametro-invalido", msg="(#100) pixel inexistente")
+        if dono != cli:
+            return self.erro("meta", "sem-permissao")
+        bruto = params.get("data")
+        if isinstance(bruto, str):
+            try:
+                bruto = json.loads(bruto)
+            except ValueError:
+                return self.erro("meta", "parametro-invalido", msg="(#100) data nao e JSON")
+        if not isinstance(bruto, list) or not bruto or len(bruto) > 1000:
+            return self.erro("meta", "parametro-invalido", msg="(#100) data deve ser lista de 1 a 1000 eventos")
+        t_now = self.m["horas"] * 3600
+        epoch_now = EPOCH_INICIO + t_now
+        for i, ev in enumerate(bruto):
+            if not isinstance(ev, dict) or not isinstance(ev.get("event_name"), str) or not ev["event_name"]:
+                return self.erro("meta", "parametro-invalido", msg=f"(#100) data[{i}].event_name invalido")
+            et = ev.get("event_time")
+            if isinstance(et, bool) or not isinstance(et, int):
+                return self.erro("meta", "parametro-invalido", msg=f"(#100) data[{i}].event_time invalido")
+            if et < epoch_now - DIAS_EVENTO_MAX * 86400:
+                return self.erro("meta", "parametro-invalido",
+                                 msg=f"(#100) data[{i}].event_time mais de {DIAS_EVENTO_MAX} dias no passado")
+            cd = ev.get("custom_data")
+            if cd is not None:
+                if not isinstance(cd, dict):
+                    return self.erro("meta", "parametro-invalido", msg=f"(#100) data[{i}].custom_data invalido")
+                v = cd.get("value")
+                if v is not None and (isinstance(v, bool) or not isinstance(v, (int, float)) or v < 0):
+                    return self.erro("meta", "parametro-invalido", msg=f"(#100) data[{i}].custom_data.value invalido")
+            if ev.get("event_id") is not None and not isinstance(ev["event_id"], str):
+                return self.erro("meta", "parametro-invalido", msg=f"(#100) data[{i}].event_id invalido")
+        meta = self._cv(cli)["meta"]
+        meta["vistos"] = {k: t for k, t in meta["vistos"].items() if t_now - t < HORAS_DEDUP_META * 3600}
+        for ev in bruto:
+            eid = ev.get("event_id")
+            if eid and eid in meta["vistos"]:
+                meta["repetidos"] += 1
+            else:
+                meta["unicos"] += 1
+                if eid:
+                    meta["vistos"][eid] = t_now
+        return Resposta(200, {"events_received": len(bruto), "fbtrace_id": f"SIM{self.m['seq']:08d}"})
+
+    # -- envio de conversoes: Google (conversoes offline por clique)
+    def _g_upload(self, cli, cust, dados):
+        convs = dados.get("conversions")
+        if not isinstance(convs, list) or not convs or len(convs) > 2000:
+            return self.erro("google", "parametro-invalido", msg="conversions deve ser lista de 1 a 2000")
+        parcial = dados.get("partialFailure") is True
+        for i, c in enumerate(convs):
+            if not isinstance(c, dict):
+                return self.erro("google", "parametro-invalido", msg=f"conversions[{i}] invalido")
+            if not isinstance(c.get("gclid"), str) or not c["gclid"].startswith("gclid-"):
+                return self.erro("google", "parametro-invalido", msg=f"conversions[{i}].gclid invalido")
+            if not isinstance(c.get("conversionAction"), str) or \
+                    not re.fullmatch(r"customers/%s/conversionActions/\d+" % re.escape(cust), c["conversionAction"]):
+                return self.erro("google", "parametro-invalido", msg=f"conversions[{i}].conversionAction invalido")
+            if not isinstance(c.get("conversionDateTime"), str) or not RE_DATA_GOOGLE.fullmatch(c["conversionDateTime"]):
+                return self.erro("google", "parametro-invalido", msg=f"conversions[{i}].conversionDateTime invalido")
+            v = c.get("conversionValue")
+            if v is not None and (isinstance(v, bool) or not isinstance(v, (int, float)) or v < 0):
+                return self.erro("google", "parametro-invalido", msg=f"conversions[{i}].conversionValue invalido")
+            if c.get("orderId") is not None and not isinstance(c["orderId"], str):
+                return self.erro("google", "parametro-invalido", msg=f"conversions[{i}].orderId invalido")
+        g = self._cv(cli)["google"]
+        vistos, locais, plano = g["vistos"], set(), []
+        for i, c in enumerate(convs):
+            oid = c.get("orderId")
+            chave = f"{c['conversionAction']}|{oid}" if oid else None
+            dup = bool(chave) and (chave in vistos or chave in locais)
+            if chave:
+                locais.add(chave)
+            plano.append((i, c, chave, dup))
+        if not parcial and any(d for *_, d in plano):
+            return self.erro("google", "parametro-invalido", msg="DUPLICATE_ORDER_ID")
+        results, erros = [], []
+        for i, c, chave, dup in plano:
+            if dup:
+                g["duplicados"] += 1
+                results.append({})
+                erros.append({"errorCode": {"conversionUploadError": "DUPLICATE_ORDER_ID"},
+                              "message": "DUPLICATE_ORDER_ID: a conversion with this orderId was already uploaded.",
+                              "location": {"fieldPathElements": [{"fieldName": "conversions", "index": i},
+                                                                 {"fieldName": "order_id"}]}})
+            else:
+                g["unicos"] += 1
+                if chave:
+                    vistos[chave] = self.m["horas"] * 3600
+                results.append({k: c[k] for k in ("orderId", "gclid") if c.get(k) is not None})
+        corpo = {"results": results}
+        if erros:
+            corpo["partialFailureError"] = {
+                "code": 3, "message": f"Partial failure: DUPLICATE_ORDER_ID em {len(erros)} conversao(oes).",
+                "details": [{"@type": "type.googleapis.com/google.ads.googleads.v22.errors.GoogleAdsFailure",
+                             "errors": erros}]}
+        return Resposta(200, corpo)
 
     # ------------------------------------------------------------ Telegram falso
     def _telegram(self, metodo, partes, p):
@@ -1703,9 +2053,14 @@ class Handler(BaseHTTPRequestHandler):
             except OSError:
                 pass
             return
-        dados = json.dumps(r.corpo).encode()
+        if isinstance(r.corpo, str):
+            dados = r.corpo.encode("utf-8")
+            tipo = "text/html; charset=utf-8"
+        else:
+            dados = json.dumps(r.corpo).encode()
+            tipo = "application/json"
         self.send_response(r.status)
-        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Type", tipo)
         self.send_header("Content-Length", str(len(dados)))
         self.send_header("X-Simulado", "1")
         for k, v in r.cabecalhos.items():

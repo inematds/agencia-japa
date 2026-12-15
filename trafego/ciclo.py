@@ -6,7 +6,7 @@ import datetime as dt
 import json
 import sqlite3
 
-from . import adaptadores, coletor, controle, criacao, executor, juiz, limites
+from . import adaptadores, coletor, controle, conversoes, criacao, executor, juiz, limites
 from .base import Bloqueado, abrir, auditar, cliente_cfg, dir_clientes, iso
 from .relogio import Relogio, ler_iso
 
@@ -56,6 +56,23 @@ def rodar(cliente_id: str, relogio: Relogio, executar_aprovadas: bool = True, ht
         # parada ativa e ainda há campanha ligada (pausa anterior falhou ou algo ligou depois): pausa de novo
         resumo["kill_switch"] = executor.pausar_tudo(con, relogio, cliente_id, ads, "sistema:reaplica_parada")
     executor.expirar_aprovacoes(con, relogio)
+    # 2b. conversões e receita (contrato v1.3): loja, valor atribuído, envio das vendas, página de destino
+    try:
+        loja = adaptadores.obter_loja(cliente_id)
+    except Bloqueado as b:
+        loja, resumo["loja"] = None, b.motivo
+    resumo["conversoes"] = conversoes.rodar(con, relogio, cliente_id, cfg, ads, loja)
+    if (resumo["conversoes"].get("pagina") or {}).get("caiu") and lim and not controle.travado(con):
+        # página fora: propor pausar as campanhas ativas (pausar é proteção; o limites.json diz se é automático)
+        for e in con.execute("SELECT plataforma, entidade_id FROM entidades WHERE tipo='campanha' AND status='ATIVO' "
+                             "AND congelada=0").fetchall():
+            try:
+                r = executor.propor(con, relogio, cliente_id, e["plataforma"], e["entidade_id"], "pausar", None,
+                                    "monitor", "página de destino fora do ar", lim)
+            except Bloqueado as b:
+                r = {"estado": "rejeitada", "motivo": b.motivo}
+            resumo["propostas"].append({"plataforma": e["plataforma"], "entidade_id": e["entidade_id"],
+                                        "verbo": "pausar", **r})
     # 3. juiz -> propostas (só com limites aprovados, sem trava e com coleta válida)
     validas = {p for p, c in resumo["coletas"].items() if c.get("valido")}
     if lim and not controle.travado(con) and controle.modo(con) != "al3":
