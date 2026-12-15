@@ -1,17 +1,19 @@
-# Estado — atualizado 2026-12-15 03:50
+# Estado — atualizado 2026-12-15 07:00
 
 ## Funciona
 - v0.2.0 (marco S) publicado: repo, guia PT/EN/ES, portal, Telegram
 - Plano das fases: `PLANO-SIMULACAO-COMPLETA.md` (commit 3f7b770)
 - README PT/EN/ES com a seção "Próximas fases" (commit a5a369b)
 
-## Feito na F1 (não commitado ainda)
-- contrato v1.2 `simulador/contrato/CRIACAO-v1.2.md` (commit 0e8cd9e, tag contrato-v1.2)
-- simulador v1.2: agente Sonnet separado em andamento (só `simulador/servidor.py` + `testes/unidade/test_simulador_criacao.py`)
-- adaptadores: `criar()` e `pecas()` em meta.py e google.py
-- `trafego/criacao.py` (validar_spec, plano, preparar, decidir, continuar, expirar, executar)
-- esquema: tabelas criacoes e criacao_passos; `limites.escritas_hoje` conta pacotes; Parar pausa campanha ativa desconhecida
-- 114 testes antigos OK
+## Feito na F1
+- contrato v1.2 (0e8cd9e, tag contrato-v1.2); simulador v1.2 por agente separado (88b377a, 25 testes)
+- lado do sistema (0163267): criacao.py, adaptadores criar/pecas, painel (Campanhas para criar, aprovar, continuar, pedir para ativar), CLI (criar, criacoes, aprovar-criacao, continuar-criacao, executar-criacao), ciclo executa criações, semear com dominios_autorizados e pagina, exemplos SIM-A/criar
+- e2e C18–C27 (bd), IA escreve spec (`ia-campanha`), testes painel de criação (81e5e2a)
+- testes: 159 OK; e2e 27/27 hash 9dbaf4ff305597ed; carga e caos limpos
+- docs v0.3.0 commitados localmente (68ec85b, c4e3cb0): README PT/EN/ES, guia PT/EN/ES, SIMULACAO, PLAYBOOK 6b, TORNAR-REAL, PLANO, CHANGELOG, VERSION 0.3.0
+- playbook do zero (scratchpad/pb-zero.sh → pb-zero-v030): todos os passos OK (o passo 6 do script não copiava test_painel.py; corrigido)
+- revisão do guia v0.3.0: PT reprovado 6 → corrigido → conferência aprovada 9; EN aprovado 9; ES reprovado 7 (seguros/Detener) → corrigido (5772f73) → conferência ES rodando; push depois
+- F4 começada: contrato v1.3 (a25a2f5, tag contrato-v1.3 local), simulador v1.3 com agente Sonnet em segundo plano; lado do sistema: tabelas pedidos/receita_dia/paginas no esquema, `trafego/adaptadores/loja.py` (locais, sem commit)
 
 ## Falta
 - F1 (em curso): contrato v1.2 do simulador → simulador (agente separado) → adaptadores Meta/Google `criar` → executor verbo `criar` (pacote, referência [ij:xxxx], parcial, nasce pausada) → limites (`criacoes_por_dia`=2, criar fora do intervalo de 72 h) → painel ("Campanhas para criar", "pedir para ativar") → IA gera especificação JSON → cenários C18–C27 → README/guia/PLAYBOOK/SIMULACAO
@@ -26,3 +28,9 @@ python3 -m trafego e2e      # 17 ok, hash 9dbaf4ff305597ed
 ```
 
 Ao retomar/após compactação: ler goal.md → state.md → plan.md → fim de progress.md e failures.md.
+
+## 07:00 — F1 PUBLICADA; F4 parte 1 feita
+- F1 publicada: push eda3fc2 (+ tags contrato-v1.2/v1.3); guia PT/EN/ES 200 com a seção nova; revisões PT 9, EN 9, ES 8
+- F4 parte 1 (1e922b9, local): simulador v1.3 (agente), `trafego/conversoes.py`, `adaptadores/loja.py`, valores()/enviar_conversoes() nos adaptadores, tabelas pedidos/receita_dia/paginas, ciclo passo 2b, semear (loja, pixel, acao_conversao, margem_pct=35, loja_token), 7 cenários `e2e --cenarios conversao` (todos OK após 2 correções)
+- unittest 184 OK; e2e 27/27 hash 9dbaf4ff305597ed com conversões ligadas
+- Falta F4: relatório com os 3 números, painel (cards receita/ROAS), teste LGPD (sem user_data sem consentimento) com fake, docs (README 3 idiomas, guia, SIMULACAO, PLAYBOOK 6c, TORNAR-REAL L4 loja real, CHANGELOG v0.4.0), revisão, push

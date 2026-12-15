@@ -14,7 +14,7 @@ ok"), com as sugestões aceitas: F1 → F4 → F2 → F3 → F5 → F6 → F7 �
 ## Critérios de pronto (verificáveis)
 
 **Função** — por fase, cenários novos no e2e
-- [ ] F1: `python3 -m trafego e2e` → C18–C27 `ok` (criação pausada, timeout sem duplicar, parcial, nasceu ativa, reprovado, Parar no meio, duas mãos, teto, sem permissão, caos)
+- [x] F1 (v0.3.0, eda3fc2): `python3 -m trafego e2e` → C18–C27 `ok` (criação pausada, timeout sem duplicar, parcial, nasceu ativa, reprovado, Parar no meio, duas mãos, teto, sem permissão, caos)
 - [ ] F4: e2e → cenários de conversão (atraso, deduplicação, ROAS) `ok`; relatório separa atribuída × confirmada × lucro
 - [ ] F2: e2e → palavras-chave, negativas, termos de pesquisa, geo `ok`
 - [ ] F3: biblioteca de criativos versionada; imagem gerada pelo Codex ou marcada "falta gerar" sem quebrar o fluxo
