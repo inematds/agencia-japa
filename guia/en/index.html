@@ -345,6 +345,8 @@
 
 
 
+
+
 <section id="resumo"><div class="wrap"><div class="col">
 <p class="kicker">In one sentence</p>
 <p class="frase"><strong>You install, in a Docker, an agency that manages your ads on Meta and Google, and not one extra cent goes out without your yes.</strong> The kit comes with three things:</p>
@@ -359,6 +361,8 @@
 
 <p class="analogia"><b>Like in everyday life:</b> Docker is a shipping container. No matter the port, what's inside arrives the same. The VPS is the rented warehouse where the container sits open, doing its work.</p>
 </div></div></section>
+
+
 
 
 
@@ -384,6 +388,8 @@
 <p class="usa">Uses: the simulator</p></article>
 </div>
 </div></section>
+
+
 
 
 
@@ -426,6 +432,8 @@
 </article>
 </div>
 </div></section>
+
+
 
 
 
@@ -512,6 +520,8 @@
 
 
 
+
+
 <section id="criar"><div class="wrap">
 <p class="kicker">New in version 0.3.0</p>
 <h2>The AI builds the campaign. It starts paused.</h2>
@@ -539,6 +549,8 @@
 </div>
 </div>
 </div></section>
+
+
 
 <section id="importantes"><div class="wrap">
 <p class="kicker">Key questions</p>
@@ -615,6 +627,8 @@
 
 
 
+
+
 <section id="precisa"><div class="wrap">
 <p class="kicker">Before you install</p>
 <h2>What you need, and what the kit doesn't promise</h2>
@@ -645,13 +659,15 @@
 
 
 
+
+
 <section id="comecar"><div class="wrap"><div class="col">
 <p class="kicker">In practice</p>
 <h2>To get started, paste this prompt into your AI</h2>
 <ol class="tres">
-<li><p>Open Claude Code or Codex in a folder of yours.</p></li>
+<li><p>Open Claude Code or Codex in one of your folders.</p></li>
 <li><p>Paste the prompt. The AI reads the kit and explains, in plain language, what it does and what it doesn't do yet.</p></li>
-<li><p>Say yes. It starts the simulation on your computer and opens the dashboard. Sign in as admin, approve the first proposal, and create the sample campaign.</p></li>
+<li><p>Say yes. It starts the simulation on your computer and opens the dashboard. Log in as admin, approve the first proposal, and create the sample campaign.</p></li>
 </ol>
 <div class="pedido">
 <div class="pedido-barra">
@@ -659,13 +675,13 @@
 <button class="btn" id="copiar" type="button">
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span id="copiarTxt">Copy the prompt</span></button>
 </div>
-<pre id="pedidoTxt">Read the repository https://github.com/inematds/agencia-japa (the README, SIMULACAO.md, and TORNAR-REAL.md). Explain to me in plain language what this system does, what the three money safeguards are, and what it doesn't do yet. Don't install or change anything until I say yes. Once I say yes: download the kit into a folder of mine, install whatever is missing, run the tests, and show me that they passed. Then start the simulation with operacao/demo-local.sh, open the dashboard in the browser, and walk me through the SIMULACAO.md script: sign in as admin (password simulacao123), approve a proposal, create the sample campaign serum-meta, in the "Campanhas para criar" section of client SIM-A (it starts paused), ask to activate it, press Stop, and resume. Everything in simulation: don't use any real key and don't turn on real mode. At the end, tell me what I would need to connect my own accounts, based on TORNAR-REAL.md.</pre>
+<pre id="pedidoTxt">Read the repository https://github.com/inematds/agencia-japa (the README, SIMULACAO.md, and TORNAR-REAL.md). Explain to me in plain language what this system does, what the three money safeguards are, and what it doesn't do yet. Don't install or change anything until I say yes. Once I say yes: download the kit into a folder of mine, install whatever is missing, run the tests, and show me that they passed. Then start the simulation with operacao/demo-local.sh, open the dashboard in the browser, and walk me through the SIMULACAO.md script: log in as admin (password simulacao123), approve a proposal, create the sample campaign serum-meta in the "Campanhas para criar" block of client SIM-A (it starts out paused), ask to activate it, press "Parar", and resume. Everything in simulation: don't use any real keys and don't turn on real mode. At the end, tell me what I would need to connect it to my own accounts, following TORNAR-REAL.md.</pre>
 </div>
 <span aria-live="polite" class="vh" id="aviso" role="status"></span>
 <div class="cartoes3">
-<div class="bloco"><h3>Just want to look, without installing?</h3><p class="mut">Open the <a href="https://japa.inema.club" target="_blank" rel="noopener">test dashboard</a> and sign in with admin and simulacao123. It's a simulation: you can approve and stop as much as you like.</p></div>
-<div class="bloco"><h3>Where to download?</h3><p class="mut">There's no installer: the kit runs straight from the code. The repository is <a href="https://github.com/inematds/agencia-japa" target="_blank" rel="noopener">github.com/inematds/agencia-japa</a>.</p></div>
-<div class="bloco"><h3>Are you technical?</h3><p class="mut">The commands and files are in the <a href="https://github.com/inematds/agencia-japa/blob/main/README.en.md" target="_blank" rel="noopener">README</a>. To build from scratch, see the <a href="https://github.com/inematds/agencia-japa/blob/main/PLAYBOOK.md" target="_blank" rel="noopener">playbook</a>.</p></div>
+<div class="bloco"><h3>Just want to look, without installing?</h3><p class="mut">Open the <a href="https://japa.inema.club" target="_blank" rel="noopener">test dashboard</a> and log in with admin and simulacao123. It's a simulation, so feel free to approve and stop things. For now, creating a campaign only works in the simulation on your own computer.</p></div>
+<div class="bloco"><h3>Where do I download it?</h3><p class="mut">There's no installer: the kit runs straight from the code. The repository is <a href="https://github.com/inematds/agencia-japa" target="_blank" rel="noopener">github.com/inematds/agencia-japa</a>.</p></div>
+<div class="bloco"><h3>Are you technical?</h3><p class="mut">The commands and files are in the <a href="https://github.com/inematds/agencia-japa/blob/main/README.en.md" target="_blank" rel="noopener">README</a>. To build it from scratch, see the <a href="https://github.com/inematds/agencia-japa/blob/main/PLAYBOOK.md" target="_blank" rel="noopener">playbook</a>.</p></div>
 </div>
 </div></div></section>
 
@@ -685,6 +701,8 @@
 <p class="sub" style="font-size:.93rem">Source: VALIDACAO.md in the repository: the December 14 tests on the VPS and the version 0.3.0 section (December 15, local computer), with the commands and outputs. Everything ran against the simulator; nothing was measured on a real account.</p>
 </div></section>
 
+
+
 <section id="fases"><div class="wrap">
 <p class="kicker">Next phases</p>
 <h2>What comes next, always in the simulator first</h2>
@@ -701,6 +719,8 @@
 </ul>
 </div></section>
 
+
+
 <section id="perguntas"><div class="wrap"><div class="col">
 <p class="kicker">Questions</p>
 <h2>Questions before you start</h2>
@@ -714,6 +734,8 @@
 <details><summary>Will I get alerts on my phone?</summary><p>Not yet. For now, alerts and approvals stay in the dashboard. Telegram alerts are on the list of what's still missing.</p></details>
 </div>
 </div></div></section>
+
+
 
 <section class="fecho"><div class="wrap">
 <h2>Would you let an AI handle your ad budget with no brakes?</h2>

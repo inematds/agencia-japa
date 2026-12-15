@@ -15,7 +15,7 @@ O guia e o README dizem que a criação de campanha chega ao painel de teste dep
 48 h e o S8: `operacao/instalar.sh` (atualiza `/opt/agencia-japa` para o `main`), conferir login em
 https://japa.inema.club, o bloco "Campanhas para criar" no SIM-A com os exemplos `serum-meta` e `pesquisa-google`,
 e `docker compose -p agencia-japa exec nucleo python3 -m trafego e2e --cenarios criacao --dias 0` → `cenarios=10/10 OK`.
-Registrar no VALIDACAO.md (seção v0.3.0, "na VPS7") e avisar no v3.
+Registrar no VALIDACAO.md (seção v0.3.0, "na VPS7") e avisar no v3. Depois, trocar no guia (corpo PT em ~/projetos/output/agencia-japa-guia, seções criar, FAQ e cartão "Quer só ver?") e nos 3 READMEs o texto "no painel de teste depois de 16/12" por "também no painel de teste"; `novo-guia.py agencia-japa --idiomas`, trava, conferência curta, push.
 
 ## Ordens do Nei (citadas)
 - 13/12/2026: "quero que rode na vps e valide tudo até o final e publique no portal e no inema.vibe"
