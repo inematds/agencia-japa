@@ -102,3 +102,9 @@ Passados ao autor do simulador no pedido e agora parte do contrato (linha no `DE
 - `estouro-diario` respeita o fator máximo da plataforma (1,75 / 2,0): o cenário prova o gatilho do **teto diário do
   cliente** (soma do dia acima do teto → parada), não o de uma campanha acima do fator.
 - Conversões da Meta são inteiras (arredondadas para baixo, só sobem); no Google, double.
+
+## Adendo v1.2 (15/12/2026) — criação de campanhas
+
+Em [`CRIACAO-v1.2.md`](CRIACAO-v1.2.md): endpoints de criação do Meta (campanha, conjunto, imagem, criativo, anúncio) e do
+Google (orçamento, campanha, grupo, anúncio responsivo, palavras-chave, região e negativas), revisão simulada, 4
+cenários novos e a regra de compatibilidade (nada da v1/v1.1 muda; e2e antigo com o mesmo hash).

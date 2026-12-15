@@ -2,6 +2,7 @@
 
 | Data | Decisão | Por quê |
 |---|---|---|
+| 15/12/2026 | Contrato v1.2 (criação de campanhas, `simulador/contrato/CRIACAO-v1.2.md`, tag `contrato-v1.2`): simulador escrito por agente Sonnet novo, adaptadores e executor pelo Opus | mantém a regra de 14/12 (quem escreve o simulador não escreve o adaptador); regra de compatibilidade: e2e antigo com o mesmo hash |
 | 15/12/2026 | Criação de campanha por código sai do "fora" e vira a fase F1 (sempre pausada, sempre humano, só simulador), dentro do plano de simulação completa `PLANO-SIMULACAO-COMPLETA.md` | Nei: "planeje a criação de campanha pausada, no simulador" e "se for fazer tudo o que precisaríamos na simulação completa". Exige contrato v1.2 do simulador (linha própria ao implementar) |
 | 14/12/2026 | VPS7 (1 vCPU, 1,9 GB + 2 GB swap) no lugar da VPS6 | Nei: "vc pode usar a vps7 para testar". Orçamento de memória do compose cortado para ~610 MB; pista da IA fica na máquina local |
 | 14/12/2026 | Domínio japa.inema.club, registro A direto (sem proxy da Cloudflare), HTTPS por certbot | Nei pediu o subdomínio; certificado no próprio host |
