@@ -1,0 +1,22 @@
+{
+  "plataforma": "meta",
+  "nome": "SIMULADO ruim",
+  "objetivo": "vendas",
+  "orcamento_diario_centavos": 999999,
+  "link": "https://site-de-outro.com/",
+  "publico": {
+    "paises": [
+      "BR"
+    ],
+    "idade_min": 30,
+    "idade_max": 60,
+    "generos": "todos"
+  },
+  "anuncios": [
+    {
+      "titulo": "Resultado garantido",
+      "texto": "Cura em 7 dias",
+      "chamada": "comprar"
+    }
+  ]
+}

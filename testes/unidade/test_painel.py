@@ -146,5 +146,43 @@ class TestPainel(unittest.TestCase):
         self.assertIn("frame-ancestors 'none'", r.headers["content-security-policy"])
 
 
+
+    def test_criacao_pelo_painel(self):
+        """Contrato v1.2: preparar a especificação, aprovar pelo código, pedir para ativar uma campanha pausada."""
+        from trafego.base import abrir
+        c = self.cli("nei", "senha-do-nei-123")
+        pag = c.get("/clientes/SIM-A").text
+        self.assertIn("Campanhas para criar", pag)
+        self.assertIn("Preparar para aprovar", pag)
+        tok = self.csrf(c, "/clientes/SIM-A")
+        r = c.post("/clientes/SIM-A/criar/serum-meta", data={"csrf": tok})
+        self.assertEqual(r.status_code, 303)
+        pag = c.get("/clientes/SIM-A").text
+        self.assertIn("Aprovar criação (pausada)", pag)
+        crid, h = re.search(r'/clientes/SIM-A/criacoes/(\d+)".*?name="hash_spec" value="([0-9a-f]+)"', pag, re.S).groups()
+        # cliente de outro cliente não decide aqui
+        cb = self.cli("cliente-a", "senha-cliente-a-1")
+        tb = self.csrf(cb, "/clientes/SIM-A")
+        r = cb.post(f"/clientes/SIM-A/criacoes/{crid}", data={"csrf": tb, "hash_spec": h, "decisao": "aprovada"})
+        self.assertIn("remetente", r.headers.get("location", ""))
+        r = c.post(f"/clientes/SIM-A/criacoes/{crid}", data={"csrf": tok, "hash_spec": h, "decisao": "aprovada"})
+        self.assertEqual(r.status_code, 303)
+        con = abrir("SIM-A")
+        self.assertEqual(con.execute("SELECT estado FROM criacoes WHERE id=?", (crid,)).fetchone()["estado"], "aprovada")
+        # campanha pausada -> botão "pedir para ativar" -> pedido com aprovação pendente
+        sid = con.execute("SELECT MAX(id) s FROM snapshots").fetchone()["s"]
+        con.execute("INSERT INTO entidades(plataforma, entidade_id, tipo, conta_id, nome, status, status_plataforma, "
+                    "orcamento_centavos, orcamento_ref, snapshot_id, origem) VALUES ('google','1099','campanha','SIM-G-A1',"
+                    "'SIMULADO pausada','PAUSADO','PAUSED',3000,'customers/SIM-G-A1/campaignBudgets/2099',?, 'simulado')", (sid,))
+        con.close()
+        self.assertIn("pedir para ativar", c.get("/clientes/SIM-A").text)
+        r = c.post("/clientes/SIM-A/ativar/google/1099", data={"csrf": tok})
+        self.assertEqual(r.status_code, 303)
+        con = abrir("SIM-A")
+        op = con.execute("SELECT * FROM operacoes WHERE entidade_id='1099' AND verbo='ativar'").fetchone()
+        con.close()
+        self.assertIsNotNone(op)
+        self.assertIn("ativação pedida", c.get("/clientes/SIM-A").text)
+
 if __name__ == "__main__":
     unittest.main()

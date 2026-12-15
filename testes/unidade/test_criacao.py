@@ -274,5 +274,23 @@ class TestFluxo(Base):
         self.assertEqual(r["pausadas"], 1)
 
 
+class TestIA(Base):
+    def test_ia_escreve_spec_valida_e_nada_e_criado(self):
+        from trafego import ia
+        for plat in ("meta",):
+            r = ia.escrever_spec("T1", plat, f"ia-{plat}", motor="simulado")
+            self.assertEqual(r["erros"], [], r)
+            self.assertTrue(Path(r["arquivo"]).exists())
+        self.assertEqual(self.con.execute("SELECT COUNT(*) n FROM criacoes").fetchone()["n"], 0)
+
+    def test_ia_ruim_e_barrada_pelo_validador(self):
+        from trafego import ia
+        r = ia.escrever_spec("T1", "meta", "ia-ruim", motor="simulado", cenario="ruim")
+        erros = " | ".join(r["erros"])
+        for trecho in ("teto por campanha", "fora dos domínios", "'garantido'", "'cura'"):
+            self.assertIn(trecho, erros)
+        self.assertEqual(criacao.preparar(self.con, self.rel, "T1", "ia-ruim")["estado"], "invalida")
+
+
 if __name__ == "__main__":
     unittest.main()

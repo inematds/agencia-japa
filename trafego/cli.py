@@ -338,6 +338,13 @@ def cmd_executar_criacao(a):
     return 0
 
 
+def cmd_ia_campanha(a):
+    r = ia.escrever_spec(a.cliente, a.plataforma, a.slug, a.motor, a.cenario)
+    print(json.dumps(r, ensure_ascii=False))
+    print("Nada foi criado. Confira e aprove no painel (Campanhas para criar)." if r["arquivo"] else "")
+    return 0 if r["arquivo"] and not r["erros"] else 3
+
+
 def cmd_sonda(a):
     from . import conferencia
     print(json.dumps(conferencia.sonda(a.cliente, a.plataforma), ensure_ascii=False))
@@ -407,6 +414,9 @@ def main(argv=None) -> int:
     s = sub.add_parser("ia"); s.add_argument("--cliente", required=True); s.add_argument("--motor"); s.add_argument("--cenario", default="normal"); s.set_defaults(f=cmd_ia)
     s = sub.add_parser("pendencias-reais"); s.set_defaults(f=cmd_pendencias)
     s = sub.add_parser("criar"); s.add_argument("--cliente", required=True); s.add_argument("--spec", required=True); s.set_defaults(f=cmd_criar)
+    s = sub.add_parser("ia-campanha"); s.add_argument("--cliente", required=True); s.add_argument("--plataforma", required=True)
+    s.add_argument("--slug", required=True); s.add_argument("--motor"); s.add_argument("--cenario", default="normal")
+    s.set_defaults(f=cmd_ia_campanha)
     s = sub.add_parser("criacoes"); s.add_argument("--cliente", required=True); s.set_defaults(f=cmd_criacoes)
     s = sub.add_parser("aprovar-criacao"); s.add_argument("--cliente", required=True); s.add_argument("--criacao", type=int, required=True)
     s.add_argument("--hash", required=True); s.add_argument("--usuario", required=True); s.add_argument("--rejeitar", action="store_true")

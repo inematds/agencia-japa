@@ -1,0 +1,40 @@
+{
+  "plataforma": "google",
+  "nome": "SIMULADO {NOME} — Pesquisa (IA)",
+  "objetivo": "vendas",
+  "orcamento_diario_centavos": 5000,
+  "link": "https://{DOMINIO}/",
+  "regioes": [
+    "brasil"
+  ],
+  "lance": "manual",
+  "palavras": [
+    {
+      "texto": "comprar online",
+      "tipo": "frase"
+    },
+    {
+      "texto": "loja online",
+      "tipo": "frase"
+    }
+  ],
+  "negativas": [
+    {
+      "texto": "grátis",
+      "tipo": "ampla"
+    }
+  ],
+  "anuncios": [
+    {
+      "titulos": [
+        "Loja Online Oficial",
+        "Entrega Para Todo o Brasil",
+        "Compre no Site"
+      ],
+      "descricoes": [
+        "Veja preços e formas de pagamento no site oficial.",
+        "Escolha o seu produto e receba em casa."
+      ]
+    }
+  ]
+}

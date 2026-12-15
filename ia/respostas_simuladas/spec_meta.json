@@ -1,0 +1,27 @@
+{
+  "plataforma": "meta",
+  "nome": "SIMULADO {NOME} — Teste de oferta (IA)",
+  "objetivo": "vendas",
+  "orcamento_diario_centavos": 7000,
+  "link": "https://{DOMINIO}/",
+  "publico": {
+    "paises": [
+      "BR"
+    ],
+    "idade_min": 30,
+    "idade_max": 60,
+    "generos": "todos"
+  },
+  "anuncios": [
+    {
+      "titulo": "Conheça a {NOME}",
+      "texto": "SIMULADO — não publicar. Produto do site com entrega para todo o Brasil. Relato individual; resultados variam.",
+      "chamada": "saiba_mais"
+    },
+    {
+      "titulo": "Compre no site",
+      "texto": "SIMULADO — não publicar. Veja preços e formas de pagamento no site oficial.",
+      "chamada": "comprar"
+    }
+  ]
+}
