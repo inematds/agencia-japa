@@ -2,6 +2,7 @@
 
 | data | o que quebrou | menor correção | prompt \| infra |
 |---|---|---|---|
+| 15/12/2026 | README EN e ES com o título "What it does"/"Qué hace" duplicado (tradução repetiu a linha) | título único; conferir `grep -c '^## '` repetido nos 3 READMEs ao traduzir | prompt |
 | 14/12/2026 | Portão de dados velhos marcava inválido no 1º dia (sem "ontem") e quando o anúncio ativo estava em campanha pausada | instalação adianta 30 h o relógio simulado; portão olha só campanhas ativas | prompt |
 | 14/12/2026 | `trafego integridade` abria o banco para escrita e falhava em cópia restaurada só leitura | abrir `mode=ro`, e `immutable=1` na cópia | prompt |
 | 14/12/2026 | e2e: critério "pausa antes de 72 h" media a idade errada (anúncios do simulador nascem com 10 dias) | critério = pausa "sem conversão" de anúncio que converteu na janela | prompt |

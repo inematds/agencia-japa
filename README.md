@@ -109,6 +109,28 @@ Códigos de saída: 0 ok · 2 entrada · 3 bloqueado por regra · 4 parada geral
   impossível por construção.
 - nginx do host com HTTPS (certbot), firewall com 22/80/443, backup diário criptografado.
 
+## Próximas fases (tudo no simulador primeiro)
+
+Hoje o sistema **cuida** de campanhas que já existem: lê, pausa o que gasta mal, reduz e pede o seu clique para
+aumentar. Ele ainda **não cria** campanha. O Nei aprovou em 15/12/2026 construir o resto, **sempre primeiro no
+simulador**, com contas falsas e dinheiro de mentira. O plano completo está em
+[`PLANO-SIMULACAO-COMPLETA.md`](PLANO-SIMULACAO-COMPLETA.md).
+
+| Fase | O que você ganha | Situação |
+|---|---|---|
+| F1 | A IA monta a campanha (orçamento, público, anúncios, palavras-chave); você aprova; ela é criada **pausada** no Meta e no Google; depois você pede "ativar" no painel | em construção |
+| F4 | Conversões: página de destino, UTM, Pixel/CAPI simulados, conversão atrasada; relatório com ROAS e receita | planejada |
+| F2 | Google completo: palavras-chave, negativas, termos de pesquisa, região e lances | planejada |
+| F3 | Criativos com imagem e vídeo, biblioteca com versões e desempenho de cada uma | planejada |
+| F5 | Otimização ampla: passar verba entre campanhas, teste A/B, desfazer o que piorou | planejada |
+| F6 | Painel e portal completos: cadastro de cliente, onboarding por formulário, filtros, relatório semanal e mensal em PDF | planejada |
+| F7 | Inteligência de mercado: concorrentes e biblioteca de anúncios, com fonte e data | planejada |
+| F8 | Documentação completa, credenciais cifradas, teste com 50 clientes | planejada |
+
+Regras que não mudam em nenhuma fase: criar é sempre com o seu clique e sempre pausado; ativar e aumentar passam
+pelo teto e pelo seu clique; o botão Parar vale para tudo; os 17 cenários de teste de hoje continuam dando o mesmo
+resultado. Cada fase entra neste README e no guia quando fechar, dizendo também o que a simulação não prova.
+
 ## Limites honestos
 
 - O simulador foi escrito a partir da documentação pública, sem ver respostas reais. Prova a lógica deste lado,

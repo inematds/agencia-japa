@@ -46,8 +46,6 @@ La contraseña `simulacao123` solo sirve en la simulación: con el modo real act
 
 ## Qué hace
 
-## Qué hace
-
 | Motor | Qué hace | Dónde |
 |---|---|---|
 | Inteligencia | diagnóstico, estrategia y creativos como archivos para aprobación; hecho con fuente, hipótesis marcada | `trafego/ia.py`, `clientes/<id>/conteudo/` |
@@ -110,6 +108,29 @@ Códigos de salida: 0 ok · 2 entrada · 3 bloqueado por regla · 4 parada gener
 - En simulación, el núcleo y el simulador están en una red **sin salida a internet**: llamar a la API real por error es
   imposible por construcción.
 - nginx del host con HTTPS (certbot), firewall con 22/80/443, copia de seguridad cifrada diaria.
+
+## Próximas fases (todo en el simulador primero)
+
+Hoy el sistema **cuida** campañas que ya existen: las lee, pausa lo que gasta mal, reduce y pide tu clic para
+aumentar. Todavía **no crea** campañas. El 15/12/2026 Nei aprobó construir el resto, **siempre primero en el
+simulador**, con cuentas falsas y dinero ficticio. Plan completo (en portugués):
+[`PLANO-SIMULACAO-COMPLETA.md`](PLANO-SIMULACAO-COMPLETA.md).
+
+| Fase | Qué ganas | Estado |
+|---|---|---|
+| F1 | La IA arma la campaña (presupuesto, público, anuncios, palabras clave); tú apruebas; se crea **pausada** en Meta y Google; después pides "activar" en el panel | en construcción |
+| F4 | Conversiones: página de destino, UTM, Pixel/CAPI simulados, conversión atrasada; informe con ROAS e ingresos | planificada |
+| F2 | Google completo: palabras clave, negativas, términos de búsqueda, región y pujas | planificada |
+| F3 | Creativos con imagen y video, biblioteca con versiones y el resultado de cada una | planificada |
+| F5 | Optimización amplia: mover presupuesto entre campañas, prueba A/B, deshacer lo que empeoró | planificada |
+| F6 | Panel y portal completos: alta de cliente, onboarding por formulario, filtros, informe semanal y mensual en PDF | planificada |
+| F7 | Inteligencia de mercado: competidores y biblioteca de anuncios, con fuente y fecha | planificada |
+| F8 | Documentación completa, credenciales cifradas, prueba con 50 clientes | planificada |
+
+Reglas que no cambian en ninguna fase: crear siempre necesita tu clic y siempre empieza pausado; activar y aumentar
+pasan por el tope y por tu clic; el botón Parar vale para todo; los 17 escenarios de prueba de hoy siguen dando el
+mismo resultado. Cada fase entra en este README y en la guía cuando se cierra, diciendo también lo que la
+simulación no prueba.
 
 ## Límites honestos
 

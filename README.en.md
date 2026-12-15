@@ -46,8 +46,6 @@ The password `simulacao123` only works in the simulation: with real mode turned 
 
 ## What it does
 
-## What it does
-
 | Engine | What it does | Where |
 |---|---|---|
 | Intelligence | diagnosis, strategy and creatives as files for approval; facts with a source, hypotheses flagged | `trafego/ia.py`, `clientes/<id>/conteudo/` |
@@ -110,6 +108,29 @@ Exit codes: 0 ok · 2 input · 3 blocked by rule · 4 global stop · 5 mode (sha
 - In simulation, the core and the simulator sit on a network **with no outbound internet access**: calling the real API by mistake is
   impossible by construction.
 - Host nginx with HTTPS (certbot), firewall with 22/80/443, daily encrypted backup.
+
+## Next phases (everything in the simulator first)
+
+Today the system **looks after** campaigns that already exist: it reads them, pauses what spends badly, reduces,
+and asks for your click to increase. It does **not create** campaigns yet. On 12/15/2026 Nei approved building the
+rest, **always in the simulator first**, with fake accounts and pretend money. Full plan (in Portuguese):
+[`PLANO-SIMULACAO-COMPLETA.md`](PLANO-SIMULACAO-COMPLETA.md).
+
+| Phase | What you get | Status |
+|---|---|---|
+| F1 | The AI builds the campaign (budget, audience, ads, keywords); you approve; it is created **paused** on Meta and Google; then you ask to "activate" it in the panel | in progress |
+| F4 | Conversions: landing page, UTM, simulated Pixel/CAPI, delayed conversions; report with ROAS and revenue | planned |
+| F2 | Full Google: keywords, negatives, search terms, location and bids | planned |
+| F3 | Image and video creatives, a library with versions and the results of each | planned |
+| F5 | Broader optimization: moving budget between campaigns, A/B tests, undoing what got worse | planned |
+| F6 | Full panel and portal: client sign-up, onboarding form, filters, weekly and monthly PDF reports | planned |
+| F7 | Market intelligence: competitors and ad library, with source and date | planned |
+| F8 | Complete documentation, encrypted credentials, test with 50 clients | planned |
+
+Rules that never change in any phase: creating always needs your click and always starts paused; activating and
+increasing go through the cap and your click; the Stop button covers everything; today's 17 test scenarios keep
+giving the same result. Each phase goes into this README and the guide when it is done, including what the
+simulation does not prove.
 
 ## Honest limitations
 
