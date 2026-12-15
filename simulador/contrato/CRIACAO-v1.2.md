@@ -82,6 +82,8 @@ Consultas nomeadas novas para `googleAds:search` (no mesmo formato das da v1; o 
 - `anuncios`: `SELECT ad_group_ad.ad.id, ad_group_ad.ad_group, ad_group_ad.status, ad_group_ad.policy_summary.approval_status, ad_group_ad.policy_summary.review_status FROM ad_group_ad`
 - `palavras`: `SELECT ad_group_criterion.criterion_id, ad_group_criterion.ad_group, ad_group_criterion.keyword.text, ad_group_criterion.keyword.match_type, ad_group_criterion.negative, ad_group_criterion.status FROM ad_group_criterion`
 - `orcamentos`: `SELECT campaign_budget.id, campaign_budget.name, campaign_budget.amount_micros FROM campaign_budget`
+- `criterios_campanha`: `SELECT campaign_criterion.criterion_id, campaign_criterion.campaign, campaign_criterion.negative, campaign_criterion.location.geo_target_constant, campaign_criterion.keyword.text, campaign_criterion.keyword.match_type FROM campaign_criterion`
+- Formato das linhas: como na API REST (camelCase), ex.: `{"adGroup": {"resourceName", "id", "name", "status", "campaign"}}`, `{"adGroupAd": {"resourceName", "adGroup", "status", "ad": {"id"}, "policySummary": {"approvalStatus", "reviewStatus"}}}`, `{"adGroupCriterion": {"resourceName", "criterionId", "adGroup", "negative", "status", "keyword": {"text", "matchType"}}}`, `{"campaignBudget": {"resourceName", "id", "name", "amountMicros"}}`, `{"campaignCriterion": {"resourceName", "criterionId", "campaign", "negative", "location": {"geoTargetConstant"}, "keyword": {...}}}`. A consulta de campanhas da v1 já traz `campaign.name`.
 A consulta de campanhas da v1 passa a incluir as campanhas criadas.
 
 Revisão: anúncio criado fica `reviewStatus = REVIEW_IN_PROGRESS`, `approvalStatus = UNKNOWN` por 2 horas simuladas,
@@ -110,3 +112,17 @@ Por cliente, acrescenta (sem mudar as chaves da v1.1): em `meta`, `conjuntos` (`
 `aprovado`, `reprovado`); em `google`, `orcamentos` (`id`, `name`, `orcamento_centavos`, `campanha_id`), `grupos`,
 `anuncios` (`id`, `grupo_id`, `status`, `aprovacao`), `criterios` (`id`, `tipo`, `texto`, `negativo`, `alvo_id`).
 A contagem `ativas` continua contando só campanhas ativas.
+
+## Notas do autor do simulador
+
+- Conjunto, anúncio, grupo, palavra e critério só aceitam pai **criado** (campanha semeada não ganha filhos, regra 0): pai semeado → `parametro-invalido`.
+- `nasce-ativa` e `revisao-reprova` consomem 1 do `n` a cada criação (campanha / anúncio) daquela plataforma, mesmo se `status` já era ativo.
+- `sem-permissao-criacao` e `erro-recurso` valem antes da validação; `erro-recurso` consome o `n` ainda que o corpo fosse inválido, e não queima id.
+- Anúncio criado com cenário `anuncio-rejeitado` da v1 também sai como `DISAPPROVED`; `POST status=ACTIVE` em anúncio reprovado após a revisão → `parametro-invalido` (como a v1).
+- Google: chamada de criação é atômica (rollback inclusive de ids); uma chamada não mistura `create` e `update`; só `campaigns` e `campaignBudgets` aceitam `update` (como na v1); grupo/anúncio/palavra não têm `update`. Referência a recurso criado na mesma chamada não existe (sem ids temporários).
+- `update` de `amountMicros` do orçamento só funciona depois que o orçamento está ligado a uma campanha (herdado da v1).
+- Grupo e anúncio: a cadeia de gasto exige a palavra positiva ativa no MESMO grupo do anúncio aprovado.
+- Consulta `orcamentos` lista também os orçamentos semeados (nome `Orcamento <campanha>`), como a API real; o `/__estado` google `orcamentos` lista só os criados. `criterios` do estado junta palavras de grupo (`tipo: palavra`) e critérios de campanha (`regiao`/`negativa`); `alvo_id` = grupo ou campanha.
+- Ids de critério (grupo e campanha) compartilham um contador por cliente. Nomes duplicados de campanha são aceitos. `explicitlyShared` tem de ser `false`; `networkSettings` exige os três booleanos.
+- Meta: `targeting` exige `geo_locations` com `countries` XOR `regions`, `age_min` e `age_max`; `message`, `link_data.name` e `call_to_action` do criativo são obrigatórios. `creative` aceito como JSON no formulário. Imagem repetida (mesmos bytes) devolve o mesmo hash sem erro.
+- Anúncio criado herda a campanha do conjunto; `effective_status` do conjunto: `CAMPAIGN_PAUSED` se a campanha não está ativa.

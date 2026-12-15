@@ -14,6 +14,8 @@ from __future__ import annotations
 
 import argparse
 import base64
+import copy
+import hashlib
 import json
 import os
 import random
@@ -35,9 +37,12 @@ CENARIOS_VALIDOS = {
     "token-expirado", "anuncio-rejeitado", "conversao-atrasada", "estouro-diario",
     "limite-frequencia", "timeout-pos-escrita", "deriva", "dados-velhos",
     "gasto-diminuiu", "pausa-lenta", "erro-500", "paginacao-longa",
+    # v1.2 (criacao)
+    "nasce-ativa", "revisao-reprova", "sem-permissao-criacao", "erro-recurso",
 }
 # Cenarios com contador "n" de chamadas e o padrao quando n nao vem.
-N_PADRAO = {"limite-frequencia": 3, "timeout-pos-escrita": 1, "erro-500": 2}
+N_PADRAO = {"limite-frequencia": 3, "timeout-pos-escrita": 1, "erro-500": 2,
+            "nasce-ativa": 1, "revisao-reprova": 1, "erro-recurso": 1}
 
 # Consultas nomeadas do Google (copia do contrato; {x} vira grupo de captura).
 CONSULTAS_GOOGLE = {
@@ -48,7 +53,30 @@ CONSULTAS_GOOGLE = {
                     "'{since}' AND '{until}'",
     "campanha_uma": "SELECT campaign.id, campaign.status, campaign.campaign_budget, "
                     "campaign_budget.amount_micros FROM campaign WHERE campaign.id = {campanha_id}",
+    # v1.2
+    "grupos": "SELECT ad_group.id, ad_group.name, ad_group.status, ad_group.campaign FROM ad_group",
+    "anuncios": "SELECT ad_group_ad.ad.id, ad_group_ad.ad_group, ad_group_ad.status, "
+                "ad_group_ad.policy_summary.approval_status, ad_group_ad.policy_summary.review_status "
+                "FROM ad_group_ad",
+    "palavras": "SELECT ad_group_criterion.criterion_id, ad_group_criterion.ad_group, "
+                "ad_group_criterion.keyword.text, ad_group_criterion.keyword.match_type, "
+                "ad_group_criterion.negative, ad_group_criterion.status FROM ad_group_criterion",
+    "orcamentos": "SELECT campaign_budget.id, campaign_budget.name, campaign_budget.amount_micros "
+                  "FROM campaign_budget",
+    "criterios_campanha": "SELECT campaign_criterion.criterion_id, campaign_criterion.campaign, "
+                          "campaign_criterion.negative, campaign_criterion.location.geo_target_constant, "
+                          "campaign_criterion.keyword.text, campaign_criterion.keyword.match_type "
+                          "FROM campaign_criterion",
 }
+
+REGIOES_GOOGLE = {"geoTargetConstants/1001773", "geoTargetConstants/1001566", "geoTargetConstants/2076"}
+RECURSOS_META = {"campaigns", "adsets", "adcreatives", "ads", "adimages"}
+RECURSOS_GOOGLE = {"campaignBudgets", "campaigns", "adGroups", "adGroupAds", "adGroupCriteria", "campaignCriteria"}
+HORAS_REVISAO = 2
+
+
+class _Inv(Exception):
+    """Validacao de criacao recusada (vira parametro-invalido)."""
 
 
 def _norm(texto: str) -> str:
@@ -206,6 +234,20 @@ class Mundo:
                     return cli, x
         return None, None
 
+    def meta_conj(self, oid):
+        for cli, c in self.m["clientes"].items():
+            for x in c["meta"].get("conjuntos", []):
+                if x["id"] == oid:
+                    return cli, x
+        return None, None
+
+    def meta_criativo(self, oid):
+        for cli, c in self.m["clientes"].items():
+            for x in c["meta"].get("criativos", []):
+                if x["id"] == oid:
+                    return cli, x
+        return None, None
+
     def google_camp(self, oid):
         """Acha por id de campanha OU de orcamento (orcamento e 1:1 com a campanha)."""
         oid = str(oid)
@@ -278,6 +320,8 @@ class Mundo:
             dia = self.dia_da_hora(h)
             for cli, c in m["clientes"].items():
                 for camp in c["meta"]["campanhas"]:
+                    if camp.get("criada"):
+                        continue
                     mult = self._mult(camp, "ACTIVE", h)
                     if mult <= 0:
                         continue
@@ -294,6 +338,8 @@ class Mundo:
                     for a in ads:
                         self._add_gasto(a["id"], dia, g * a["peso"] / soma)
                 for camp in c["google"]["campanhas"]:
+                    if camp.get("criada"):
+                        continue
                     mult = self._mult(camp, "ENABLED", h)
                     if mult <= 0:
                         continue
@@ -301,9 +347,63 @@ class Mundo:
                     g = orc / 24 * rng(m["semente"], camp["id"], h).uniform(0.8, 1.2) * mult
                     g = min(g, max(0.0, orc * FATOR_ESTOURO["google"] - self._gasto_dia(camp["id"], dia)))
                     self._add_gasto(camp["id"], dia, g)
+                self._gastar_criadas(cli, c, h, dia)
         m["horas"] = h0 + n
         if n > 0:
             self._aplicar_estouros(self.dia_da_hora(h0 + n - 1))
+
+    # -- v1.2: gasto das entidades CRIADAS (as semeadas nao passam por aqui)
+    def _ad_gasta(self, a, h):
+        if a["status"] != "ACTIVE" or self.rejeitado(a["id"]):
+            return False
+        if a.get("criado"):
+            if h < a["criado_hora"] + HORAS_REVISAO or a.get("reprova"):
+                return False
+            conj = self.meta_conj(a["adset_id"])[1]
+            if conj is None or conj["status"] != "ACTIVE":
+                return False
+        return True
+
+    def _g_cadeia_ok(self, g, camp, h):
+        for grp in g.get("grupos", []):
+            if grp["campanha_id"] != camp["id"] or grp["status"] != "ENABLED":
+                continue
+            ads = any(a["grupo_id"] == grp["id"] and a["status"] == "ENABLED" and not a["reprova"]
+                      and h >= a["criado_hora"] + HORAS_REVISAO for a in g.get("anuncios", []))
+            kws = any(k["grupo_id"] == grp["id"] and not k["negativo"] and k["status"] == "ENABLED"
+                      for k in g.get("palavras", []))
+            if ads and kws:
+                return True
+        return False
+
+    def _gastar_criadas(self, cli, c, h, dia):
+        m = self.m
+        for camp in c["meta"]["campanhas"]:
+            if not camp.get("criada"):
+                continue
+            mult = self._mult(camp, "ACTIVE", h)
+            if mult <= 0:
+                continue
+            ads = [a for a in c["meta"]["anuncios"] if a["campaign_id"] == camp["id"] and self._ad_gasta(a, h)]
+            if not ads:
+                continue
+            orc = camp["orcamento_centavos"] / 100.0
+            g = orc / 24 * rng(m["semente"], camp["id"], h).uniform(0.8, 1.2) * mult
+            ja = sum(self._gasto_dia(a["id"], dia) for a in c["meta"]["anuncios"] if a["campaign_id"] == camp["id"])
+            g = min(g, max(0.0, orc * FATOR_ESTOURO["meta"] - ja))
+            soma = sum(a["peso"] for a in ads)
+            for a in ads:
+                self._add_gasto(a["id"], dia, g * a["peso"] / soma)
+        for camp in c["google"]["campanhas"]:
+            if not camp.get("criada"):
+                continue
+            mult = self._mult(camp, "ENABLED", h)
+            if mult <= 0 or not self._g_cadeia_ok(c["google"], camp, h):
+                continue
+            orc = self.centavos(camp) / 100.0
+            g = orc / 24 * rng(m["semente"], camp["id"], h).uniform(0.8, 1.2) * mult
+            g = min(g, max(0.0, orc * FATOR_ESTOURO["google"] - self._gasto_dia(camp["id"], dia)))
+            self._add_gasto(camp["id"], dia, g)
 
     def _aplicar_estouros(self, dia):
         """estouro-diario: o gasto do ultimo dia gerado da campanha-alvo vira orcamento x fator,
@@ -318,7 +418,7 @@ class Mundo:
                 alvo = min(camp["orcamento_centavos"] / 100.0 * fator,
                            camp["orcamento_centavos"] / 100.0 * FATOR_ESTOURO["meta"])
                 todos = [a for a in self.m["clientes"][cli]["meta"]["anuncios"] if a["campaign_id"] == oid]
-                ativos = [a for a in todos if a["status"] == "ACTIVE" and not self.rejeitado(a["id"])]
+                ativos = [a for a in todos if self._ad_gasta(a, self.m["horas"])]
                 if not ativos:
                     continue
                 fora = sum(self._gasto_dia(a["id"], dia) for a in todos if a not in ativos)
@@ -546,10 +646,19 @@ class Mundo:
     def _eff_anuncio(self, ad, camp_status):
         if self.rejeitado(ad["id"]):
             return "DISAPPROVED"
+        if ad.get("criado"):
+            if self.m["horas"] < ad["criado_hora"] + HORAS_REVISAO:
+                return "PENDING_REVIEW"
+            if ad.get("reprova"):
+                return "DISAPPROVED"
         if ad["status"] != "ACTIVE":
             return ad["status"]
         if camp_status != "ACTIVE":
             return "CAMPAIGN_PAUSED"
+        if ad.get("criado"):
+            conj = self.meta_conj(ad["adset_id"])[1]
+            if conj is not None and conj["status"] != "ACTIVE":
+                return "ADSET_PAUSED"
         return "ACTIVE"
 
     def _dict_camp(self, c):
@@ -561,8 +670,22 @@ class Mundo:
         cs = next(c["status"] for c in camps if c["id"] == ad["campaign_id"])
         return {"id": ad["id"], "name": ad["name"], "campaign_id": ad["campaign_id"],
                 "adset_id": ad["adset_id"], "status": ad["status"],
-                "effective_status": self._eff_anuncio(ad, cs), "created_time": iso_utc(-240),
-                "updated_time": iso_utc(ad["updated_hora"])}
+                "effective_status": self._eff_anuncio(ad, cs),
+                "created_time": iso_utc(ad["criado_hora"] if ad.get("criado") else -240),
+                "updated_time": iso_utc(ad["updated_hora"]),
+                **({"creative": {"id": ad["creative_id"]}} if ad.get("criado") else {})}
+
+    def _dict_conj(self, x, camps):
+        cs = next((c["status"] for c in camps if c["id"] == x["campaign_id"]), "PAUSED")
+        eff = x["status"] if x["status"] != "ACTIVE" else ("ACTIVE" if cs == "ACTIVE" else "CAMPAIGN_PAUSED")
+        return {"id": x["id"], "name": x["name"], "campaign_id": x["campaign_id"], "status": x["status"],
+                "effective_status": eff, "optimization_goal": x["optimization_goal"],
+                "billing_event": x["billing_event"], "targeting": x["targeting"],
+                "created_time": iso_utc(x["criado_hora"]), "updated_time": iso_utc(x["updated_hora"])}
+
+    def _dict_criativo(self, x):
+        return {"id": x["id"], "name": x["name"], "object_story_spec": x["object_story_spec"],
+                "created_time": iso_utc(x["criado_hora"])}
 
     @staticmethod
     def _campos(d, fields, sempre=("id",)):
@@ -596,6 +719,8 @@ class Mundo:
                 return self.erro("meta", "parametro-invalido", msg="(#100) conta inexistente")
             if dono != cli:
                 return self.erro("meta", "sem-permissao")
+            if metodo == "POST" and len(rest) == 2 and rest[1] in RECURSOS_META:
+                return self._meta_criar(dono, rest[1], params)
             if metodo != "GET" or len(rest) > 2:
                 return Resposta(404, {"erro": "rota inexistente"})
             sub = rest[1] if len(rest) > 1 else None
@@ -611,6 +736,10 @@ class Mundo:
                 itens = [self._campos(self._dict_camp(x), fields) for x in c["campanhas"]]
             elif sub == "ads":
                 itens = [self._campos(self._dict_ad(a, c["campanhas"]), fields) for a in c["anuncios"]]
+            elif sub == "adsets":
+                itens = [self._campos(self._dict_conj(x, c["campanhas"]), fields) for x in c.get("conjuntos", [])]
+            elif sub == "adcreatives":
+                itens = [self._campos(self._dict_criativo(x), fields) for x in c.get("criativos", [])]
             elif sub == "insights":
                 itens = self._insights_meta(dono, params)
             else:
@@ -618,19 +747,36 @@ class Mundo:
             return Resposta(200, self._paginar_meta(itens, params, host, partes, q))
         # objeto avulso (campanha ou anuncio)
         dono, camp = self.meta_camp(prim)
-        ad = None
+        ad = conj = crit = None
         if camp is None:
             dono, ad = self.meta_ad(prim)
         if camp is None and ad is None:
+            dono, conj = self.meta_conj(prim)
+        if camp is None and ad is None and conj is None:
+            dono, crit = self.meta_criativo(prim)
+        if camp is None and ad is None and conj is None and crit is None:
             return self.erro("meta", "parametro-invalido", msg="(#100) objeto inexistente")
         if dono != cli:
             return self.erro("meta", "sem-permissao")
         camps = self.m["clientes"][dono]["meta"]["campanhas"]
         if metodo == "GET":
-            d = self._dict_camp(camp) if camp else self._dict_ad(ad, camps)
+            if conj is not None:
+                d = self._dict_conj(conj, camps)
+            elif crit is not None:
+                d = self._dict_criativo(crit)
+            else:
+                d = self._dict_camp(camp) if camp else self._dict_ad(ad, camps)
             return Resposta(200, self._campos(d, params.get("fields")))
         if metodo != "POST":
             return Resposta(404, {"erro": "rota inexistente"})
+        if crit is not None:
+            return self.erro("meta", "parametro-invalido", msg="(#100) criativo nao aceita alteracao")
+        if conj is not None:
+            st = params.get("status")
+            if st not in ("ACTIVE", "PAUSED") or params.get("daily_budget") not in (None, ""):
+                return self.erro("meta", "parametro-invalido", msg="(#100) conjunto aceita so status")
+            self._mudar(conj, st, None)
+            return Resposta(200, {"success": True})
         status, db = params.get("status"), params.get("daily_budget")
         if status in (None, "") and db in (None, ""):
             return self.erro("meta", "parametro-invalido")
@@ -646,7 +792,8 @@ class Mundo:
                 return self.erro("meta", "parametro-invalido")
             if cent <= 0:
                 return self.erro("meta", "parametro-invalido")
-        if ad is not None and status == "ACTIVE" and self.rejeitado(ad["id"]):
+        if ad is not None and status == "ACTIVE" and (self.rejeitado(ad["id"]) or (
+                ad.get("criado") and ad.get("reprova") and self.m["horas"] >= ad["criado_hora"] + HORAS_REVISAO)):
             return self.erro("meta", "parametro-invalido")
         self._mudar(camp or ad, status or None, cent)
         return Resposta(200, {"success": True})
@@ -767,8 +914,12 @@ class Mundo:
             return self.erro("google", "sem-permissao")
         if rec == "googleAds:search":
             return self._g_search(dono, dados)
-        if rec in ("campaigns:mutate", "campaignBudgets:mutate"):
+        ops = dados.get("operations")
+        criacao = isinstance(ops, list) and bool(ops) and any(isinstance(o, dict) and "create" in o for o in ops)
+        if rec in ("campaigns:mutate", "campaignBudgets:mutate") and not criacao:
             return self._g_mutate(dono, cust, rec, dados)
+        if rec[:-len(":mutate")] in RECURSOS_GOOGLE and rec.endswith(":mutate"):
+            return self._g_criar(dono, cust, rec[:-len(":mutate")], dados)
         return Resposta(404, {"erro": "rota inexistente"})
 
     def _g_paginar(self, itens, dados, extra=None):
@@ -824,6 +975,9 @@ class Mundo:
                                   "impressions": str(l["imp"]), "clicks": str(l["clicks"]),
                                   "conversions": float(l["conv"])}} for l in linhas]
             return self._g_paginar(itens, dados)
+        for nome in ("grupos", "anuncios", "palavras", "orcamentos", "criterios_campanha"):
+            if CONSULTAS_RE[nome].fullmatch(nq):
+                return self._g_paginar(self._g_linhas(cli, nome), dados)
         return self.erro("google", "parametro-invalido", msg="Consulta nao reconhecida pelo simulador.")
 
     def _g_mutate(self, cli, cust, rec, dados):
@@ -862,7 +1016,427 @@ class Mundo:
             self._mudar(camp, status, None)
             if micros is not None:
                 camp["orcamento_micros"] = micros
+                for o in self.m["clientes"][cli]["google"].get("orcamentos", []):
+                    if o["id"] == camp["budget_id"]:
+                        o["amount_micros"] = micros
         return Resposta(200, {"results": resultados})
+
+    # ------------------------------------------------------------ v1.2: criacao
+    def _gate_criacao(self, plat, cli, recurso, conta=None):
+        """sem-permissao-criacao e erro-recurso (500 transitorio, sem aplicar)."""
+        for c in self.cens("sem-permissao-criacao"):
+            alvo = c["cfg"].get("cliente")
+            if not alvo or sufixo(str(alvo)) == sufixo(cli):
+                return self.erro(plat, "sem-permissao")
+        for c in self.cens("erro-recurso", plat):
+            if c["cfg"].get("recurso") == recurso and c.get("restante") is not None:
+                c["restante"] -= 1
+                if c["restante"] <= 0:
+                    self.m["cenarios"].remove(c)
+                return self.erro(plat, "erro-500", conta)
+        return None
+
+    @staticmethod
+    def _txt(v, campo, maximo=400):
+        if not isinstance(v, str) or not v.strip():
+            raise _Inv(f"{campo} obrigatorio")
+        if len(v) > maximo:
+            raise _Inv(f"{campo} muito longo")
+        return v
+
+    @staticmethod
+    def _enum(v, campo, validos):
+        if v not in validos:
+            raise _Inv(f"{campo} invalido")
+        return v
+
+    @staticmethod
+    def _int(v, campo):
+        if isinstance(v, bool):
+            raise _Inv(f"{campo} invalido")
+        if isinstance(v, int):
+            return v
+        if isinstance(v, str) and re.fullmatch(r"\d{1,18}", v.strip()):
+            return int(v.strip())
+        raise _Inv(f"{campo} invalido")
+
+    @staticmethod
+    def _json(v, campo, tipo=dict):
+        if isinstance(v, tipo):
+            return v
+        if isinstance(v, str):
+            try:
+                o = json.loads(v)
+            except ValueError:
+                raise _Inv(f"{campo} JSON invalido")
+            if isinstance(o, tipo):
+                return o
+        raise _Inv(f"{campo} invalido")
+
+    def _consome_cenario(self, nome, plat):
+        return self.consumir(nome, plat)
+
+    # ---- Meta
+    def _meta_criar(self, cli, sub, params):
+        c = self.m["clientes"][cli]["meta"]
+        pre = self._gate_criacao("meta", cli, sub, c["conta"])
+        if pre is not None:
+            return pre
+        try:
+            return getattr(self, "_mc_" + sub)(cli, c, params)
+        except _Inv as e:
+            return self.erro("meta", "parametro-invalido", msg=f"(#100) {e}")
+
+    def _meta_id(self, cli, c, tipo):
+        seq = c.setdefault("seq", {"MC": 2, "MS": 2, "MK": 0, "MA": 6})
+        seq[tipo] += 1
+        return f"SIM-{tipo}-{sufixo(cli)}-{seq[tipo]}"
+
+    @staticmethod
+    def _meta_prox(c, tipo):
+        return c.get("seq", {"MC": 2, "MS": 2, "MK": 0, "MA": 6})[tipo] + 1
+
+    def _mc_campaigns(self, cli, c, p):
+        nome = self._txt(p.get("name"), "name")
+        obj = self._enum(p.get("objective"), "objective", ("OUTCOME_SALES", "OUTCOME_LEADS", "OUTCOME_TRAFFIC",
+                                                          "OUTCOME_AWARENESS", "OUTCOME_ENGAGEMENT"))
+        st = self._enum(p.get("status"), "status", ("ACTIVE", "PAUSED"))
+        if p.get("special_ad_categories") is None:
+            raise _Inv("special_ad_categories obrigatorio")
+        self._json(p["special_ad_categories"], "special_ad_categories", list)
+        orc = self._int(p.get("daily_budget"), "daily_budget")
+        if orc < 500:
+            raise _Inv("daily_budget minimo 500")
+        if self.consumir("nasce-ativa", "meta"):
+            st = "ACTIVE"
+        cid = self._meta_id(cli, c, "MC")
+        c["campanhas"].append({"id": cid, "name": nome, "status": st, "orcamento_centavos": orc,
+                               "objective": obj, "updated_hora": self.m["horas"], "criada": True,
+                               "criado_hora": self.m["horas"]})
+        return Resposta(200, {"id": cid})
+
+    def _mc_adsets(self, cli, c, p):
+        nome = self._txt(p.get("name"), "name")
+        camp = next((x for x in c["campanhas"] if x["id"] == p.get("campaign_id") and x.get("criada")), None)
+        if camp is None:
+            raise _Inv("campaign_id inexistente")
+        st = self._enum(p.get("status"), "status", ("ACTIVE", "PAUSED"))
+        meta = self._enum(p.get("optimization_goal"), "optimization_goal",
+                          ("OFFSITE_CONVERSIONS", "LEAD_GENERATION", "LINK_CLICKS", "REACH"))
+        self._enum(p.get("billing_event"), "billing_event", ("IMPRESSIONS",))
+        t = self._json(p.get("targeting"), "targeting")
+        geo = t.get("geo_locations")
+        if not isinstance(geo, dict):
+            raise _Inv("targeting.geo_locations obrigatorio")
+        lista = geo.get("countries") if "countries" in geo else geo.get("regions")
+        if not isinstance(lista, list) or not lista or ("countries" in geo) == ("regions" in geo):
+            raise _Inv("targeting.geo_locations invalido")
+        if "age_min" not in t or "age_max" not in t:
+            raise _Inv("targeting.age_min/age_max obrigatorios")
+        a0, a1 = self._int(t["age_min"], "age_min"), self._int(t["age_max"], "age_max")
+        if not (18 <= a0 <= 65 and 18 <= a1 <= 65):
+            raise _Inv("age_min/age_max fora de 18-65")
+        if a0 > a1:
+            raise _Inv("age_min maior que age_max")
+        if "genders" in t and (not isinstance(t["genders"], list) or not t["genders"]
+                               or any(g not in (1, 2) or isinstance(g, bool) for g in t["genders"])):
+            raise _Inv("targeting.genders invalido")
+        sid = self._meta_id(cli, c, "MS")
+        c.setdefault("conjuntos", []).append({
+            "id": sid, "name": nome, "campaign_id": camp["id"], "status": st, "optimization_goal": meta,
+            "billing_event": "IMPRESSIONS", "targeting": t, "updated_hora": self.m["horas"],
+            "criado_hora": self.m["horas"]})
+        return Resposta(200, {"id": sid})
+
+    def _mc_adimages(self, cli, c, p):
+        nome = self._txt(p.get("name"), "name")
+        b = p.get("bytes")
+        if not isinstance(b, str) or not b:
+            raise _Inv("bytes obrigatorio")
+        try:
+            bruto = base64.b64decode(b, validate=True)
+        except Exception:
+            raise _Inv("bytes nao e base64")
+        if not bruto or len(bruto) > 2 * 1024 * 1024:
+            raise _Inv("bytes vazio ou maior que 2 MB")
+        h = "SIMHASH-" + hashlib.sha256(bruto).hexdigest()[:8]
+        c.setdefault("imagens", {})[h] = nome
+        return Resposta(200, {"images": {nome: {"hash": h, "url": f"sim://imagem/{h}"}}})
+
+    def _mc_adcreatives(self, cli, c, p):
+        nome = self._txt(p.get("name"), "name")
+        o = self._json(p.get("object_story_spec"), "object_story_spec")
+        if o.get("page_id") != f"SIM-PAGE-{sufixo(cli)}":
+            raise _Inv("page_id invalido")
+        ld = o.get("link_data")
+        if not isinstance(ld, dict):
+            raise _Inv("link_data obrigatorio")
+        link = self._txt(ld.get("link"), "link", 2000)
+        if not link.startswith("https://"):
+            raise _Inv("link deve comecar com https://")
+        self._txt(ld.get("message"), "message", 2000)
+        self._txt(ld.get("name"), "link_data.name")
+        if ld.get("image_hash") is not None and ld["image_hash"] not in c.get("imagens", {}):
+            raise _Inv("image_hash inexistente")
+        cta = ld.get("call_to_action")
+        if not isinstance(cta, dict):
+            raise _Inv("call_to_action obrigatorio")
+        self._enum(cta.get("type"), "call_to_action.type", ("SHOP_NOW", "LEARN_MORE", "SIGN_UP", "CONTACT_US"))
+        kid = self._meta_id(cli, c, "MK")
+        c.setdefault("criativos", []).append({"id": kid, "name": nome, "object_story_spec": o,
+                                              "criado_hora": self.m["horas"]})
+        return Resposta(200, {"id": kid})
+
+    def _mc_ads(self, cli, c, p):
+        nome = self._txt(p.get("name"), "name")
+        conj = next((x for x in c.get("conjuntos", []) if x["id"] == p.get("adset_id")), None)
+        if conj is None:
+            raise _Inv("adset_id inexistente")
+        cr = self._json(p.get("creative"), "creative")
+        if not any(x["id"] == cr.get("creative_id") for x in c.get("criativos", [])):
+            raise _Inv("creative_id inexistente")
+        st = self._enum(p.get("status"), "status", ("ACTIVE", "PAUSED"))
+        aid = self._meta_id(cli, c, "MA")
+        r = rng(self.m["semente"], cli, aid, "criado")
+        reprova = bool(self.consumir("revisao-reprova", "meta"))
+        c["anuncios"].append({
+            "id": aid, "name": nome, "campaign_id": conj["campaign_id"], "adset_id": conj["id"], "status": st,
+            "peso": round(r.uniform(0.5, 1.5), 4), "ctr": round(r.uniform(0.003, 0.025), 5),
+            "cpa": round(r.uniform(15, 150), 2), "updated_hora": self.m["horas"], "criado": True,
+            "criado_hora": self.m["horas"], "creative_id": cr["creative_id"], "reprova": reprova})
+        return Resposta(200, {"id": aid})
+
+    # ---- Google
+    def _g_aprov(self, ad):
+        """(reviewStatus, approvalStatus) do anuncio criado."""
+        if self.m["horas"] < ad["criado_hora"] + HORAS_REVISAO:
+            return "REVIEW_IN_PROGRESS", "UNKNOWN"
+        return "REVIEWED", ("DISAPPROVED" if ad["reprova"] else "APPROVED")
+
+    def _g_criterios_estado(self, g):
+        out = [{"id": k["id"], "tipo": "palavra", "texto": k["texto"], "negativo": k["negativo"],
+                "alvo_id": k["grupo_id"]} for k in g.get("palavras", [])]
+        out += [{"id": k["id"], "tipo": "negativa" if k["negativo"] else "regiao", "texto": k["texto"],
+                 "negativo": k["negativo"], "alvo_id": k["campanha_id"]} for k in g.get("criterios_camp", [])]
+        return sorted(out, key=lambda x: int(x["id"]))
+
+    def _g_linhas(self, cli, nome):
+        g = self.m["clientes"][cli]["google"]
+        cust = g["conta"]
+        rn = lambda t, i: f"customers/{cust}/{t}/{i}"
+        if nome == "grupos":
+            return [{"adGroup": {"resourceName": rn("adGroups", x["id"]), "id": x["id"], "name": x["name"],
+                                 "status": x["status"], "campaign": rn("campaigns", x["campanha_id"])}}
+                    for x in g.get("grupos", [])]
+        if nome == "anuncios":
+            out = []
+            for x in g.get("anuncios", []):
+                rev, apr = self._g_aprov(x)
+                out.append({"adGroupAd": {
+                    "resourceName": rn("adGroupAds", f"{x['grupo_id']}~{x['id']}"),
+                    "adGroup": rn("adGroups", x["grupo_id"]), "status": x["status"], "ad": {"id": x["id"]},
+                    "policySummary": {"approvalStatus": apr, "reviewStatus": rev}}})
+            return out
+        if nome == "palavras":
+            return [{"adGroupCriterion": {
+                "resourceName": rn("adGroupCriteria", f"{x['grupo_id']}~{x['id']}"), "criterionId": x["id"],
+                "adGroup": rn("adGroups", x["grupo_id"]), "negative": x["negativo"], "status": x["status"],
+                "keyword": {"text": x["texto"], "matchType": x["match"]}}} for x in g.get("palavras", [])]
+        if nome == "orcamentos":
+            out = [{"campaignBudget": {"resourceName": rn("campaignBudgets", x["budget_id"]),
+                                       "id": x["budget_id"], "name": f"Orcamento {x['name']}",
+                                       "amountMicros": str(x["orcamento_micros"])}}
+                   for x in g["campanhas"] if not x.get("criada")]
+            out += [{"campaignBudget": {"resourceName": rn("campaignBudgets", x["id"]), "id": x["id"],
+                                        "name": x["name"], "amountMicros": str(x["amount_micros"])}}
+                    for x in g.get("orcamentos", [])]
+            return out
+        out = []
+        for x in g.get("criterios_camp", []):
+            d = {"resourceName": rn("campaignCriteria", f"{x['campanha_id']}~{x['id']}"), "criterionId": x["id"],
+                 "campaign": rn("campaigns", x["campanha_id"]), "negative": x["negativo"]}
+            if x["negativo"]:
+                d["keyword"] = {"text": x["texto"], "matchType": x["match"]}
+            else:
+                d["location"] = {"geoTargetConstant": x["texto"]}
+            out.append({"campaignCriterion": d})
+        return out
+
+    def _g_id(self, cli, g, tipo):
+        base, ini, maxk = {"camp": (1001, 2, 99), "orc": (2001, 2, 99), "grp": (3001, 0, 97),
+                           "ad": (4001, 0, 97), "crit": (5001, 0, 97)}[tipo]
+        seq = g.setdefault("seq", {"camp": 2, "orc": 2, "grp": 0, "ad": 0, "crit": 0})
+        k = seq[tipo]
+        if k > maxk:
+            raise _Inv("limite de recursos por tipo atingido")
+        seq[tipo] = k + 1
+        return str(base + 100 * self.m["ordem"].index(cli) + k)
+
+    def _g_res(self, cust, tipo, valor, campo):
+        mt = re.fullmatch(r"customers/([^/]+)/%s/([^/]+)" % tipo, str(valor or ""))
+        if not mt or mt[1] != cust:
+            raise _Inv(f"{campo} invalido")
+        return mt[2]
+
+    def _g_criar(self, cli, cust, rec, dados):
+        pre = self._gate_criacao("google", cli, rec)
+        if pre is not None:
+            return pre
+        ops = dados.get("operations")
+        if not isinstance(ops, list) or not ops or not all(isinstance(o, dict) and isinstance(o.get("create"), dict)
+                                                          and set(o) == {"create"} for o in ops):
+            return self.erro("google", "parametro-invalido", msg="operations invalido")
+        g = self.m["clientes"][cli]["google"]
+        snap = copy.deepcopy(g)
+        try:
+            res = [{"resourceName": f"customers/{cust}/{rec}/{getattr(self, '_gc_' + rec)(cli, cust, g, o['create'])}"}
+                   for o in ops]
+        except _Inv as e:
+            self.m["clientes"][cli]["google"] = snap
+            return self.erro("google", "parametro-invalido", msg=str(e))
+        return Resposta(200, {"results": res})
+
+    def _gc_campaignBudgets(self, cli, cust, g, d):
+        nome = self._txt(d.get("name"), "name", 255)
+        micros = self._int(d.get("amountMicros"), "amountMicros")
+        if micros < 1_000_000:
+            raise _Inv("amountMicros minimo 1000000")
+        self._enum(d.get("deliveryMethod"), "deliveryMethod", ("STANDARD",))
+        if d.get("explicitlyShared") is not False:
+            raise _Inv("explicitlyShared deve ser false")
+        oid = self._g_id(cli, g, "orc")
+        g.setdefault("orcamentos", []).append({"id": oid, "name": nome, "amount_micros": micros,
+                                               "campanha_id": None, "criado_hora": self.m["horas"]})
+        return oid
+
+    def _gc_campaigns(self, cli, cust, g, d):
+        nome = self._txt(d.get("name"), "name", 255)
+        st = self._enum(d.get("status"), "status", ("PAUSED", "ENABLED"))
+        self._enum(d.get("advertisingChannelType"), "advertisingChannelType", ("SEARCH",))
+        bid = self._g_res(cust, "campaignBudgets", d.get("campaignBudget"), "campaignBudget")
+        orc = next((o for o in g.get("orcamentos", []) if o["id"] == bid), None)
+        if orc is None:
+            raise _Inv("campaignBudget inexistente")
+        if orc["campanha_id"] is not None:
+            raise _Inv("campaignBudget ja usado por outra campanha")
+        if ("manualCpc" in d) == ("maximizeConversions" in d):
+            raise _Inv("informe manualCpc ou maximizeConversions")
+        lance = "manualCpc" if "manualCpc" in d else "maximizeConversions"
+        if not isinstance(d[lance], dict):
+            raise _Inv(f"{lance} invalido")
+        ns = d.get("networkSettings")
+        if not isinstance(ns, dict) or not all(isinstance(ns.get(k), bool) for k in
+                                               ("targetGoogleSearch", "targetSearchNetwork", "targetContentNetwork")):
+            raise _Inv("networkSettings invalido")
+        if self.consumir("nasce-ativa", "google"):
+            st = "ENABLED"
+        cid = self._g_id(cli, g, "camp")
+        r = rng(self.m["semente"], cli, cid, "criado")
+        g["campanhas"].append({"id": cid, "name": nome, "status": st, "budget_id": bid,
+                               "orcamento_micros": orc["amount_micros"],
+                               "ctr": round(r.uniform(0.003, 0.025), 5), "cpa": round(r.uniform(15, 150), 2),
+                               "criada": True, "criado_hora": self.m["horas"], "updated_hora": self.m["horas"],
+                               "lance": lance, "rede": ns})
+        orc["campanha_id"] = cid
+        return cid
+
+    def _camp_criada(self, g, cust, valor, campo):
+        cid = self._g_res(cust, "campaigns", valor, campo)
+        camp = next((x for x in g["campanhas"] if x["id"] == cid and x.get("criada")), None)
+        if camp is None:
+            raise _Inv(f"{campo} inexistente ou semeada")
+        return camp
+
+    def _grupo(self, g, cust, valor, campo="adGroup"):
+        gid = self._g_res(cust, "adGroups", valor, campo)
+        grp = next((x for x in g.get("grupos", []) if x["id"] == gid), None)
+        if grp is None:
+            raise _Inv(f"{campo} inexistente")
+        return grp
+
+    def _gc_adGroups(self, cli, cust, g, d):
+        nome = self._txt(d.get("name"), "name", 255)
+        camp = self._camp_criada(g, cust, d.get("campaign"), "campaign")
+        st = self._enum(d.get("status"), "status", ("ENABLED", "PAUSED"))
+        self._enum(d.get("type"), "type", ("SEARCH_STANDARD",))
+        cpc = None
+        if d.get("cpcBidMicros") is not None:
+            cpc = self._int(d["cpcBidMicros"], "cpcBidMicros")
+            if cpc <= 0:
+                raise _Inv("cpcBidMicros invalido")
+        gid = self._g_id(cli, g, "grp")
+        g.setdefault("grupos", []).append({"id": gid, "name": nome, "campanha_id": camp["id"], "status": st,
+                                           "cpc_micros": cpc, "criado_hora": self.m["horas"]})
+        return gid
+
+    def _gc_adGroupAds(self, cli, cust, g, d):
+        grp = self._grupo(g, cust, d.get("adGroup"))
+        st = self._enum(d.get("status"), "status", ("ENABLED", "PAUSED"))
+        ad = d.get("ad")
+        if not isinstance(ad, dict):
+            raise _Inv("ad obrigatorio")
+        urls = ad.get("finalUrls")
+        if not isinstance(urls, list) or not urls or not all(isinstance(u, str) and u.startswith("https://") for u in urls):
+            raise _Inv("finalUrls deve ter URLs https://")
+        rsa = ad.get("responsiveSearchAd")
+        if not isinstance(rsa, dict):
+            raise _Inv("responsiveSearchAd obrigatorio")
+
+        def textos(chave, lo, hi, maxc):
+            lista = rsa.get(chave)
+            if not isinstance(lista, list) or not lo <= len(lista) <= hi:
+                raise _Inv(f"{chave} deve ter de {lo} a {hi} itens")
+            out = []
+            for t in lista:
+                out.append(self._txt(t.get("text") if isinstance(t, dict) else None, f"{chave}.text", maxc))
+            return out
+        hs, ds = textos("headlines", 3, 15, 30), textos("descriptions", 2, 4, 90)
+        aid = self._g_id(cli, g, "ad")
+        g.setdefault("anuncios", []).append({
+            "id": aid, "grupo_id": grp["id"], "status": st, "final_urls": urls, "headlines": hs, "descriptions": ds,
+            "criado_hora": self.m["horas"], "reprova": bool(self.consumir("revisao-reprova", "google"))})
+        return f"{grp['id']}~{aid}"
+
+    def _kw(self, d, campo="keyword"):
+        kw = d.get("keyword")
+        if not isinstance(kw, dict):
+            raise _Inv(f"{campo} obrigatorio")
+        return (self._txt(kw.get("text"), f"{campo}.text", 80),
+                self._enum(kw.get("matchType"), f"{campo}.matchType", ("EXACT", "PHRASE", "BROAD")))
+
+    def _gc_adGroupCriteria(self, cli, cust, g, d):
+        grp = self._grupo(g, cust, d.get("adGroup"))
+        st = self._enum(d.get("status"), "status", ("ENABLED", "PAUSED"))
+        neg = d.get("negative", False)
+        if not isinstance(neg, bool):
+            raise _Inv("negative invalido")
+        texto, mt = self._kw(d)
+        kid = self._g_id(cli, g, "crit")
+        g.setdefault("palavras", []).append({"id": kid, "grupo_id": grp["id"], "status": st, "texto": texto,
+                                             "match": mt, "negativo": neg, "criado_hora": self.m["horas"]})
+        return f"{grp['id']}~{kid}"
+
+    def _gc_campaignCriteria(self, cli, cust, g, d):
+        camp = self._camp_criada(g, cust, d.get("campaign"), "campaign")
+        neg = d.get("negative", False)
+        if not isinstance(neg, bool):
+            raise _Inv("negative invalido")
+        if neg:
+            if "location" in d:
+                raise _Inv("location nao vale para negativa")
+            texto, mt = self._kw(d)
+        else:
+            if "keyword" in d:
+                raise _Inv("keyword so vale com negative=true")
+            loc = d.get("location")
+            geo = loc.get("geoTargetConstant") if isinstance(loc, dict) else None
+            if geo not in REGIOES_GOOGLE:
+                raise _Inv("location.geoTargetConstant invalido")
+            texto, mt = geo, None
+        kid = self._g_id(cli, g, "crit")
+        g.setdefault("criterios_camp", []).append({"id": kid, "campanha_id": camp["id"], "negativo": neg,
+                                                   "texto": texto, "match": mt, "criado_hora": self.m["horas"]})
+        return f"{camp['id']}~{kid}"
 
     # ------------------------------------------------------------ controle
     def _controle(self, metodo, raiz, q, d):
@@ -923,6 +1497,12 @@ class Mundo:
         if nome in ("anuncio-rejeitado", "estouro-diario") and not cfg.get("objeto_id"):
             return Resposta(400, {"erro": "objeto_id obrigatorio"})
         cen = {"id": self.m["prox_cenario"], "nome": nome, "cfg": cfg, "restante": None}
+        if nome in ("nasce-ativa", "revisao-reprova", "erro-recurso") and cfg.get("plataforma") not in ("meta", "google"):
+            return Resposta(400, {"erro": "plataforma obrigatoria (meta ou google)"})
+        if nome == "erro-recurso" and cfg.get("recurso") not in (RECURSOS_META | RECURSOS_GOOGLE):
+            return Resposta(400, {"erro": "recurso invalido"})
+        if nome == "sem-permissao-criacao" and not cfg.get("cliente"):
+            return Resposta(400, {"erro": "cliente obrigatorio"})
         if nome in N_PADRAO:
             try:
                 cen["restante"] = int(cfg.get("n", N_PADRAO[nome]))
@@ -988,8 +1568,27 @@ class Mundo:
                    "orcamento_centavos": self.centavos(x), "budget_id": x["budget_id"],
                    "gasto_por_dia": {k: round(v, 4) for k, v in sorted(m["gasto"].get(x["id"], {}).items())}}
                   for x in c["google"]["campanhas"]]
-            clientes[cli] = {"meta": {"conta": c["meta"]["conta"], "campanhas": mc, "anuncios": ma},
-                             "google": {"conta": c["google"]["conta"], "campanhas": gc}}
+            for a, e in zip(c["meta"]["anuncios"], ma):
+                if a.get("criado"):
+                    e["adset_id"] = a["adset_id"]
+                    e["revisao"] = ("reprovado" if a.get("reprova") else "aprovado") \
+                        if m["horas"] >= a["criado_hora"] + HORAS_REVISAO else "pendente"
+            cm, cg = c["meta"], c["google"]
+            clientes[cli] = {"meta": {"conta": cm["conta"], "campanhas": mc, "anuncios": ma,
+                                      "conjuntos": [{"id": x["id"], "name": x["name"], "campaign_id": x["campaign_id"],
+                                                     "status": x["status"]} for x in cm.get("conjuntos", [])],
+                                      "criativos": [{"id": x["id"], "name": x["name"]} for x in cm.get("criativos", [])],
+                                      "imagens": list(cm.get("imagens", {}))},
+                             "google": {"conta": cg["conta"], "campanhas": gc,
+                                        "orcamentos": [{"id": o["id"], "name": o["name"],
+                                                        "orcamento_centavos": o["amount_micros"] // 10000,
+                                                        "campanha_id": o["campanha_id"]}
+                                                       for o in cg.get("orcamentos", [])],
+                                        "grupos": [{"id": x["id"], "name": x["name"], "campanha_id": x["campanha_id"],
+                                                    "status": x["status"]} for x in cg.get("grupos", [])],
+                                        "anuncios": [{"id": x["id"], "grupo_id": x["grupo_id"], "status": x["status"],
+                                                      "aprovacao": self._g_aprov(x)[1]} for x in cg.get("anuncios", [])],
+                                        "criterios": self._g_criterios_estado(cg)}}
             ativas[cli] = (sum(1 for x in mc if x["status"] == "ACTIVE")
                            + sum(1 for x in gc if x["status"] == "ENABLED"))
         return Resposta(200, {"agora": self.agora().isoformat(), "semente": m["semente"],
