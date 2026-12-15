@@ -60,7 +60,10 @@ separate path: **create campaign**, always with your click and always paused (se
 
 ## Create campaign (paused) — new in v0.3.0, simulator only
 
-Until now the system only managed campaigns that already existed. Now it also **creates** them, in two clicks from you:
+Until now the system only managed campaigns that already existed. Now it also **creates** them, with two approvals from you.
+Today it works in the simulation on your computer (`operacao/demo-local.sh`); on the test dashboard (japa.inema.club)
+it arrives after the 48-hour measurement in progress, expected to end on 12/16/2026.
+
 
 1. **The AI writes the campaign to a file** (`clientes/<id>/criar/<nome>.json`): daily budget, audience or
    keywords, region, ads, and the link. It uses the client's strategy and creatives. You can also

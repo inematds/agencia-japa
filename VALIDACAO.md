@@ -43,3 +43,17 @@ primeiro dia e com anúncio ativo em campanha pausada; integridade abrindo banco
 - Conferência 1: 5 de 6 corrigidos, **7/10** (IA ainda carregava MCP/plugins).
 - Conferência 2: **aprovada, 9/10**, isolamento da IA provado por execução (`tools=[]`, `mcp_servers=[]`).
 - Registro: `~/projetos/wifi/revisor-falhas.md`. `/claudex:review` (Codex) não rodou: Codex sem resposta neste dia.
+
+## v0.3.0 — criação de campanha pausada (15/12/2026, máquina local)
+
+Só na máquina local: a VPS7 continua na versão anterior até terminar a medição de 48 h (prevista para 16/12/2026);
+depois o vigia atualiza e confere o painel de teste.
+
+| Comando | Saída |
+|---|---|
+| `python3 -m unittest discover -s testes -t .` | `Ran 159 tests … OK` |
+| `python3 -m trafego e2e --cenarios criacao --dias 0` | `cenarios=10/10 OK` (completa, timeout, parcial, nasce ativa, reprovado, Parar, duas mãos, teto, sem permissão, caos com 20 quedas: `duplicadas=0 ativas_sem_aprovacao=0`) |
+| `python3 -m trafego e2e` | `cenarios=27/27 OK` e `dias=30 … violacoes_de_limite=0 duplicadas=0 hash=9dbaf4ff305597ed` (o mesmo da v0.2.0) |
+| `python3 testes/carga/duas_maos.py --processos 8 --ops 200` | `duplicadas=0 violacoes=0 … reservado<=envelope` |
+| `python3 testes/caos/mata_no_meio.py --rodadas 50` | `duplicadas=0 em_voo=0` |
+| PLAYBOOK do zero numa pasta vazia (passos 1 a 8, com o 6b) | todos os passos com a saída esperada |

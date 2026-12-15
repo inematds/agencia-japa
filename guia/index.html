@@ -492,16 +492,16 @@
 <section id="criar"><div class="wrap">
 <p class="kicker">Novo na versão 0.3.0</p>
 <h2>A IA monta a campanha. Ela nasce pausada.</h2>
-<p class="sub">Até a versão 0.2 o sistema só cuidava de campanhas que já existiam. Agora ele também cria campanhas no Meta e no Google, sempre com dois cliques seus. Por enquanto, só no simulador.</p>
+<p class="sub">Até a versão 0.2 o sistema só cuidava de campanhas que já existiam. Agora ele também cria campanhas no Meta e no Google, sempre com duas aprovações suas. Por enquanto, só na simulação que você roda no seu computador. No painel de teste online, entra depois da medição de 48 horas em curso, prevista para terminar em 16/12/2026.</p>
 <div class="duas">
 <div class="bloco">
 <h3>Como funciona</h3>
 <ol class="tres">
 <li><p><strong>A IA escreve a campanha num arquivo.</strong> Orçamento por dia, público ou palavras-chave, região, anúncios e o link, tirados da estratégia do cliente. Você também pode escrever à mão.</p></li>
 <li><p><strong>O código confere, sem IA.</strong> Orçamento dentro do teto, link só no site do cliente e nenhuma frase proibida pelas regras de anúncio, como "cura" ou "resultado garantido".</p></li>
-<li><p><strong>Você aprova no painel.</strong> Antes, você vê os anúncios e a conta: "se ativar, o pior caso do dia fica em R$ X de R$ Y".</p></li>
+<li><p><strong>Você aprova no painel.</strong> Clique em "Preparar para aprovar" e depois em "Aprovar". Antes, você vê os anúncios e a conta: "se ativar, o pior caso do dia fica em R$ X de R$ Y".</p></li>
 <li><p><strong>Ela é criada pausada.</strong> A campanha é o interruptor geral: desligada, nada gasta. Se a plataforma devolver a campanha ligada, o sistema desliga na hora e avisa.</p></li>
-<li><p><strong>Para ligar, segundo clique.</strong> "Pedir para ativar" passa pelo teto do dia e espera o seu "Aprovar".</p></li>
+<li><p><strong>Para ligar, segunda aprovação.</strong> "Pedir para ativar" passa pelo teto do dia e espera o seu "Aprovar".</p></li>
 </ol>
 </div>
 <div class="bloco">
@@ -616,7 +616,7 @@
 <ol class="tres">
 <li><p>Abra o Claude Code ou o Codex numa pasta sua.</p></li>
 <li><p>Cole o pedido. A IA lê o kit e explica, em linguagem simples, o que ele faz e o que ainda não faz.</p></li>
-<li><p>Diga sim. Ela sobe a simulação no seu computador e abre o painel; entre como admin e aprove a primeira proposta.</p></li>
+<li><p>Diga sim. Ela sobe a simulação no seu computador e abre o painel; entre como admin, aprove a primeira proposta e crie a campanha de exemplo.</p></li>
 </ol>
 <div class="pedido">
 <div class="pedido-barra">
@@ -624,7 +624,7 @@
 <button class="btn" id="copiar" type="button">
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span id="copiarTxt">Copiar o pedido</span></button>
 </div>
-<pre id="pedidoTxt">Leia o repositório https://github.com/inematds/agencia-japa (o README, o SIMULACAO.md e o TORNAR-REAL.md). Me explique em linguagem simples o que este sistema faz, quais são as três travas do dinheiro e o que ele ainda não faz. Não instale nem mude nada antes do meu sim. Com o meu sim: baixe o kit numa pasta minha, instale o que faltar, rode os testes e me mostre que passaram. Depois suba a simulação com o operacao/demo-local.sh, abra o painel no navegador e me guie pelo roteiro do SIMULACAO.md: entrar como admin (senha simulacao123), aprovar uma proposta, criar a campanha de exemplo (ela nasce pausada), pedir para ativar, apertar Parar e retomar. Tudo em simulação: não use nenhuma chave real e não ligue o modo real. No fim, me diga o que eu precisaria para ligar nas minhas contas, pelo TORNAR-REAL.md.</pre>
+<pre id="pedidoTxt">Leia o repositório https://github.com/inematds/agencia-japa (o README, o SIMULACAO.md e o TORNAR-REAL.md). Me explique em linguagem simples o que este sistema faz, quais são as três travas do dinheiro e o que ele ainda não faz. Não instale nem mude nada antes do meu sim. Com o meu sim: baixe o kit numa pasta minha, instale o que faltar, rode os testes e me mostre que passaram. Depois suba a simulação com o operacao/demo-local.sh, abra o painel no navegador e me guie pelo roteiro do SIMULACAO.md: entrar como admin (senha simulacao123), aprovar uma proposta, criar a campanha de exemplo serum-meta, no bloco Campanhas para criar do cliente SIM-A (ela nasce pausada), pedir para ativar, apertar Parar e retomar. Tudo em simulação: não use nenhuma chave real e não ligue o modo real. No fim, me diga o que eu precisaria para ligar nas minhas contas, pelo TORNAR-REAL.md.</pre>
 </div>
 <span aria-live="polite" class="vh" id="aviso" role="status"></span>
 <div class="cartoes3">
@@ -642,25 +642,25 @@
 <div class="numeros">
 <div class="numero"><b>17 de 17</b><span>tipos de falha simulados e segurados: chave vencida, anúncio rejeitado, venda que chega atrasada, gasto acima do orçamento, queda no meio do envio, alguém mexendo por fora, IA enganada por texto escondido.</span></div>
 <div class="numero"><b>0</b><span>limite furado e 0 mudança duplicada em 30 dias acelerados com 2 clientes; o resultado bate igual na VPS e no computador local.</span></div>
-<div class="numero"><b>10 de 10</b><span>testes de criação de campanha: resposta perdida, falha no meio, campanha que nasce ligada, anúncio reprovado, Parar no meio e 20 quedas do programa, sem nenhuma campanha em dobro.</span></div>
+<div class="numero"><b>10 de 10</b><span>testes de criação de campanha: resposta perdida, falha no meio, campanha que nasce ligada, anúncio reprovado, Parar no meio e 20 quedas do programa, sem nenhuma campanha em dobro. Medido no computador local em 15/12.</span></div>
 <div class="numero"><b>0,6 s</b><span>do botão Parar no painel até as 4 campanhas ativas ficarem pausadas, medido no painel de teste.</span></div>
 </div>
-<p class="sub" style="font-size:.93rem">Fonte: VALIDACAO.md e o comando python3 -m trafego e2e no repositório, com as saídas. Tudo contra o simulador; nada foi medido em conta real.</p>
+<p class="sub" style="font-size:.93rem">Fonte: VALIDACAO.md no repositório: os testes de 14/12 na VPS e a seção da versão 0.3.0 (15/12, computador local), com os comandos e as saídas. Tudo contra o simulador; nada foi medido em conta real.</p>
 </div></section>
 
 <section id="fases"><div class="wrap">
 <p class="kicker">Próximas fases</p>
 <h2>O que vem depois, tudo primeiro no simulador</h2>
-<p class="sub">O plano completo está no repositório, no arquivo PLANO-SIMULACAO-COMPLETA.md. Cada fase só entra neste guia quando os testes passam.</p>
+<p class="sub">Na ordem em que vão ser feitas. As conversões vêm logo depois da F1 porque, sem elas, não dá para medir o retorno. O plano completo está no repositório, no arquivo PLANO-SIMULACAO-COMPLETA.md. Cada fase só entra neste guia quando os testes passam.</p>
 <ul class="lista">
 <li><div><strong>F1. Criar campanha pausada.</strong><span>Feita na versão 0.3.0 (seção acima).</span></div></li>
-<li><div><strong>F4. Conversões.</strong><span>Página de destino, UTM, Pixel simulado e venda que chega atrasada, para o relatório mostrar retorno e receita.</span></div></li>
-<li><div><strong>F2. Google completo.</strong><span>Palavras-chave, negativas, termos de pesquisa, região e lances.</span></div></li>
-<li><div><strong>F3. Criativos com imagem e vídeo.</strong><span>Uma biblioteca com versões e o resultado de cada uma.</span></div></li>
-<li><div><strong>F5. Otimização ampla.</strong><span>Passar verba entre campanhas, teste A/B e desfazer o que piorou.</span></div></li>
-<li><div><strong>F6. Painel e portal completos.</strong><span>Cadastro de cliente, formulário de entrada, filtros e relatório semanal e mensal em PDF.</span></div></li>
-<li><div><strong>F7. Inteligência de mercado.</strong><span>Concorrentes e biblioteca de anúncios, com fonte e data.</span></div></li>
-<li><div><strong>F8. Documentação e escala.</strong><span>Credenciais cifradas e teste com 50 clientes.</span></div></li>
+<li><div><strong>F4. Conversões.</strong><span>Planejada. Página de destino, UTM (a etiqueta no link que diz de qual anúncio veio a venda), Pixel simulado e venda que chega atrasada, para o relatório mostrar retorno e receita.</span></div></li>
+<li><div><strong>F2. Google completo.</strong><span>Planejada. Palavras-chave, negativas (palavras em que o anúncio não deve aparecer), termos que as pessoas pesquisaram, região e lances (quanto pagar por clique).</span></div></li>
+<li><div><strong>F3. Criativos com imagem e vídeo.</strong><span>Planejada. Uma biblioteca com versões e o resultado de cada uma.</span></div></li>
+<li><div><strong>F5. Otimização ampla.</strong><span>Planejada. Passar verba entre campanhas, teste A/B (dois anúncios rodando juntos para ver qual vende mais) e desfazer o que piorou.</span></div></li>
+<li><div><strong>F6. Painel e portal completos.</strong><span>Planejada. Cadastro de cliente, formulário de entrada, filtros e relatório semanal e mensal em PDF.</span></div></li>
+<li><div><strong>F7. Inteligência de mercado.</strong><span>Planejada. Concorrentes e biblioteca de anúncios, com fonte e data.</span></div></li>
+<li><div><strong>F8. Documentação e escala.</strong><span>Planejada. Senhas das contas guardadas embaralhadas e teste com 50 clientes.</span></div></li>
 </ul>
 </div></section>
 
@@ -673,7 +673,7 @@
 <details><summary>A senha simulacao123 não é fraca?</summary><p>É, de propósito: ela abre só a simulação. Com o modo real ligado, o painel recusa essa senha e exige uma sua.</p></details>
 <details><summary>O que é o modo sombra?</summary><p>O sistema propõe e anota o que teria feito, sem executar. Dias depois ele confere se a decisão teria sido boa. É a etapa obrigatória antes de qualquer mudança real.</p></details>
 <details><summary>Serve para uma agência com vários clientes?</summary><p>Sim. Cada cliente tem seus dados, seus limites e seu botão de parar, e um não enxerga o outro. O cliente pode ter um acesso próprio que vê só a conta dele.</p></details>
-<details><summary>Ele cria campanhas sozinho?</summary><p>Ele monta e cria, mas só com o seu clique, e a campanha nasce pausada. Para ligar, é outro clique, que passa pelo teto do dia. Por enquanto, só no simulador.</p></details>
+<details><summary>Ele cria campanhas sozinho?</summary><p>Ele monta e cria, mas só com a sua aprovação, e a campanha nasce pausada. Para ligar, é outra aprovação, que passa pelo teto do dia. Por enquanto, só na simulação que você roda no seu computador; no painel de teste online, depois de 16/12/2026.</p></details>
 <details><summary>Recebo aviso no celular?</summary><p>Ainda não. Por enquanto os alertas e as aprovações ficam no painel. O aviso pelo Telegram está na lista do que falta.</p></details>
 </div>
 </div></div></section>

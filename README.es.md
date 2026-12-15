@@ -60,7 +60,9 @@ vía, separada: **crear campaña**, siempre con tu clic y siempre pausada (secci
 
 ## Crear campaña (pausada) — novedad en la v0.3.0, solo en el simulador
 
-Hasta ahora el sistema solo se ocupaba de campañas que ya existían. Ahora también **crea**, en dos clics tuyos:
+Hasta ahora el sistema solo se ocupaba de campañas que ya existían. Ahora también **crea** campañas, con dos aprobaciones tuyas.
+Hoy funciona en la simulación de tu computadora (`operacao/demo-local.sh`); en el panel de prueba (japa.inema.club)
+llega después de la medición de 48 h en curso, prevista para terminar el 16/12/2026.
 
 1. **La IA escribe la campaña en un archivo** (`clientes/<id>/criar/<nome>.json`): presupuesto por día, público o
    palabras clave, región, anuncios y el enlace. Usa la estrategia y los creativos del cliente. También puedes

@@ -56,7 +56,7 @@ A senha `simulacao123` é pública de propósito: vale **só na simulação**. C
 6. **Relatório.** "Relatório" mostra o dia em markdown, com a marca SIMULADO.
 7. **Operação.** Em `/operacao`: pulso do núcleo, cadeia de auditoria (hash), alertas.
 8. Saia e entre como `cliente`: só o SIM-A aparece. Tentar abrir `/clientes/SIM-B` dá 403.
-9. **Criar uma campanha (v0.3.0).** No SIM-A, bloco "Campanhas para criar": há dois arquivos de exemplo
+9. **Criar uma campanha (v0.3.0; na simulação local hoje, no painel de teste depois de 16/12/2026).** No SIM-A, bloco "Campanhas para criar": há dois arquivos de exemplo
    (`serum-meta` e `pesquisa-google`). Clique em "Preparar para aprovar", abra "Ver o que será criado" (anúncios,
    público ou palavras-chave, link e a conta "se ativar, o pior caso do dia fica em R$ X de R$ Y") e aprove.
    No próximo ciclo a campanha aparece na tabela **pausada**. Para ligar, "pedir para ativar" e aprove o pedido em

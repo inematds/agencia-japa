@@ -514,23 +514,23 @@
 
 <section id="criar"><div class="wrap">
 <p class="kicker">New in version 0.3.0</p>
-<h2>The AI builds the campaign. It starts out paused.</h2>
-<p class="sub">Up to version 0.2, the system only managed campaigns that already existed. Now it also creates campaigns on Meta and Google, always with two clicks from you. For now, only in the simulator.</p>
+<h2>The AI builds the campaign. It starts paused.</h2>
+<p class="sub">Through version 0.2, the system only managed campaigns that already existed. Now it also creates campaigns on Meta and Google, always with two approvals from you. For now, this works only in the simulation you run on your own computer. On the online test dashboard, it comes after the 48-hour measurement now underway, which is expected to finish on December 16, 2026.</p>
 <div class="duas">
 <div class="bloco">
 <h3>How it works</h3>
 <ol class="tres">
 <li><p><strong>The AI writes the campaign in a file.</strong> Daily budget, audience or keywords, region, ads, and the link, all taken from the client's strategy. You can also write it by hand.</p></li>
 <li><p><strong>The code checks it, with no AI.</strong> Budget within the cap, link only to the client's site, and no phrases banned by ad rules, like "cure" or "guaranteed results".</p></li>
-<li><p><strong>You approve it in the dashboard.</strong> First, you see the ads and the math: "if you turn it on, the worst case for the day is R$ X of R$ Y".</p></li>
+<li><p><strong>You approve it on the dashboard.</strong> Click "Preparar para aprovar" and then "Aprovar". Before that, you see the ads and the math: "if you turn it on, the worst case for the day is $X of $Y".</p></li>
 <li><p><strong>It is created paused.</strong> The campaign is the master switch: when it's off, nothing is spent. If the platform sends the campaign back as on, the system turns it off right away and alerts you.</p></li>
-<li><p><strong>To turn it on, a second click.</strong> "Pedir para ativar" goes through the daily cap and waits for your "Aprovar".</p></li>
+<li><p><strong>To turn it on, a second approval.</strong> "Pedir para ativar" checks the daily cap and waits for your "Aprovar".</p></li>
 </ol>
 </div>
 <div class="bloco">
 <h3>What protects the creation</h3>
 <ul class="lista sim">
-<li><div><strong>Never creates twice.</strong><span>Each piece carries a tag in its name. If the platform doesn't respond, the system checks the account before trying again.</span></div></li>
+<li><div><strong>It never creates duplicates.</strong><span>Each piece gets a tag in its name. If the platform doesn't respond, the system checks the account before trying again.</span></div></li>
 <li><div><strong>A failure midway turns nothing on.</strong><span>The request stays on hold, with everything off, until you click "Continuar criação".</span></div></li>
 <li><div><strong>The Stop button works here too.</strong><span>It is checked before each piece.</span></div></li>
 <li><div><strong>At most 2 creations per day per client.</strong><span>The number is set in the limits file that you approve.</span></div></li>
@@ -539,8 +539,6 @@
 </div>
 </div>
 </div></section>
-
-
 
 <section id="importantes"><div class="wrap">
 <p class="kicker">Key questions</p>
@@ -653,25 +651,23 @@
 <ol class="tres">
 <li><p>Open Claude Code or Codex in a folder of yours.</p></li>
 <li><p>Paste the prompt. The AI reads the kit and explains, in plain language, what it does and what it doesn't do yet.</p></li>
-<li><p>Say yes. It starts the simulation on your computer and opens the dashboard. Sign in as admin and approve the first proposal.</p></li>
+<li><p>Say yes. It starts the simulation on your computer and opens the dashboard. Sign in as admin, approve the first proposal, and create the sample campaign.</p></li>
 </ol>
 <div class="pedido">
 <div class="pedido-barra">
-<p>This text is for the AI. You don't need to understand it, just copy it.</p>
+<p>The text is for the AI. You don't need to understand it, just copy it.</p>
 <button class="btn" id="copiar" type="button">
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span id="copiarTxt">Copy the prompt</span></button>
 </div>
-<pre id="pedidoTxt">Read the repository https://github.com/inematds/agencia-japa (the README, SIMULACAO.md, and TORNAR-REAL.md). Explain to me in plain language what this system does, what the three money locks are, and what it doesn't do yet. Don't install or change anything until I say yes. Once I say yes: download the kit into a folder of mine, install anything that's missing, run the tests, and show me that they passed. Then start the simulation with operacao/demo-local.sh, open the dashboard in the browser, and guide me through the SIMULACAO.md walkthrough: sign in as admin (password simulacao123), approve a proposal, create the sample campaign (it starts out paused), ask to activate it, press Stop, and resume. Everything in simulation: don't use any real keys and don't turn on real mode. At the end, tell me what I would need to connect it to my own accounts, following TORNAR-REAL.md.</pre>
+<pre id="pedidoTxt">Read the repository https://github.com/inematds/agencia-japa (the README, SIMULACAO.md, and TORNAR-REAL.md). Explain to me in plain language what this system does, what the three money safeguards are, and what it doesn't do yet. Don't install or change anything until I say yes. Once I say yes: download the kit into a folder of mine, install whatever is missing, run the tests, and show me that they passed. Then start the simulation with operacao/demo-local.sh, open the dashboard in the browser, and walk me through the SIMULACAO.md script: sign in as admin (password simulacao123), approve a proposal, create the sample campaign serum-meta, in the "Campanhas para criar" section of client SIM-A (it starts paused), ask to activate it, press Stop, and resume. Everything in simulation: don't use any real key and don't turn on real mode. At the end, tell me what I would need to connect my own accounts, based on TORNAR-REAL.md.</pre>
 </div>
 <span aria-live="polite" class="vh" id="aviso" role="status"></span>
 <div class="cartoes3">
-<div class="bloco"><h3>Just want to look, without installing?</h3><p class="mut">Open the <a href="https://japa.inema.club" target="_blank" rel="noopener">test dashboard</a> and sign in with admin and simulacao123. It's a simulation, so you can approve and stop things as much as you like.</p></div>
-<div class="bloco"><h3>Where do I download it?</h3><p class="mut">There's no installer: the kit runs straight from the code. The repository is <a href="https://github.com/inematds/agencia-japa" target="_blank" rel="noopener">github.com/inematds/agencia-japa</a>.</p></div>
+<div class="bloco"><h3>Just want to look, without installing?</h3><p class="mut">Open the <a href="https://japa.inema.club" target="_blank" rel="noopener">test dashboard</a> and sign in with admin and simulacao123. It's a simulation: you can approve and stop as much as you like.</p></div>
+<div class="bloco"><h3>Where to download?</h3><p class="mut">There's no installer: the kit runs straight from the code. The repository is <a href="https://github.com/inematds/agencia-japa" target="_blank" rel="noopener">github.com/inematds/agencia-japa</a>.</p></div>
 <div class="bloco"><h3>Are you technical?</h3><p class="mut">The commands and files are in the <a href="https://github.com/inematds/agencia-japa/blob/main/README.en.md" target="_blank" rel="noopener">README</a>. To build from scratch, see the <a href="https://github.com/inematds/agencia-japa/blob/main/PLAYBOOK.md" target="_blank" rel="noopener">playbook</a>.</p></div>
 </div>
 </div></div></section>
-
-
 
 <!-- VIDEO: explicavideo agencia-japa -->
 
@@ -681,47 +677,43 @@
 <p class="kicker">Measured</p>
 <h2>Checked in the simulation, on December 14 and 15, 2026</h2>
 <div class="numeros">
-<div class="numero"><b>17 of 17</b><span>simulated failure types, all contained: expired key, rejected ad, late sale, spending over budget, crash mid-send, someone making outside changes, AI tricked by hidden text.</span></div>
-<div class="numero"><b>0</b><span>limits broken and 0 duplicate changes in 30 accelerated days with 2 customers; the result is identical on the VPS and on the local computer.</span></div>
-<div class="numero"><b>10 of 10</b><span>campaign creation tests: lost response, mid-process failure, campaign that starts live, rejected ad, Stop midway, and 20 program crashes, with no duplicate campaigns.</span></div>
-<div class="numero"><b>0.6 s</b><span>from the Stop button in the dashboard until the 4 active campaigns were paused, measured in the test dashboard.</span></div>
+<div class="numero"><b>17 of 17</b><span>types of simulated failures, all handled: expired key, rejected ad, late sale, spending over budget, crash mid-send, someone making changes from outside, AI tricked by hidden text.</span></div>
+<div class="numero"><b>0</b><span>limits broken and 0 duplicate changes in 30 accelerated days with 2 clients; the result is the same on the VPS and on the local computer.</span></div>
+<div class="numero"><b>10 of 10</b><span>campaign creation tests: lost response, failure midway, campaign that starts out live, rejected ad, "Parar" midway, and 20 program crashes, with no duplicate campaigns. Measured on the local computer on December 15.</span></div>
+<div class="numero"><b>0.6 s</b><span>from the "Parar" button in the dashboard until the 4 active campaigns were paused, measured in the test dashboard.</span></div>
 </div>
-<p class="sub" style="font-size:.93rem">Source: VALIDACAO.md and the python3 -m trafego e2e command in the repository, with the outputs. Everything ran against the simulator; nothing was measured on a real account.</p>
+<p class="sub" style="font-size:.93rem">Source: VALIDACAO.md in the repository: the December 14 tests on the VPS and the version 0.3.0 section (December 15, local computer), with the commands and outputs. Everything ran against the simulator; nothing was measured on a real account.</p>
 </div></section>
 
 <section id="fases"><div class="wrap">
 <p class="kicker">Next phases</p>
-<h2>What comes next, always tested in the simulator first</h2>
-<p class="sub">The full plan is in the repository, in the file PLANO-SIMULACAO-COMPLETA.md (in Portuguese). Each phase is added to this guide only after its tests pass.</p>
+<h2>What comes next, always in the simulator first</h2>
+<p class="sub">In the order they will be built. Conversions come right after F1 because, without them, you can't measure return. The full plan is in the repository, in the file PLANO-SIMULACAO-COMPLETA.md (in Portuguese). Each phase only joins this guide once its tests pass.</p>
 <ul class="lista">
 <li><div><strong>F1. Create a paused campaign.</strong><span>Done in version 0.3.0 (section above).</span></div></li>
-<li><div><strong>F4. Conversions.</strong><span>Landing page, UTM, simulated Pixel, and a sale that arrives late, so the report shows return and revenue.</span></div></li>
-<li><div><strong>F2. Full Google setup.</strong><span>Keywords, negative keywords, search terms, location, and bids.</span></div></li>
-<li><div><strong>F3. Creatives with images and video.</strong><span>A library with versions and the results of each one.</span></div></li>
-<li><div><strong>F5. Broader optimization.</strong><span>Move budget between campaigns, run A/B tests, and undo what made things worse.</span></div></li>
-<li><div><strong>F6. Full dashboard and portal.</strong><span>Client sign-up, intake form, filters, and weekly and monthly PDF reports.</span></div></li>
-<li><div><strong>F7. Market intelligence.</strong><span>Competitors and an ad library, with source and date.</span></div></li>
-<li><div><strong>F8. Documentation and scale.</strong><span>Encrypted credentials and a test with 50 clients.</span></div></li>
+<li><div><strong>F4. Conversions.</strong><span>Planned. Landing page, UTM (the tag on a link that shows which ad a sale came from), simulated Pixel, and sales that arrive late, so the report can show return and revenue.</span></div></li>
+<li><div><strong>F2. Full Google.</strong><span>Planned. Keywords, negative keywords (words you don't want an ad to show for), search terms people used, location, and bids (how much to pay per click).</span></div></li>
+<li><div><strong>F3. Creatives with images and video.</strong><span>Planned. A library with versions and the result of each one.</span></div></li>
+<li><div><strong>F5. Broad optimization.</strong><span>Planned. Move budget between campaigns, A/B testing (two ads running together to see which sells more), and undo what got worse.</span></div></li>
+<li><div><strong>F6. Full dashboard and portal.</strong><span>Planned. Client sign-up, intake form, filters, and weekly and monthly PDF reports.</span></div></li>
+<li><div><strong>F7. Market intelligence.</strong><span>Planned. Competitors and an ad library, with source and date.</span></div></li>
+<li><div><strong>F8. Documentation and scale.</strong><span>Planned. Account passwords stored scrambled, and a test with 50 clients.</span></div></li>
 </ul>
 </div></section>
-
-
 
 <section id="perguntas"><div class="wrap"><div class="col">
 <p class="kicker">Questions</p>
 <h2>Questions before you start</h2>
 <div class="faq">
 <details><summary>Do I need to code?</summary><p>No. To just look around, open the test dashboard. To run it on your computer, paste the prompt above into your AI and answer yes.</p></details>
-<details><summary>Does it cost anything?</summary><p>The kit is free and open. The simulation doesn't use any paid service. On a VPS, you pay the rent for it. If you use the AI to install it, the AI works through your Claude or Codex subscription.</p></details>
-<details><summary>Isn't the password simulacao123 weak?</summary><p>Yes, on purpose: it only opens the simulation. With real mode on, the dashboard rejects that password and requires one of your own.</p></details>
-<details><summary>What is shadow mode?</summary><p>The system suggests actions and logs what it would have done, without carrying them out. Days later, it checks whether the decision would have been a good one. It is the required step before any real change.</p></details>
-<details><summary>Does it work for an agency with many clients?</summary><p>Yes. Each client has their own data, their own limits, and their own stop button, and no client can see another's. A client can also get their own login that shows only their account.</p></details>
-<details><summary>Does it create campaigns on its own?</summary><p>It builds and creates them, but only when you click, and the campaign starts paused. Turning it on takes another click, which goes through the daily cap. For now, only in the simulator.</p></details>
-<details><summary>Do I get alerts on my phone?</summary><p>Not yet. For now, alerts and approvals stay in the dashboard. Telegram alerts are on the to-do list.</p></details>
+<details><summary>Does it cost anything?</summary><p>The kit is free and open. The simulation doesn't use any paid service. On a VPS, you pay for the rental. If you use the AI to install it, it works through your Claude or Codex subscription.</p></details>
+<details><summary>Isn't the password simulacao123 weak?</summary><p>It is, on purpose: it only opens the simulation. With real mode on, the dashboard rejects that password and requires one of your own.</p></details>
+<details><summary>What is shadow mode?</summary><p>The system proposes actions and logs what it would have done, without carrying them out. Days later, it checks whether the decision would have been a good one. It's the required step before any real change.</p></details>
+<details><summary>Does it work for an agency with many clients?</summary><p>Yes. Each client has their own data, their own limits, and their own stop button, and no client can see another. A client can also have their own login that shows only their account.</p></details>
+<details><summary>Does it create campaigns on its own?</summary><p>It builds and creates them, but only with your approval, and the campaign starts out paused. Turning it on takes a second approval, which goes through the daily cap. For now, this works only in the simulation you run on your computer; in the online test dashboard, after December 16, 2026.</p></details>
+<details><summary>Will I get alerts on my phone?</summary><p>Not yet. For now, alerts and approvals stay in the dashboard. Telegram alerts are on the list of what's still missing.</p></details>
 </div>
 </div></div></section>
-
-
 
 <section class="fecho"><div class="wrap">
 <h2>Would you let an AI handle your ad budget with no brakes?</h2>
