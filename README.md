@@ -1,6 +1,25 @@
 # INEMA Traffic AI — agência de tráfego pago com freio
 
-[English](README.en.md) · [Español](README.es.md)
+[![INEMA Traffic AI](guia/assets/banner.jpg)](https://inematds.github.io/agencia-japa/guia/)
+
+**🇧🇷 [Português](README.md) · 🇺🇸 [English](README.en.md) · 🇪🇸 [Español](README.es.md)**
+
+## O que é
+
+**Você instala, num Docker, uma agência que cuida dos seus anúncios no Meta e no Google, e nenhum real a mais sai sem o seu sim.** O kit traz três coisas:
+
+- o motor: coleta os números a cada 5 minutos, julga cada anúncio com regras fixas e propõe a mudança;
+- o painel: você vê os clientes, aprova ou recusa cada proposta e para tudo com um botão;
+- o simulador: um Meta e um Google de mentira, para testar tudo sem gastar nada.
+
+Hoje ele roda só em simulação. Ligar nas contas reais é um passo seu, com as suas chaves, e começa só lendo.
+
+## 📖 Guia de uso
+
+Guia completo (landing + passo a passo): **https://inematds.github.io/agencia-japa/guia/** · Construir do zero: [PLAYBOOK.md](PLAYBOOK.md)
+
+---
+
 
 Sistema que cuida de anúncios no **Meta Ads** e no **Google Ads** para vários clientes: coleta os números, julga
 cada anúncio com regra fixa, propõe pausar ou mexer no orçamento, pede sua aprovação no painel e só então executa,

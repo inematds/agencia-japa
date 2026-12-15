@@ -1,6 +1,25 @@
 # INEMA Traffic AI — a paid traffic agency with a brake
 
-[Português](README.md) · [Español](README.es.md)
+[![INEMA Traffic AI](guia/assets/banner-en.jpg)](https://inematds.github.io/agencia-japa/guia/en/)
+
+**🇧🇷 [Português](README.md) · 🇺🇸 [English](README.en.md) · 🇪🇸 [Español](README.es.md)**
+
+## What it is
+
+**You install, in a Docker, an agency that manages your ads on Meta and Google, and not one extra cent goes out without your yes.** The kit comes with three things:
+
+- the engine: it collects the numbers every 5 minutes, judges each ad with fixed rules and proposes the change;
+- the dashboard: you see your clients, approve or reject each proposal and stop everything with one button;
+- the simulator: a pretend Meta and Google, so you can test everything without spending anything.
+
+Today it runs only in simulation. Connecting it to real accounts is your move, with your own keys, and it starts out read-only.
+
+## 📖 User guide
+
+Full guide (landing + step by step): **https://inematds.github.io/agencia-japa/guia/en/** · Build from scratch: [PLAYBOOK.md (in Portuguese)](PLAYBOOK.md)
+
+---
+
 
 A system that manages ads on **Meta Ads** and **Google Ads** for several clients: it collects the numbers, judges
 each ad with a fixed rule, proposes pausing or changing the budget, asks for your approval on the dashboard and only then executes,

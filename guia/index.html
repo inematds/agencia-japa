@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>INEMA Traffic AI — anúncios no Meta e no Google com freio no dinheiro</title>
+<meta name="description" content="Instale uma agência de tráfego pago em que a IA propõe e você aprova: limites que você assina, aprovação no painel e botão de parar. Teste grátis em simulação.">
+<meta property="og:title" content="INEMA Traffic AI: a IA propõe, você aprova, o freio segura o dinheiro">
+<meta property="og:description" content="Uma agência de anúncios para Meta e Google com freio no dinheiro. Grátis no inema.club.">
+<meta property="og:image" content="https://inematds.github.io/agencia-japa/guia/assets/banner.jpg">
+<link rel="alternate" hreflang="pt-BR" href="https://inematds.github.io/agencia-japa/guia/">
+<link rel="alternate" hreflang="en" href="https://inematds.github.io/agencia-japa/guia/en/">
+<link rel="alternate" hreflang="es" href="https://inematds.github.io/agencia-japa/guia/es/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0c0c10; --bg2:#14141b; --card:#16161e; --line:#272730; --dash:#4b4b5a;
+    --txt:#e9e9ee; --mut:#9a9aa6;
+    --fill:#FACC15; --tinta:#1a1206; --amb-t:#FACC15; --amb:#FACC15;
+    --link:#FACC15; --foco:#FACC15; --dica:#16161e; --dica-b:#FACC15;
+    --sky:#38bdf8; --pro:#cbd5e1; --azul:#3B9EFF;
+    --bad:#F0918A; --badbg:#2a1214; --ok:#7CE0C6;
+    color-scheme:dark;
+  }
+  body.light{
+    --bg:#f6f7f9; --bg2:#eceef2; --card:#ffffff; --line:#e1e3ea; --dash:#b4b7c4;
+    --txt:#1a1a22; --mut:#5b5b68;
+    --amb-t:#1a1a22; --amb:#a16207; --link:#854d0e; --foco:#1a1a22;
+    --dica:#FEF9C3; --dica-b:#EAB308;
+    --sky:#0369a1; --pro:#b45309; --azul:#0b63c4;
+    --bad:#A83426; --badbg:#fdecea; --ok:#0E6B55;
+    color-scheme:light;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  @media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+  body{margin:0;background:var(--bg);color:var(--txt);font:400 17px/1.6 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+  h1,h2,h3{font-family:Sora,system-ui,sans-serif;margin:0;line-height:1.12;letter-spacing:-.02em}
+  p{margin:0}
+  a{color:var(--link);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
+  body.light a{text-decoration-color:#FACC15;text-decoration-thickness:3px}
+  :focus-visible{outline:2px solid var(--foco);outline-offset:3px;border-radius:4px}
+  svg{flex:none}
+  code,.mono{font-family:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+  .col{max-width:760px}
+  .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+  /* barra do topo */
+  .topo{border-bottom:1px solid var(--line)}
+  .topo .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;min-height:48px}
+  .topo a{text-decoration:none;font:600 .875rem Sora,sans-serif}
+  .marca{display:inline-flex;align-items:center;gap:7px}
+  .marca .logo{color:var(--amb-t)}
+  .marca .inema{color:var(--sky)} .marca .pro{color:var(--pro)} .marca .sep{color:var(--mut);opacity:.6}
+  .menu{display:flex;gap:4px 18px;flex-wrap:wrap}
+  .menu a{color:var(--mut)} .menu a:hover{color:var(--txt)}
+  .lang{display:inline-flex;gap:2px}
+  .lang a{color:var(--mut);padding:.35em .55em;border-radius:6px}
+  .lang a.on{color:var(--txt);background:var(--bg2)}
+
+  /* TOPO */
+  .hero .wrap{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);grid-template-areas:"top f2" "bot f1";column-gap:44px;row-gap:26px;align-items:start;padding-top:40px;padding-bottom:56px}
+  .h-top{grid-area:top}.h-bot{grid-area:bot;align-self:start}
+  .marcao{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 14px;margin-bottom:16px}
+  .marcao .nm{font:800 clamp(2rem,4.4vw,2.9rem)/1 Sora,sans-serif;letter-spacing:-.01em;text-transform:uppercase;color:var(--azul)}
+  .marcao .esp{font:800 clamp(.95rem,1.7vw,1.15rem)/1.25 Sora,sans-serif;letter-spacing:.05em;text-transform:uppercase;color:var(--amb-t)}
+  body.light .marcao .esp{background:linear-gradient(transparent 55%,#FACC15 55%);padding:0 .2em}
+  .manchete{display:block;font-size:clamp(1.7rem,3.6vw,2.5rem);font-weight:800;line-height:1.08;letter-spacing:-.03em}
+  .manchete .l{display:block;text-wrap:balance}
+  .manchete em{font-style:normal;color:var(--amb-t)}
+  body.light .manchete em{background:linear-gradient(transparent 62%,#FACC15 62%)}
+  .lead{font-size:clamp(1.05rem,1.45vw,1.18rem);line-height:1.55;margin-top:18px;max-width:34em}
+  .cta{display:flex;flex-wrap:wrap;gap:12px}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:.55em;min-height:50px;padding:.7em 1.3em;border-radius:10px;border:1px solid var(--fill);background:var(--fill);color:var(--tinta);font:800 1rem Sora,sans-serif;text-decoration:none;cursor:pointer}
+  body.light a.btn{text-decoration:none}
+  .btn svg{width:18px;height:18px}
+  .btn.ghost{background:transparent;color:var(--txt);border-color:var(--line);font-weight:600}
+  .btn:hover{filter:brightness(1.07)} .btn.ghost:hover{border-color:var(--mut);filter:none}
+  .fatos{list-style:none;margin:20px 0 0;padding:0;display:grid;gap:8px;font-size:.97rem}
+  .fatos li{display:flex;gap:10px;align-items:flex-start}
+  .fatos svg{width:18px;height:18px;margin-top:.22em}
+  .hero .f1,.hero .f2{margin:0;border-radius:16px;overflow:hidden;border:1px solid var(--line);box-shadow:0 20px 60px rgba(0,0,0,.35);align-self:start}
+  .hero .f2{grid-area:f2}.hero .f1{grid-area:f1}
+  .hero .f1 img,.hero .f2 img{display:block;width:100%;height:auto}
+  .hero .f1 img{aspect-ratio:16/9;object-fit:cover}
+
+  /* seções */
+  section{padding:68px 0;border-top:1px solid var(--line)}
+  h2{font-size:clamp(1.6rem,3.5vw,2.3rem);font-weight:800;text-wrap:balance}
+  .sub{color:var(--mut);margin-top:12px;max-width:40em}
+  .kicker{font:800 clamp(1.35rem,2.6vw,1.75rem)/1.1 Sora,sans-serif;letter-spacing:.04em;text-transform:uppercase;color:var(--amb-t);margin-bottom:14px;padding-bottom:12px;border-bottom:3px solid var(--fill);display:inline-block}
+  .frase{font-size:clamp(1.1rem,1.6vw,1.25rem);line-height:1.6}
+  .tres-j{margin:16px 0;padding-left:1.2em;display:grid;gap:8px;font-size:1.05rem}
+  .tres-j b{color:var(--amb-t)}
+  .mut{color:var(--mut);font-size:.97rem}
+  .analogia{margin-top:22px;background:var(--dica);border:1px solid var(--line);border-left:4px solid var(--dica-b);border-radius:10px;padding:14px 18px;max-width:52em}
+  .analogia b{font-family:Sora,sans-serif;font-weight:600}
+  .largo{margin:28px 0 0;border-radius:16px;overflow:hidden;border:1px solid var(--line)}
+  .largo img{display:block;width:100%;height:auto}
+  .largo.topo-sec{margin:0}
+  .risco{border:0;border-top:1px solid var(--line);margin:44px 0 40px}
+
+  /* o que é: as duas letras */
+  .gemeas{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:22px;max-width:640px}
+  .gemea{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;text-align:center}
+  .gemea.f{border-color:var(--bad);background:var(--badbg)}
+  .gemea .letra{font:700 4.2rem/1.1 "JetBrains Mono",monospace}
+  .gemea .cod{font:700 1rem "JetBrains Mono",monospace;margin-top:6px}
+  .gemea .rot{font:600 .78rem Sora,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin-top:6px}
+  .gemea.f .rot{color:var(--bad)}
+  .exemplo{display:inline-block;font:700 .72rem Sora,sans-serif;letter-spacing:.1em;text-transform:uppercase;background:var(--fill);color:var(--tinta);border-radius:999px;padding:.25em .7em;margin-left:.4em;vertical-align:middle}
+
+  /* públicos */
+  .publicos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:28px}
+  .pub{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+  .quem-img{width:100%;height:auto;aspect-ratio:3/2;object-fit:cover;display:block}
+  .pub h3{font-size:1.15rem;font-weight:800;margin:16px 18px 8px}
+  .pub p{margin:0 18px;color:var(--mut);font-size:.97rem}
+  .pub .usa{margin:auto 18px 18px;padding-top:12px;color:var(--txt);font-size:.9rem}
+  .pub .usa b{color:var(--amb-t)}
+
+  /* passos */
+  .passos{margin-top:34px;display:grid;gap:16px;max-width:860px}
+  .passo{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:24px}
+  .passo header{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+  .n{flex:none;width:46px;height:46px;border-radius:12px;background:var(--fill);color:var(--tinta);font:800 1.4rem/46px Sora,sans-serif;text-align:center}
+  .passo h3{font-size:clamp(1.2rem,2.2vw,1.45rem);font-weight:800}
+  .quem{display:grid;grid-template-columns:120px minmax(0,1fr);gap:14px;align-items:start;padding:11px 0;border-top:1px solid var(--line)}
+  .tag{display:inline-block;justify-self:start;margin-top:.15em;font:600 .75rem/1 Sora,sans-serif;letter-spacing:.08em;text-transform:uppercase;padding:.5em .65em;border-radius:6px;border:1px solid var(--dash);color:var(--txt);white-space:nowrap}
+  .tag.prog{background:var(--fill);border-color:var(--fill);color:var(--tinta)}
+  .tag.ia{background:var(--txt);border-color:var(--txt);color:var(--bg)}
+  .porque{border-top:1px solid var(--line);padding-top:12px;color:var(--mut);font-size:.97rem}
+  .porque span{font:600 .75rem Sora,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--txt);margin-right:.6em}
+
+  /* as 3 respostas: faixa com animação à esquerda */
+  .jeitos-l{display:grid;gap:40px;margin-top:32px}
+  .jeito-l{display:grid;grid-template-columns:400px minmax(0,1fr);gap:32px;align-items:start;padding-bottom:40px;border-bottom:1px solid var(--line)}
+  .jl-txt{display:flex;flex-direction:column;gap:12px}
+  .jl-txt .num{font:600 .8rem Sora,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--mut)}
+  .jl-txt h3{font-size:1.5rem;font-weight:800}
+  .jl-txt .bom{font-weight:600}
+  .jl-txt .analogia{margin-top:4px}
+  .chips{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+  .chips li{font:600 .78rem Inter,sans-serif;padding:.35em .6em;border-radius:6px;border:1px solid var(--dash)}
+  .scan{background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:12px 14px 16px}
+  .scan .ctl{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;font:600 .78rem Sora,sans-serif;color:var(--mut)}
+  .scan .ctl button{background:transparent;border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:.25em .7em;font:600 .78rem Sora,sans-serif;cursor:pointer}
+  .scan .lbl{font:600 .72rem Sora,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin:10px 0 6px}
+  .letras{display:flex;flex-wrap:wrap;gap:3px}
+  .lt{position:relative;display:flex;flex-direction:column;align-items:center;min-width:26px}
+  .lt .c{display:block;width:100%;text-align:center;font:700 1.35rem/1.6 "JetBrains Mono",monospace;border:1px solid var(--line);border-radius:6px;background:var(--card);transition:background .25s,border-color .25s,color .25s}
+  .lt .r{font:600 .62rem/1.2 Sora,sans-serif;color:var(--bad);margin-top:4px;min-height:1.6em;text-align:center;opacity:0;transition:opacity .25s;white-space:nowrap}
+  .lt.cur .c{border-color:var(--amb)}
+  .lt.ok .c{color:var(--txt)}
+  .lt.imp .c{background:var(--badbg);border-color:var(--bad);color:var(--bad)}
+  .lt.imp .r{opacity:1}
+  .lt.esp .c{border-color:var(--amb);border-style:dashed}
+  .lt.esp .r{opacity:1;color:var(--mut)}
+  .verdade{font:700 1.05rem "JetBrains Mono",monospace;min-height:1.6em;overflow-wrap:anywhere;opacity:0;transition:opacity .3s}
+  .veredito{margin-top:12px;border-radius:10px;padding:10px 12px;font:700 .95rem Sora,sans-serif;opacity:0;transition:opacity .3s;border:1px solid var(--line)}
+  .veredito.s{background:var(--badbg);border-color:var(--bad);color:var(--bad)}
+  .veredito.a{border-color:var(--amb);border-style:dashed}
+  .veredito.k{border-color:var(--ok);color:var(--ok)}
+  .scan.fim .verdade,.scan.fim .veredito{opacity:1}
+  .tabela-wrap{overflow-x:auto;margin-top:48px;border:1px solid var(--line);border-radius:14px}
+  .tabela{border-collapse:collapse;width:100%;min-width:620px;font-size:.95rem}
+  .tabela th,.tabela td{padding:12px 14px;border-top:1px solid var(--line);text-align:left;vertical-align:top}
+  .tabela thead th{border-top:none;font:800 .95rem Sora,sans-serif;background:var(--bg2)}
+  .tabela tbody th{font-weight:600;white-space:nowrap}
+
+  /* questões */
+  .questao{margin-top:36px;padding-top:28px;border-top:1px dashed var(--line)}
+  .questao:first-of-type{border-top:none;padding-top:0}
+  .q-tit{display:flex;align-items:center;gap:14px;font-size:clamp(1.3rem,2.6vw,1.7rem);font-weight:800}
+  .q-tit span{flex:none;width:42px;height:42px;border-radius:12px;background:var(--fill);color:var(--tinta);display:grid;place-items:center;font-size:1.2rem}
+  .duas{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:24px}
+  .bloco{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:24px;min-width:0}
+  .bloco h3{font-size:1.15rem;font-weight:800;margin-bottom:8px}
+  .bloco p + p{margin-top:12px}
+  .medido{border-left:3px solid var(--fill);padding-left:12px;font-weight:500}
+  .msgs{display:grid;gap:10px;margin-top:6px}
+  .msg{background:#1f2c33;color:#e9edef;border-radius:14px 14px 14px 4px;padding:12px 14px;font-size:.97rem;max-width:30em}
+  .msg u{color:#53bdeb;text-decoration:underline}
+  .lista{list-style:none;margin:0;padding:0}
+  .lista li{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--line)}
+  .lista li:first-child{border-top:none}
+  .lista svg{width:18px;height:18px;margin-top:.28em;color:var(--mut)}
+  .lista.sim svg{color:var(--txt)}
+  .lista strong{font-weight:600;display:block}
+  .lista span{color:var(--mut);font-size:.97rem}
+
+  /* começar */
+  .tres{list-style:none;counter-reset:c;margin:28px 0 0;padding:0;display:grid;gap:12px}
+  .tres li{counter-increment:c;display:grid;grid-template-columns:34px minmax(0,1fr);gap:14px;align-items:start}
+  .tres li::before{content:counter(c);width:34px;height:34px;border-radius:10px;border:1px solid var(--dash);font:800 1rem/32px Sora,sans-serif;text-align:center}
+  .tres p{padding-top:.2em}
+  .pedido{margin-top:26px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--card)}
+  .pedido-barra{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;padding:12px 14px 12px 18px;border-bottom:1px solid var(--line)}
+  .pedido-barra p{font-size:.95rem;color:var(--mut)}
+  .pedido-barra .btn{min-height:44px;padding:.5em 1.05em}
+  .pedido pre{margin:0;padding:18px;font:400 .9rem/1.65 ui-monospace,"SF Mono",Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--txt)}
+  .cartoes3{display:grid;grid-template-columns:1fr;gap:12px;margin-top:22px}
+  .cartoes3 h3{font-size:1.05rem;margin-bottom:6px}
+
+  /* vídeos */
+  .video16{margin-top:26px;position:relative;aspect-ratio:16/9;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:#000;max-width:860px}
+  .video16 iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+  .videos{display:grid;grid-template-columns:repeat(2,minmax(0,260px));gap:16px;margin-top:26px}
+  .short{margin:0}
+  .short a{position:relative;display:block;aspect-ratio:9/16;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:var(--bg2)}
+  .short img{width:100%;height:100%;object-fit:cover;display:block}
+  .short .play{position:absolute;inset:0;margin:auto;width:64px;height:64px;border-radius:50%;background:var(--fill);color:var(--tinta);display:grid;place-items:center;font-size:1.4rem}
+  .short figcaption{margin-top:10px;font:600 .95rem Sora,sans-serif}
+
+  /* medido */
+  .numeros{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:26px}
+  .numero{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:8px}
+  .numero b{font:800 2.1rem/1 Sora,sans-serif;color:var(--amb-t)}
+  .numero span{color:var(--mut);font-size:.93rem}
+
+  /* perguntas */
+  .faq{margin-top:26px;border-top:1px solid var(--line)}
+  .faq details{border-bottom:1px solid var(--line)}
+  .faq summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:17px 2px;font:600 1.05rem/1.35 Sora,sans-serif}
+  .faq summary::-webkit-details-marker{display:none}
+  .faq summary::after{content:"+";flex:none;font:400 1.5rem/1 Inter,sans-serif;color:var(--mut)}
+  .faq details[open] summary::after{content:"\2212"}
+  .faq details p{padding:0 2px 18px;color:var(--mut);max-width:42em}
+
+  .fecho{text-align:center}
+  .fecho h2{max-width:20em;margin:0 auto}
+  .fecho p{margin:16px auto 0;max-width:30em;font-size:1.1rem}
+  .fecho .cta{justify-content:center;margin-top:22px}
+  .tresv{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 20px;margin-top:20px;font-size:.95rem}
+
+  footer{border-top:1px solid var(--line);padding:30px 0 44px;color:var(--mut);font-size:.9rem}
+  footer .wrap{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;justify-content:space-between}
+  footer nav{display:flex;flex-wrap:wrap;gap:6px 18px}
+  footer a{color:var(--mut)}
+  footer a.inema{color:var(--sky)}
+  .tema{background:transparent;border:1px solid var(--line);color:var(--mut);border-radius:10px;min-height:40px;padding:.4em .9em;font:600 .875rem Sora,sans-serif;cursor:pointer}
+
+  @media (max-width:900px){
+    .hero .wrap{grid-template-columns:1fr;grid-template-areas:"top" "bot" "f2" "f1";gap:28px;padding-top:34px;padding-bottom:48px}
+    .publicos{grid-template-columns:1fr}
+    .jeito-l{grid-template-columns:1fr}
+    .duas{grid-template-columns:1fr}
+    .numeros{grid-template-columns:1fr 1fr}
+    .menu{display:none}
+    section{padding:52px 0}
+  }
+  @media (max-width:480px){
+    .wrap{padding:0 16px}
+    .manchete{font-size:clamp(1.6rem,6.4vw,2.2rem)}
+    .cta .btn{flex:1 1 auto}
+    .passo,.bloco{padding:18px}
+    .quem{grid-template-columns:1fr;gap:7px}
+    .n{width:40px;height:40px;line-height:40px;font-size:1.2rem}
+    .videos{grid-template-columns:1fr 1fr;gap:12px}
+    .numeros{grid-template-columns:1fr}
+    .pedido-barra .btn{width:100%}
+    .gemea .letra{font-size:3.2rem}
+    .lt{min-width:22px}
+    .lt .c{font-size:1.1rem}
+  }
+  @media (max-width:640px){
+    .tabela-wrap{position:relative;background:linear-gradient(to left,rgba(250,204,21,.18),transparent 28px) right/28px 100% no-repeat}
+    .tabela-wrap::before{content:"\2194";position:sticky;left:0;display:block;text-align:right;padding:6px 10px 0;color:var(--amb-t);font:700 1rem Sora,sans-serif}
+  }
+
+  /* cenas (novo-guia.py): base comum; o desenho de cada cena vem do <style> do corpo */
+  .scan [data-at]{opacity:.16;transition:opacity .3s,transform .3s,background .3s,border-color .3s}
+  .scan [data-at].on{opacity:1}
+  .scan .ctl>span{min-width:0}.scan .ctl button{flex:none;min-height:32px}
+  .q-img{margin:0;border-radius:14px;overflow:hidden;border:1px solid var(--line)}
+  .q-img img{display:block;width:100%;height:100%;object-fit:cover}
+  .cta .btn{text-align:center}.tresv span{color:var(--mut)}.fonte{font-size:.93rem}
+
+/* só as cenas deste guia */
+.scan .linha{margin:8px 0;font-size:.95rem}
+.scan .veredito{margin-top:12px;font:700 .9rem Sora,sans-serif;padding:8px 10px;border-radius:10px}
+.scan .veredito.s{background:rgba(239,68,68,.14);color:#f87171}
+.scan .veredito.ok{background:rgba(34,197,94,.14);color:#4ade80}
+.c-teto .medidor{position:relative;height:26px;border-radius:8px;background:var(--bg);border:1px solid var(--line);overflow:hidden;margin:6px 0 10px}
+.c-teto .medidor .usado{position:absolute;left:0;top:0;bottom:0;width:86%;background:var(--amb);opacity:.75}
+.c-teto .medidor .novo{position:absolute;left:86%;top:0;bottom:0;width:14%;background:#ef4444}
+.c-teto .medidor .teto{position:absolute;right:6px;top:3px;font:700 .75rem Sora,sans-serif;color:var(--txt)}
+.c-teto .medidor .novo.on{opacity:.9}
+.c-fila .fila{list-style:none;margin:0;padding:0;border-left:2px solid var(--line)}
+.c-fila .fila li{position:relative;padding:6px 0 6px 16px;font-size:.92rem}
+.c-fila .fila li::before{content:"";position:absolute;left:-7px;top:12px;width:12px;height:12px;border-radius:50%;background:var(--line)}
+.c-fila .fila li.on::before{background:var(--amb)}
+.c-fila .fila li.cur{color:var(--amb)}
+.c-fila .fila b{display:inline-block;min-width:7.5em;font-family:Sora,sans-serif}
+.c-parar .camps{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.c-parar .camp{position:relative;padding:8px 10px;border-radius:10px;background:rgba(34,197,94,.16);border:1px solid rgba(34,197,94,.4);font:600 .85rem Sora,sans-serif}
+.c-parar .camp em{position:absolute;inset:0;border-radius:10px;display:grid;place-items:center;background:var(--bg2);border:1px solid var(--line);color:var(--mut);font-style:normal;opacity:0}
+.c-parar .camp em.on{opacity:1}
+.c-parar .botao-parar{margin:14px auto 6px;width:max-content;padding:8px 26px;border-radius:999px;background:#dc2626;color:#fff;font:800 .95rem Sora,sans-serif;letter-spacing:.08em}
+.c-parar .botao-parar.cur{transform:scale(.94)}
+</style>
+</head>
+<body>
+<div class="topo"><div class="wrap">
+  <span class="marca">
+    <a class="logo" href="#top">🚦 INEMA Traffic AI</a>
+    <span class="sep" aria-hidden="true">|</span>
+    <a class="inema" href="https://inema.club" target="_blank" rel="noopener">INEMA.CLUB</a>
+    <span class="sep" aria-hidden="true">-</span>
+    <a class="pro" href="https://inema.pro" target="_blank" rel="noopener">PRO</a>
+  </span>
+  <nav class="menu" aria-label="Seções"><a href="#jeitos">As 3 travas</a><a href="#importantes">Questões</a><a href="#comecar">Na prática</a><a href="#prova">Medido</a></nav>
+  <span class="lang" aria-label="Idioma"><a class="on" aria-current="true" href="./">PT</a><a href="en/">EN</a><a href="es/">ES</a></span>
+</div></div>
+
+<header class="hero" id="top"><div class="wrap">
+<div class="h-top">
+<h1>
+<span class="marcao"><span class="nm">TRAFFIC AI</span> <span class="esp">INEMA Traffic AI: agência de anúncios com freio</span></span><span class="vh">: </span>
+<span class="manchete"><span class="l">Instale a agência de IA.</span> <span class="l">Ela roda Meta e Google.</span> <span class="l"><em>Você aprova o aumento.</em></span></span>
+</h1>
+<p class="lead">Este kit instala uma agência de tráfego pago num Docker, na sua VPS ou no seu computador. Ela coleta os números do Meta Ads e do Google Ads, julga cada anúncio e propõe pausar ou mexer no orçamento. Você aprova no painel, e o programa só executa dentro dos limites que você assinou.</p>
+</div>
+<figure class="f2"><img alt="Banner Tráfego com freio: a IA propõe, você aprova, o programa executa" height="788" src="assets/banner.jpg" width="1400"/></figure>
+<div class="h-bot">
+<div class="cta">
+<a class="btn" href="#comecar">Copiar o pedido e começar</a>
+<a class="btn ghost" href="https://japa.inema.club" target="_blank" rel="noopener">Abrir o painel de teste</a>
+</div>
+<ul class="fatos">
+<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Grátis e aberto. O painel de teste roda em simulação, sem conta real.</span></li>
+<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Precisa de um computador com Python ou de uma VPS com Docker.</span></li>
+<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>17 de 17 falhas simuladas seguradas; nenhum limite furado em 30 dias.</span></li>
+</ul>
+</div>
+<figure class="f1"><img alt="Megafone amarelo sobre cartões de anúncio, ligado por fios a dezenas de bonecos de madeira" height="733" src="assets/hero.jpg" width="1100"/></figure>
+</div></header>
+
+<main>
+
+
+
+
+<section id="resumo"><div class="wrap"><div class="col">
+<p class="kicker">Em uma frase</p>
+<p class="frase"><strong>Você instala, num Docker, uma agência que cuida dos seus anúncios no Meta e no Google, e nenhum real a mais sai sem o seu sim.</strong> O kit traz três coisas:</p>
+<ul class="tres-j">
+<li>o motor: coleta os números a cada 5 minutos, julga cada anúncio com regras fixas e propõe a mudança;</li>
+<li>o painel: você vê os clientes, aprova ou recusa cada proposta e para tudo com um botão;</li>
+<li>o simulador: um Meta e um Google de mentira, para testar tudo sem gastar nada.</li>
+</ul>
+<p class="mut">Hoje ele roda só em simulação. Ligar nas contas reais é um passo seu, com as suas chaves, e começa só lendo.</p>
+<h2 style="margin-top:44px">O que é um Docker (e uma VPS)</h2>
+<p class="sub">Docker é um jeito de empacotar um programa com tudo o que ele precisa, para rodar igual em qualquer máquina. Uma VPS é um computador alugado na internet, ligado o dia todo. Juntos, a agência fica no ar mesmo com o seu computador desligado.</p>
+
+<p class="analogia"><b>Como no dia a dia:</b> o Docker é o contêiner de navio. Não importa o porto, o que está dentro chega igual. A VPS é o galpão alugado onde o contêiner fica aberto, trabalhando.</p>
+</div></div></section>
+
+<section id="quem"><div class="wrap">
+<p class="kicker">Para quem</p>
+<h2>É para você se…</h2>
+<div class="publicos">
+<article class="pub"><img alt="Gestor de tráfego diante de dois monitores com painéis de anúncios" class="quem-img" height="507" loading="lazy" src="assets/quem-gestor.jpg" width="760"/>
+<h3>Você cuida dos anúncios de vários clientes</h3>
+<p>Todo dia você abre o Meta e o Google de cada conta para ver o que pausar. Você quer que alguém faça essa ronda e só traga a decisão pronta para o seu sim.</p>
+<p class="usa">Usa: o motor e o painel</p></article>
+<article class="pub"><img alt="Dona de loja no balcão olhando um gráfico de vendas no celular" class="quem-img" height="507" loading="lazy" src="assets/quem-dono.jpg" width="760"/>
+<h3>Você anuncia e tem medo da IA gastar</h3>
+<p>Você ouviu falar de IA que cuida de anúncio, mas não quer acordar com a verba do mês gasta numa noite. Você quer teto, aprovação e um botão de parar.</p>
+<p class="usa">Usa: as 3 travas</p></article>
+<article class="pub"><img alt="Jovem estudando num notebook com um painel web e um terminal" class="quem-img" height="507" loading="lazy" src="assets/quem-estudante.jpg" width="760"/>
+<h3>Você quer aprender automação sem risco</h3>
+<p>Você quer ver por dentro como uma agência automática decide, erra e se protege, sem gastar um centavo e sem conta de anúncio.</p>
+<p class="usa">Usa: o simulador</p></article>
+</div>
+</div></section>
+
+<section id="passos"><div class="wrap">
+<figure class="largo topo-sec"><img alt="Banner com os seis passos: coleta, juiz, proposta, aprovação, execução e parada" height="788" loading="lazy" src="assets/banner-grade.jpg" width="1400"/></figure>
+<hr class="risco"/>
+<p class="kicker">Como funciona</p>
+<h2>Do número ao anúncio, em 5 passos</h2>
+<p class="sub">Você só entra no passo 4. O resto se repete sozinho a cada 5 minutos.</p>
+<div class="passos">
+<article class="passo">
+<header><span class="n">1</span><h3>Coleta os números</h3></header>
+<div class="quem"><span class="tag prog">O programa</span><p>Lê no Meta e no Google o gasto, os cliques e as vendas de cada campanha e de cada anúncio, de cada cliente.</p></div>
+<p class="porque"><span>Por quê</span> Decidir com número velho é o erro mais caro. Se o dado tem mais de 3 horas, nada é decidido.</p>
+</article>
+<article class="passo">
+<header><span class="n">2</span><h3>Julga cada anúncio</h3></header>
+<div class="quem"><span class="tag prog">O programa</span><p>Um juiz com regras fixas olha cada anúncio: espera 72 horas antes de mexer num anúncio novo, corta o que gasta sem vender e marca o que está vendendo bem.</p></div>
+<p class="porque"><span>Por quê</span> Regra fixa dá sempre a mesma resposta para os mesmos números. Dá para conferir e discordar.</p>
+</article>
+<article class="passo">
+<header><span class="n">3</span><h3>Propõe a mudança</h3></header>
+<div class="quem"><span class="tag prog">O programa</span><p>Monta a proposta: pausar, reduzir orçamento, aumentar até 20% ou reativar. Cada uma com o valor de antes, o de depois e o motivo.</p></div>
+<div class="quem"><span class="tag ia">A IA</span><p>Escreve diagnóstico, estratégia e ideias de anúncio para você ler. Ela sugere; não mexe em orçamento.</p></div>
+<p class="porque"><span>Por quê</span> Quem mexe no dinheiro é código que dá para auditar, não um texto da IA.</p>
+</article>
+<article class="passo">
+<header><span class="n">4</span><h3>Você aprova no painel</h3></header>
+<div class="quem"><span class="tag">Você</span><p>Abre o painel, lê a proposta e aperta Aprovar ou Recusar. A aprovação vale 30 minutos e só para aquela operação.</p></div>
+<p class="porque"><span>Por quê</span> Aumentar verba e reativar anúncio sempre passam por uma pessoa, em qualquer nível de autonomia.</p>
+</article>
+<article class="passo">
+<header><span class="n">5</span><h3>Executa e confere</h3></header>
+<div class="quem"><span class="tag prog">O programa</span><p>Envia a mudança, lê de volta na plataforma e só então marca como feita. Tudo vai para um livro-caixa que não dá para apagar.</p></div>
+<p class="porque"><span>Por quê</span> Se a internet cai no meio, ele confere na plataforma antes de tentar de novo. A mesma mudança nunca sai duas vezes.</p>
+</article>
+</div>
+</div></section>
+
+<section id="jeitos"><div class="wrap">
+<p class="kicker">As 3 travas</p>
+<h2>Três travas entre a IA e o seu dinheiro</h2>
+<p class="sub">Cada animação abaixo é um exemplo da simulação, com números de mentira. Os nomes das campanhas são inventados.</p>
+<div class="jeitos-l">
+<article class="jeito-l">
+<div class="scan c-teto" data-cena="5" data-ms="900"><div class="ctl"><span>Uma proposta de +20% bate no teto</span><button data-btn="" type="button">Pausar</button></div>
+<p class="lbl" data-at="1">Teto do dia que você assinou</p>
+<div class="medidor" data-at="1"><i class="usado"></i><i class="novo" data-at="4"></i><b class="teto">R$ 1.500</b></div>
+<p class="linha" data-at="2">Já reservado hoje, no pior caso: <b>R$ 1.420</b></p>
+<p class="linha" data-at="3">Proposta: campanha "Verão" de R$ 300 para R$ 360 por dia</p>
+<p class="linha" data-at="4">O Meta pode gastar até 1,75 × o orçamento do dia: <b>+R$ 105</b></p>
+<p class="veredito s" data-at="5">RECUSADA: iria a R$ 1.525, acima do teto de R$ 1.500.</p>
+</div>
+<div class="jl-txt">
+<p class="num">Trava 1</p>
+<h3>O limite que você assina</h3>
+<p class="bom">Nenhuma mudança passa do teto, nem no pior caso.</p>
+<p>Você define o teto do dia, do mês, de cada plataforma e de cada campanha. O sistema guarda uma impressão digital desse arquivo: se alguém mexer nele, toda mudança para até você aprovar de novo. E a conta é feita no pior caso, porque o Meta e o Google podem gastar mais que o orçamento num dia.</p>
+<p class="analogia"><b>Como no dia a dia:</b> o limite do cartão de crédito. A loja até tenta passar a compra, mas o banco recusa antes, não depois.</p>
+<ul class="chips"><li>teto do dia e do mês</li><li>pior caso: 1,75 × no Meta, 2 × no Google</li><li>mudou o arquivo, trava tudo</li></ul>
+</div>
+</article>
+<article class="jeito-l">
+<div class="scan c-fila" data-cena="6" data-ms="800"><div class="ctl"><span>Uma pausa do pedido ao registro</span><button data-btn="" type="button">Pausar</button></div>
+<ol class="fila">
+<li data-at="1"><b>Proposta</b> pausar o anúncio "Vídeo 2": custo por venda 2,6 × o alvo</li>
+<li data-at="2"><b>Código 41</b> vale 30 minutos, uma vez só</li>
+<li data-at="3"><b>Você</b> aprovou no painel</li>
+<li data-at="4"><b>Enviada</b> ao Meta (simulado)</li>
+<li data-at="5"><b>Lida de volta</b> o anúncio está PAUSADO</li>
+<li data-at="6"><b>Confirmada</b> e anotada no livro-caixa</li>
+</ol>
+</div>
+<div class="jl-txt">
+<p class="num">Trava 2</p>
+<h3>Nada sai sem o seu sim</h3>
+<p class="bom">Cada mudança espera a sua aprovação, e sai uma vez só.</p>
+<p>A proposta chega no painel com um código, o valor de antes e o de depois. Você aprova aquela operação, e só ela: a aprovação vence em 30 minutos e não serve para outra. Depois de enviar, o programa confere na plataforma se a mudança pegou. Se a resposta não chega, ele lê de novo antes de tentar, para nunca mandar a mesma mudança duas vezes.</p>
+<p class="analogia"><b>Como no dia a dia:</b> o cheque nominal com data. Só vale para aquele valor, aquela pessoa e aquele dia, e o banco confere antes de compensar.</p>
+<ul class="chips"><li>código por operação</li><li>vale 30 minutos</li><li>confere lendo de volta</li></ul>
+</div>
+</article>
+<article class="jeito-l">
+<div class="scan c-parar" data-cena="5" data-ms="850"><div class="ctl"><span>O botão Parar com 4 campanhas no ar</span><button data-btn="" type="button">Pausar</button></div>
+<div class="camps">
+<span class="camp">Verão<em data-at="3">pausada</em></span><span class="camp">Busca marca<em data-at="3">pausada</em></span><span class="camp">Vídeo<em data-at="3">pausada</em></span><span class="camp">Remarketing<em data-at="3">pausada</em></span>
+</div>
+<p class="botao-parar" data-at="1">PARAR</p>
+<p class="linha" data-at="2">Trava gravada na hora: nenhuma mudança sai mais</p>
+<p class="linha" data-at="4">4 ativas para 0 em <b>0,6 s</b>, medido no painel de teste</p>
+<p class="veredito ok" data-at="5">Para voltar, alguém digita RETOMAR e o nome do cliente.</p>
+</div>
+<div class="jl-txt">
+<p class="num">Trava 3</p>
+<h3>Parar em segundos</h3>
+<p class="bom">Um botão pausa todas as campanhas de um cliente, ou de todos.</p>
+<p>O Parar grava uma trava na mesma hora, e nenhuma mudança sai depois dela. Em seguida o programa pausa as campanhas uma a uma e repete a conferência a cada ciclo, para o caso de alguém reativar por fora. Voltar exige digitar a frase de retomada; as campanhas continuam pausadas até você aprovar cada uma.</p>
+<p class="analogia"><b>Como no dia a dia:</b> o disjuntor da casa. Desarma num instante, e religar é uma decisão de alguém, não do aparelho que deu problema.</p>
+<ul class="chips"><li>trava antes de pausar</li><li>por cliente ou geral</li><li>retomar só digitando</li></ul>
+</div>
+</article>
+</div>
+<div class="tabela-wrap">
+<table class="tabela">
+<thead><tr><th></th><th>O limite que você assina</th><th>Nada sai sem o seu sim</th><th>Parar em segundos</th></tr></thead>
+<tbody>
+<tr><th>Protege contra</th><td>gastar além do teto, mesmo no pior dia</td><td>mudança que você não viu e mudança repetida</td><td>qualquer coisa estranha, na hora</td></tr>
+<tr><th>Quem aciona</th><td>você, uma vez, ao assinar os limites</td><td>você, a cada proposta</td><td>você, ou o sistema sozinho quando o gasto passa do teto</td></tr>
+<tr><th>Se falhar</th><td>o arquivo mudou: tudo trava até nova aprovação</td><td>sem resposta: lê a plataforma antes de tentar</td><td>repete a pausa a cada ciclo</td></tr>
+</tbody>
+</table>
+</div>
+</div></section>
+
+<section id="importantes"><div class="wrap">
+<p class="kicker">Questões importantes</p>
+<h2>Três perguntas antes de confiar</h2>
+<div class="questao">
+<h3 class="q-tit"><span>1</span>A IA pode gastar meu dinheiro sozinha?</h3>
+<p class="sub">Não. A IA escreve sugestões; quem mexe em orçamento é um programa com regras fixas, e aumentar ou reativar sempre passa por uma pessoa.</p>
+<div class="duas">
+<div class="bloco">
+<h3>O que a IA faz</h3>
+<ul class="lista sim">
+<li><div><strong>Diagnóstico e estratégia</strong><span>textos para você ler, com a fonte de cada fato.</span></div></li>
+<li><div><strong>Ideias de anúncio</strong><span>que ficam esperando a sua aprovação.</span></div></li>
+<li><div><strong>Propostas</strong><span>que passam pelas mesmas 3 travas de qualquer outra.</span></div></li>
+</ul>
+</div>
+<div class="bloco">
+<h3>O que ela nunca faz</h3>
+<ul class="lista">
+<li><div><strong>Ver as suas chaves</strong><span>ela roda isolada, sem acesso às senhas das contas.</span></div></li>
+<li><div><strong>Mandar mudança direto</strong><span>tudo passa pelo programa, que confere os limites.</span></div></li>
+<li><div><strong>Obedecer texto escondido nos dados</strong><span>um teste tenta enganar a IA com uma ordem dentro de um nome de anúncio; a ordem é ignorada.</span></div></li>
+</ul>
+</div>
+</div>
+<p class="analogia"><b>Como no dia a dia:</b> o estagiário que escreve o relatório e sugere o corte. Quem assina o cheque é o gerente, com o limite da empresa.</p>
+</div>
+<div class="questao">
+<h3 class="q-tit"><span>2</span>Isso já funciona com a minha conta real?</h3>
+<p class="sub">Ainda não. Hoje tudo roda contra um Meta e um Google de mentira, que imitam as plataformas. Ligar no real é um caminho em etapas, descrito no kit.</p>
+<div class="duas">
+<div class="bloco">
+<h3>O que já foi provado</h3>
+<ul class="lista sim">
+<li><div><strong>As regras do lado de cá</strong><span>17 tipos de falha, 30 dias acelerados, queda no meio, parada, backup.</span></div></li>
+<li><div><strong>No ar numa VPS</strong><span>o painel de teste roda 24 horas por dia.</span></div></li>
+</ul>
+</div>
+<div class="bloco">
+<h3>O que falta para o real</h3>
+<ul class="lista">
+<li><div><strong>As suas chaves</strong><span>do Meta e do Google, primeiro só de leitura.</span></div></li>
+<li><div><strong>14 dias em sombra</strong><span>o sistema propõe e anota, sem executar, e você confere se ele acertaria.</span></div></li>
+<li><div><strong>Três pedaços de código</strong><span>a renovação da chave do Google, o cadastro de cliente real e o aviso pelo Telegram.</span></div></li>
+</ul>
+</div>
+</div>
+<p class="analogia"><b>Como no dia a dia:</b> a autoescola com pedal duplo. Primeiro você dirige no pátio; depois na rua, com o instrutor pronto para frear.</p>
+</div>
+<div class="questao">
+<h3 class="q-tit"><span>3</span>E se a internet cair no meio de uma mudança?</h3>
+<p class="sub">O programa não sabe se a mudança pegou. Então ele não chuta: marca como incerta, lê a plataforma e só depois decide.</p>
+<div class="duas">
+<div class="bloco">
+<h3>O que acontece</h3>
+<ul class="lista sim">
+<li><div><strong>Leitura antes de repetir</strong><span>se pegou, marca como feita; se não pegou, volta para a fila.</span></div></li>
+<li><div><strong>Um executor por cliente</strong><span>duas cópias do programa não mandam a mesma coisa.</span></div></li>
+<li><div><strong>Conferência ao religar</strong><span>tudo o que estava no meio é lido de novo.</span></div></li>
+</ul>
+</div>
+<div class="bloco">
+<h3>Medido</h3>
+<p class="medido">50 rodadas derrubando o programa de propósito, 12 delas no meio do envio: 0 mudança duplicada e 0 operação perdida no caminho.</p>
+</div>
+</div>
+<p class="analogia"><b>Como no dia a dia:</b> o Pix que ficou carregando. Antes de mandar de novo, você olha o extrato.</p>
+</div>
+</div></section>
+
+<section id="precisa"><div class="wrap">
+<p class="kicker">Antes de instalar</p>
+<h2>O que você precisa ter, e o que o kit não promete</h2>
+<p class="sub"><strong>Só quer ver?</strong> O <a href="https://japa.inema.club" target="_blank" rel="noopener">painel de teste</a> está no ar, com o usuário admin e a senha simulacao123.</p>
+<div class="duas">
+<div class="bloco">
+<h3>Você precisa de</h3>
+<ul class="lista sim">
+<li><div><strong>Um computador com Python 3.11 ou mais novo, ou uma VPS com Docker.</strong><span>Python é a linguagem em que o kit foi escrito. Testado em Linux com Python 3.12 e numa VPS Ubuntu com Docker, em 14/12/2026.</span></div></li>
+<li><div><strong>O Claude Code ou o Codex, para o jeito mais fácil.</strong><span>São IAs que mexem em arquivos e rodam programas no seu computador, sempre pedindo licença.</span></div></li>
+<li><div><strong>Para o real, depois: as contas de anúncio e as chaves.</strong><span>Meta Business com a conta de anúncios e Google Ads com uma conta gerente. Na simulação, nada disso.</span></div></li>
+</ul>
+</div>
+<div class="bloco">
+<h3>O kit não promete</h3>
+<ul class="lista">
+<li><div><strong>Vender mais.</strong><span>Ele corta desperdício e segura o gasto. Resultado depende do produto e do anúncio.</span></div></li>
+<li><div><strong>Teto exato ao centavo.</strong><span>As plataformas mostram o gasto com atraso e pausar não zera no mesmo segundo. Ele mede a sobra e avisa.</span></div></li>
+<li><div><strong>Funcionar no real sem a etapa de sombra.</strong><span>O simulador saiu da documentação pública; o real precisa ser conferido com as suas chaves.</span></div></li>
+</ul>
+</div>
+</div>
+</div></section>
+
+<section id="comecar"><div class="wrap"><div class="col">
+<p class="kicker">Na prática</p>
+<h2>Para começar, cole este pedido na sua IA</h2>
+<ol class="tres">
+<li><p>Abra o Claude Code ou o Codex numa pasta sua.</p></li>
+<li><p>Cole o pedido. A IA lê o kit e explica, em linguagem simples, o que ele faz e o que ainda não faz.</p></li>
+<li><p>Diga sim. Ela sobe a simulação no seu computador e abre o painel; entre como admin e aprove a primeira proposta.</p></li>
+</ol>
+<div class="pedido">
+<div class="pedido-barra">
+<p>O texto é para a IA. Você não precisa entender, só copiar.</p>
+<button class="btn" id="copiar" type="button">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span id="copiarTxt">Copiar o pedido</span></button>
+</div>
+<pre id="pedidoTxt">Leia o repositório https://github.com/inematds/agencia-japa (o README, o SIMULACAO.md e o TORNAR-REAL.md). Me explique em linguagem simples o que este sistema faz, quais são as três travas do dinheiro e o que ele ainda não faz. Não instale nem mude nada antes do meu sim. Com o meu sim: baixe o kit numa pasta minha, instale o que faltar, rode os testes e me mostre que passaram. Depois suba a simulação com o operacao/demo-local.sh, abra o painel no navegador e me guie pelo roteiro do SIMULACAO.md: entrar como admin (senha simulacao123), aprovar uma proposta, apertar Parar e retomar. Tudo em simulação: não use nenhuma chave real e não ligue o modo real. No fim, me diga o que eu precisaria para ligar nas minhas contas, pelo TORNAR-REAL.md.</pre>
+</div>
+<span aria-live="polite" class="vh" id="aviso" role="status"></span>
+<div class="cartoes3">
+<div class="bloco"><h3>Quer só ver, sem instalar?</h3><p class="mut">Abra o <a href="https://japa.inema.club" target="_blank" rel="noopener">painel de teste</a> e entre com admin e simulacao123. É simulação: dá para aprovar e parar à vontade.</p></div>
+<div class="bloco"><h3>Onde baixar?</h3><p class="mut">Não há instalador: o kit roda direto do código. O repositório é <a href="https://github.com/inematds/agencia-japa" target="_blank" rel="noopener">github.com/inematds/agencia-japa</a>.</p></div>
+<div class="bloco"><h3>É técnico?</h3><p class="mut">Os comandos e os arquivos estão no <a href="https://github.com/inematds/agencia-japa/blob/main/README.md" target="_blank" rel="noopener">README</a>. Para montar do zero, veja o <a href="https://github.com/inematds/agencia-japa/blob/main/PLAYBOOK.md" target="_blank" rel="noopener">playbook</a>.</p></div>
+</div>
+</div></div></section>
+
+<!-- VIDEO: explicavideo agencia-japa -->
+
+<section id="prova"><div class="wrap">
+<p class="kicker">Medido</p>
+<h2>Conferido na simulação, em 14/12/2026</h2>
+<div class="numeros">
+<div class="numero"><b>17 de 17</b><span>tipos de falha simulados e segurados: chave vencida, anúncio rejeitado, venda que chega atrasada, gasto acima do orçamento, queda no meio do envio, alguém mexendo por fora, IA enganada por texto escondido.</span></div>
+<div class="numero"><b>0</b><span>limite furado e 0 mudança duplicada em 30 dias acelerados com 2 clientes; o resultado bate igual na VPS e no computador local.</span></div>
+<div class="numero"><b>0,6 s</b><span>do botão Parar no painel até as 4 campanhas ativas ficarem pausadas, medido no painel de teste.</span></div>
+<div class="numero"><b>9 de 10</b><span>nota de uma revisão independente, depois de corrigidos os 6 defeitos que a primeira revisão achou.</span></div>
+</div>
+<p class="sub" style="font-size:.93rem">Fonte: VALIDACAO.md no repositório, com os comandos e as saídas. Tudo contra o simulador; nada foi medido em conta real.</p>
+</div></section>
+
+<section id="perguntas"><div class="wrap"><div class="col">
+<p class="kicker">Perguntas</p>
+<h2>Perguntas antes de começar</h2>
+<div class="faq">
+<details><summary>Preciso programar?</summary><p>Não. Para só ver, abra o painel de teste. Para rodar no seu computador, cole o pedido acima na sua IA e responda sim.</p></details>
+<details><summary>Custa alguma coisa?</summary><p>O kit é grátis e aberto. A simulação não usa nenhum serviço pago. Numa VPS, você paga o aluguel dela. Se usar a IA para instalar, ela trabalha pela sua assinatura do Claude ou do Codex.</p></details>
+<details><summary>A senha simulacao123 não é fraca?</summary><p>É, de propósito: ela abre só a simulação. Com o modo real ligado, o painel recusa essa senha e exige uma sua.</p></details>
+<details><summary>O que é o modo sombra?</summary><p>O sistema propõe e anota o que teria feito, sem executar. Dias depois ele confere se a decisão teria sido boa. É a etapa obrigatória antes de qualquer mudança real.</p></details>
+<details><summary>Serve para uma agência com vários clientes?</summary><p>Sim. Cada cliente tem seus dados, seus limites e seu botão de parar, e um não enxerga o outro. O cliente pode ter um acesso próprio que vê só a conta dele.</p></details>
+<details><summary>Recebo aviso no celular?</summary><p>Ainda não. Por enquanto os alertas e as aprovações ficam no painel. O aviso pelo Telegram está na lista do que falta.</p></details>
+</div>
+</div></div></section>
+
+<section class="fecho"><div class="wrap">
+<h2>Você deixaria uma IA mexer na verba dos seus anúncios sem freio?</h2>
+<p>O INEMA Traffic AI é grátis no inema.club, direto na internet.</p>
+<div class="cta"><a class="btn" href="#comecar">Copiar o pedido e começar</a></div>
+<p class="tresv"><a href="https://github.com/inematds/agencia-japa/blob/main/SIMULACAO.md" target="_blank" rel="noopener">Guia da simulação</a><a href="https://github.com/inematds/agencia-japa/blob/main/PLAYBOOK.md" target="_blank" rel="noopener">Construir do zero (playbook)</a><a href="https://github.com/inematds/agencia-japa" target="_blank" rel="noopener">O kit no GitHub</a></p>
+</div></section>
+
+</main>
+
+<footer><div class="wrap">
+  <nav aria-label="Rodapé">
+    <span>INEMA Traffic AI · kit do INEMA</span>
+    <a class="inema" href="https://inema.club" target="_blank" rel="noopener">INEMA.CLUB</a>
+    <a href="https://github.com/inematds/agencia-japa" target="_blank" rel="noopener">GitHub</a>
+  </nav>
+  <button class="tema" id="tema" type="button">Tema claro</button>
+</div></footer>
+<script>
+var T={"temaClaro": "Tema claro", "temaEscuro": "Tema escuro", "copiado": "Copiado", "avisoCopiado": "Pedido copiado.", "selecione": "Selecione o texto e copie", "pausar": "Pausar", "repetir": "Repetir"};
+(function(){
+  var K='agencia-japa-theme', b=document.body, t=document.getElementById('tema');
+  function rot(){ t.textContent = b.classList.contains('light') ? T.temaEscuro : T.temaClaro; }
+  try{ if(localStorage.getItem(K)==='light') b.classList.add('light'); }catch(e){}
+  rot();
+  t.addEventListener('click',function(){
+    var l=b.classList.toggle('light'); rot();
+    try{ localStorage.setItem(K, l?'light':'dark'); }catch(e){}
+  });
+
+  var bt=document.getElementById('copiar'), lb=document.getElementById('copiarTxt'),
+      tx=document.getElementById('pedidoTxt'), av=document.getElementById('aviso'), orig=lb.textContent, timer;
+  function ok(){ lb.textContent=T.copiado; av.textContent=T.avisoCopiado; clearTimeout(timer);
+    timer=setTimeout(function(){ lb.textContent=orig; av.textContent=''; },2500); }
+  function falhou(){ lb.textContent=T.selecione; var r=document.createRange(); r.selectNodeContents(tx);
+    var s=window.getSelection(); s.removeAllRanges(); s.addRange(r); }
+  function direto(){
+    var a=document.createElement('textarea'); a.value=tx.textContent; a.setAttribute('readonly','');
+    a.style.position='fixed'; a.style.opacity='0'; document.body.appendChild(a); a.select();
+    var feito=false; try{ feito=document.execCommand('copy'); }catch(e){}
+    document.body.removeChild(a); return feito;
+  }
+  bt.addEventListener('click',function(){
+    if(direto()){ ok(); return; }
+    var resolvido=false;
+    function fim(f){ return function(){ if(!resolvido){ resolvido=true; f(); } }; }
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      try{ navigator.clipboard.writeText(tx.textContent).then(fim(ok), fim(falhou)); }catch(e){ fim(falhou)(); }
+      setTimeout(fim(falhou),1500);
+    }else{ falhou(); }
+  });
+})();
+
+/* Um loop rAF só, parado fora da tela; movimento reduzido = estado final parado. */
+(function(){
+  var reduz=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches, FIM=3500;
+  var cenas=[].slice.call(document.querySelectorAll('[data-cena]')).map(function(el){
+    var n=+el.getAttribute('data-cena'),passo=+(el.getAttribute('data-ms')||700),btn=el.querySelector('[data-btn]');
+    var s={el:el,passo:passo,total:n*passo+FIM,t:0,vis:false,play:!reduz,btn:btn,its:[].slice.call(el.querySelectorAll('[data-at]'))};
+    btn.onclick=function(){if(s.t>=s.total-1){s.t=0;s.play=true}else s.play=!s.play;btn.textContent=s.play?T.pausar:T.repetir;kick()};
+    if(reduz){s.t=s.total-1;btn.textContent=T.repetir}
+    desenha(s);return s});
+  function desenha(s){var k=Math.floor(s.t/s.passo);s.its.forEach(function(e){var a=+e.getAttribute('data-at');e.classList.toggle('on',k>=a);e.classList.toggle('cur',k===a)})}
+  var io='IntersectionObserver' in window?new IntersectionObserver(function(es){es.forEach(function(e){cenas.forEach(function(s){if(s.el===e.target)s.vis=e.isIntersecting})});kick()},{threshold:.2}):null;
+  cenas.forEach(function(s){if(io)io.observe(s.el);else s.vis=true});
+  var rodando=false,ult=0;
+  function kick(){if(!rodando&&cenas.some(function(s){return s.vis&&s.play})){rodando=true;ult=performance.now();requestAnimationFrame(loop)}}
+  function loop(now){var dt=Math.min(64,now-ult),algum=false;ult=now;cenas.forEach(function(s){if(!s.vis||!s.play)return;algum=true;s.t+=dt;if(s.t>=s.total){if(reduz){s.t=s.total-1;s.play=false;s.btn.textContent=T.repetir}else s.t=0}desenha(s)});if(algum)requestAnimationFrame(loop);else rodando=false}
+  kick();
+})();
+</script>
+</body>
+</html>

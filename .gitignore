@@ -11,3 +11,6 @@ __pycache__/
 backups/
 .env
 demo/
+longrun/*.err
+longrun/*.out
+longrun/*.log
