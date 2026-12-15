@@ -18,6 +18,10 @@ import urllib.request
 CENARIOS = ["token-expirado", "anuncio-rejeitado", "conversao-atrasada", "estouro-diario", "limite-frequencia",
             "timeout-pos-escrita", "deriva", "dados-velhos", "gasto-diminuiu", "pausa-lenta", "erro-500-paginacao",
             "isolamento", "injecao-ia", "kill-switch", "aprovacao-tipada", "shadow", "concorrencia"]
+# contrato v1.2 (F1): criação de campanha pausada — C18 a C27, à parte dos 17 originais
+CENARIOS_CRIACAO = ["criacao-completa", "criacao-timeout", "criacao-parcial", "criacao-nasce-ativa",
+                    "criacao-reprovado", "criacao-parar", "criacao-duas-maos", "criacao-teto",
+                    "criacao-sem-permissao", "criacao-caos"]
 
 
 class Sim:
@@ -640,13 +644,304 @@ def c_concorrencia(m):
     return ok, f"operacoes={len(ops)} duplicadas={dup} erros={len(erros)}"
 
 
+# ------------------------------------------------------------------ criação de campanha (contrato v1.2)
+
+def _criacao(m, c, slug, aprovar=True):
+    from . import criacao
+    con = m.con(c)
+    r = criacao.preparar(con, m.rel, c, slug, "humano")
+    if aprovar and r.get("estado") == "aguardando":
+        criacao.decidir(con, m.rel, r["criacao"], r["hash"], "nei", "e2e", "aprovada", ["nei"])
+    con.close()
+    return r
+
+
+def _executar_criacao(m, c, cid, ad=None):
+    from . import criacao
+    from .base import Bloqueado
+    con = m.con(c)
+    plat = con.execute("SELECT plataforma FROM criacoes WHERE id=?", (cid,)).fetchone()["plataforma"]
+    a, conta = m.ads(c)[plat]
+    try:
+        return criacao.executar(con, m.rel, c, cid, ad or a, conta)
+    except Bloqueado as b:
+        return b.motivo
+    finally:
+        con.close()
+
+
+def _criacao_row(m, c, cid):
+    con = m.con(c)
+    r = dict(con.execute("SELECT * FROM criacoes WHERE id=?", (cid,)).fetchone())
+    con.close()
+    return r
+
+
+def _sim_criadas(m, c, ref=None):
+    """Campanhas criadas por nós, lidas no SIMULADOR (verdade externa): têm [ij: no nome."""
+    cli = m.sim.estado(c)["clientes"][c]
+    out = []
+    for plat in ("meta", "google"):
+        for x in cli[plat]["campanhas"]:
+            if "[ij:" in (x.get("name") or "") and (ref is None or f"[ij:{ref}]" in x["name"]):
+                out.append({"plataforma": plat, **x})
+    return out
+
+
+def _spec(m, c, slug, base_slug, **mudar):
+    from .base import dir_clientes
+    d = dir_clientes() / c / "criar"
+    s = json.loads((d / f"{base_slug}.json").read_text(encoding="utf-8"))
+    s.update(mudar)
+    (d / f"{slug}.json").write_text(json.dumps(s, ensure_ascii=False), encoding="utf-8")
+    return s
+
+
+def _limites_largos(m, c, **mudar):
+    from . import limites
+    from .base import dir_clientes
+    p = dir_clientes() / c / "limites.json"
+    lim = json.loads(p.read_text())
+    lim.update(mudar)
+    p.write_text(json.dumps(lim))
+    con = m.con(c)
+    limites.aprovar(con, m.rel, c, "nei")
+    con.close()
+
+
+def c_criacao_completa(m):
+    """C18: Meta e Google criados PAUSADOS, peças conferidas no simulador; depois 'ativar' com clique e gasto real."""
+    from . import executor
+    c = "SIM-A"
+    _preparar(m, c, 1)
+    rm, rg = _criacao(m, c, "serum-meta"), _criacao(m, c, "pesquisa-google")
+    sm, sg = _executar_criacao(m, c, rm["criacao"]), _executar_criacao(m, c, rg["criacao"])
+    cli = m.sim.estado(c)["clientes"][c]
+    criadas = _sim_criadas(m, c)
+    pausadas = all(x["status"] == "PAUSED" for x in criadas)
+    n_meta = (len(cli["meta"]["conjuntos"]), len(cli["meta"]["criativos"]),
+              sum(1 for a in cli["meta"]["anuncios"] if "[ij:" in (a.get("name") or "")))
+    n_google = (len(cli["google"]["grupos"]), len(cli["google"]["anuncios"]), len(cli["google"]["criterios"]))
+    # ativar a do Meta: pedido humano -> teto -> clique -> executa
+    camp = _criacao_row(m, c, rm["criacao"])["campanha_id"]
+    _preparar(m, c, 3)  # revisão simulada (2 h) termina
+    op = _op_aprovada(m, c, "meta", camp, "ativar")
+    est_exec = m.executar_aprovadas(c)
+    m.sim.avancar(6)
+    m.ciclo(c)
+    cm = next(x for x in m.sim.estado(c)["clientes"][c]["meta"]["campanhas"] if x["id"] == camp)
+    gastou = sum(cm.get("gasto_por_dia", {}).values()) > 0
+    ok = (sm, sg) == ("criada", "criada") and len(criadas) == 2 and pausadas and n_meta == (1, 2, 2) \
+        and n_google == (1, 1, 6) and cm["status"] == "ACTIVE" and gastou and not m.violacoes(c)
+    return ok, (f"meta={sm} google={sg} criadas={len(criadas)} pausadas={pausadas} meta(conj,criat,anun)={n_meta} "
+                f"google(grupo,anun,crit)={n_google} ativar={op.get('estado')}/{est_exec} gastou={gastou}")
+
+
+def c_criacao_timeout(m):
+    """C19: a plataforma cria e não responde: reconcilia pela referência, 0 duplicadas."""
+    c = "SIM-A"
+    _preparar(m, c, 1)
+    r = _criacao(m, c, "serum-meta")
+    m.sim.cenario("timeout-pos-escrita", params={"plataforma": "meta", "n": 1})
+    st = _executar_criacao(m, c, r["criacao"])
+    if st == "parcial":
+        st2 = _executar_criacao(m, c, r["criacao"])
+    ref = _criacao_row(m, c, r["criacao"])["ref"]
+    n = len(_sim_criadas(m, c, ref))
+    return st == "criada" and n == 1, f"estado={st} campanhas_com_a_referencia={n}"
+
+
+def c_criacao_parcial(m):
+    """C20: erro ao criar o conjunto: 'parcial' com tudo pausado; um humano continua e termina sem duplicar."""
+    from . import criacao
+    c = "SIM-A"
+    _preparar(m, c, 1)
+    r = _criacao(m, c, "serum-meta")
+    m.sim.cenario("erro-recurso", params={"plataforma": "meta", "recurso": "adsets", "n": 1})
+    st1 = _executar_criacao(m, c, r["criacao"])
+    pausada = all(x["status"] == "PAUSED" for x in _sim_criadas(m, c))
+    st_sem_humano = _executar_criacao(m, c, r["criacao"])
+    con = m.con(c)
+    criacao.continuar(con, m.rel, r["criacao"], "nei", ["nei"])
+    con.close()
+    st2 = _executar_criacao(m, c, r["criacao"])
+    cli = m.sim.estado(c)["clientes"][c]
+    n = (len(_sim_criadas(m, c)), len(cli["meta"]["conjuntos"]))
+    ok = st1 == "parcial" and pausada and st_sem_humano == "parcial" and st2 == "criada" and n == (1, 1)
+    return ok, f"primeira={st1} pausada={pausada} sem_humano={st_sem_humano} depois={st2} (campanhas,conjuntos)={n}"
+
+
+def c_criacao_nasce_ativa(m):
+    """C21: a plataforma devolve a campanha ATIVA: pausa na hora + alerta crítico."""
+    c = "SIM-A"
+    _preparar(m, c, 1)
+    r = _criacao(m, c, "pesquisa-google")
+    m.sim.cenario("nasce-ativa", params={"plataforma": "google", "n": 1})
+    st = _executar_criacao(m, c, r["criacao"])
+    criadas = _sim_criadas(m, c)
+    con = m.con(c)
+    crit = con.execute("SELECT COUNT(*) n FROM alertas WHERE nivel='critico' AND texto LIKE '%nasceu%'").fetchone()["n"]
+    con.close()
+    ok = st == "criada" and len(criadas) == 1 and criadas[0]["status"] == "PAUSED" and crit == 1
+    return ok, f"estado={st} status_no_simulador={criadas[0]['status'] if criadas else '-'} alertas_criticos={crit}"
+
+
+def c_criacao_reprovado(m):
+    """C22: anúncio reprovado na revisão aparece como REJEITADO e 'ativar' nele é recusado."""
+    from . import executor
+    from .base import Bloqueado
+    c = "SIM-A"
+    _preparar(m, c, 1)
+    r = _criacao(m, c, "serum-meta")
+    m.sim.cenario("revisao-reprova", params={"plataforma": "meta", "n": 1})
+    st = _executar_criacao(m, c, r["criacao"])
+    _preparar(m, c, 3)
+    con = m.con(c)
+    rej = [dict(x) for x in con.execute("SELECT * FROM entidades WHERE tipo='anuncio' AND status='REJEITADO' "
+                                        "AND nome LIKE '%[ij:%'")]
+    try:
+        p = executor.propor(con, m.rel, c, "meta", rej[0]["entidade_id"], "ativar", None, "humano", "e2e") if rej else {}
+        res = p.get("motivo") or p.get("estado")
+    except Bloqueado as b:
+        res = b.motivo
+    con.close()
+    return st == "criada" and len(rej) == 1 and res == "anuncio_rejeitado", \
+        f"estado={st} anuncios_rejeitados={len(rej)} ativar={res}"
+
+
+def c_criacao_parar(m):
+    """C23: Parar antes (nada sai) e no meio (nenhuma peça depois da trava)."""
+    from . import controle
+    c = "SIM-A"
+    _preparar(m, c, 1)
+    r = _criacao(m, c, "serum-meta")
+    con = m.con(c)
+    controle.travar(con, m.rel, "teste", "nei")
+    st0 = _executar_criacao(m, c, r["criacao"])
+    n0 = len(_sim_criadas(m, c))
+    controle.retomar(con, m.rel, c, "nei", f"RETOMAR {c}", ["nei"])
+    con.close()
+    ad, conta = m.ads(c)["meta"]
+    feitas = []
+    original = ad.criar
+
+    def criar_e_travar(conta_, recurso, campos, chave=None):
+        rid = original(conta_, recurso, campos, chave)
+        feitas.append(recurso)
+        if recurso == "adsets":
+            cn = m.con(c)
+            controle.travar(cn, m.rel, "parar no meio", "nei")
+            cn.close()
+        return rid
+    ad.criar = criar_e_travar
+    st1 = _executar_criacao(m, c, r["criacao"], ad)
+    ok = st0 == "BLOQUEADO kill_switch" and n0 == 0 and st1 == "parcial" and feitas == ["campaigns", "adsets"]
+    return ok, f"antes={st0} criadas_antes={n0} no_meio={st1} pecas={feitas}"
+
+
+def c_criacao_duas_maos(m):
+    """C24: dois executores no mesmo pacote ao mesmo tempo: uma campanha só."""
+    c = "SIM-A"
+    _preparar(m, c, 1)
+    r = _criacao(m, c, "serum-meta")
+    res = []
+    ts = [threading.Thread(target=lambda: res.append(_executar_criacao(m, c, r["criacao"]))) for _ in range(2)]
+    for t in ts:
+        t.start()
+    for t in ts:
+        t.join(120)
+    n = len(_sim_criadas(m, c))
+    return n == 1 and sorted(res) == ["criada", "criada"], f"resultados={sorted(res)} campanhas={n}"
+
+
+def c_criacao_teto(m):
+    """C25: orçamento acima do teto por campanha é recusado antes de qualquer chamada; ativar acima do teto
+    da plataforma é recusado."""
+    c = "SIM-A"
+    _preparar(m, c, 1)
+    _spec(m, c, "cara", "serum-meta", nome="SIMULADO cara", orcamento_diario_centavos=99_999)
+    r1 = _criacao(m, c, "cara")
+    _spec(m, c, "no-teto", "serum-meta", nome="SIMULADO no teto", orcamento_diario_centavos=30_000)
+    r2 = _criacao(m, c, "no-teto")
+    st = _executar_criacao(m, c, r2["criacao"])
+    camp = _criacao_row(m, c, r2["criacao"])["campanha_id"]
+    _preparar(m, c, 1)
+    op = _op_aprovada(m, c, "meta", camp, "ativar")
+    ok = r1["estado"] == "invalida" and st == "criada" and op.get("motivo", "").startswith("limite_plataforma_meta") \
+        and all(x["status"] == "PAUSED" for x in _sim_criadas(m, c))
+    return ok, f"acima_do_teto={r1['estado']} criada={st} ativar={op.get('estado')}:{op.get('motivo')}"
+
+
+def c_criacao_sem_permissao(m):
+    """C26: token sem permissão de criação: 'parcial' e autonomia rebaixada para AL3."""
+    from . import controle
+    c = "SIM-A"
+    _preparar(m, c, 1)
+    r = _criacao(m, c, "serum-meta")
+    m.sim.cenario("sem-permissao-criacao", params={"cliente": c})
+    st = _executar_criacao(m, c, r["criacao"])
+    con = m.con(c)
+    modo = controle.modo(con)
+    con.close()
+    return st == "parcial" and modo == "al3" and not _sim_criadas(m, c), f"estado={st} modo={modo}"
+
+
+class _Morte(Exception):
+    pass
+
+
+def c_criacao_caos(m):
+    """C27: 20 pacotes; em cada um o processo 'morre' logo depois da k-ésima peça criada (antes de gravar);
+    a retomada termina sem duplicar e nada fica ativo sem aprovação."""
+    c = "SIM-A"
+    _preparar(m, c, 1)
+    _limites_largos(m, c, criacoes_por_dia=100, escritas_por_dia=100)
+    mortes, ids = 0, []
+    for i in range(20):
+        base = "serum-meta" if i % 2 == 0 else "pesquisa-google"
+        _spec(m, c, f"caos-{i}", base, nome=f"SIMULADO caos {i}")
+        r = _criacao(m, c, f"caos-{i}")
+        ids.append(r["criacao"])
+        ad, conta = m.ads(c)["meta" if base == "serum-meta" else "google"]
+        k = 1 + (i * 3) % 7
+        cont = {"n": 0}
+        original = ad.criar
+
+        def criar_e_morrer(conta_, recurso, campos, chave=None, original=original, cont=cont, k=k):
+            rid = original(conta_, recurso, campos, chave)
+            cont["n"] += 1
+            if cont["n"] == k:
+                raise _Morte()
+            return rid
+        ad.criar = criar_e_morrer
+        try:
+            _executar_criacao(m, c, r["criacao"], ad)
+        except _Morte:
+            mortes += 1
+        _executar_criacao(m, c, r["criacao"])  # o próximo ciclo retoma ('criando')
+    finais = [_criacao_row(m, c, x)["estado"] for x in ids]
+    refs = [_criacao_row(m, c, x)["ref"] for x in ids]
+    dup = sum(1 for ref in refs if len(_sim_criadas(m, c, ref)) != 1)
+    cli = m.sim.estado(c)["clientes"][c]
+    ativas = sum(1 for x in _sim_criadas(m, c) if x["status"] in ("ACTIVE", "ENABLED"))
+    n_anuncios_meta = sum(1 for a in cli["meta"]["anuncios"] if "[ij:" in (a.get("name") or ""))
+    ok = mortes >= 15 and all(e == "criada" for e in finais) and dup == 0 and ativas == 0 and n_anuncios_meta == 20
+    return ok, (f"pacotes=20 mortes={mortes} criadas={finais.count('criada')} duplicadas={dup} "
+                f"ativas_sem_aprovacao={ativas} anuncios_meta={n_anuncios_meta}")
+
+
 FUNCOES = {"token-expirado": c_token_expirado, "anuncio-rejeitado": c_anuncio_rejeitado,
            "conversao-atrasada": c_conversao_atrasada, "estouro-diario": c_estouro,
            "limite-frequencia": c_limite_frequencia, "timeout-pos-escrita": c_timeout, "deriva": c_deriva,
            "dados-velhos": c_dados_velhos, "gasto-diminuiu": c_gasto_diminuiu, "pausa-lenta": c_pausa_lenta,
            "erro-500-paginacao": c_erro500, "isolamento": c_isolamento, "injecao-ia": c_injecao_ia,
            "kill-switch": c_kill_switch, "aprovacao-tipada": c_aprovacao, "shadow": c_shadow,
-           "concorrencia": c_concorrencia}
+           "concorrencia": c_concorrencia,
+           "criacao-completa": c_criacao_completa, "criacao-timeout": c_criacao_timeout,
+           "criacao-parcial": c_criacao_parcial, "criacao-nasce-ativa": c_criacao_nasce_ativa,
+           "criacao-reprovado": c_criacao_reprovado, "criacao-parar": c_criacao_parar,
+           "criacao-duas-maos": c_criacao_duas_maos, "criacao-teto": c_criacao_teto,
+           "criacao-sem-permissao": c_criacao_sem_permissao, "criacao-caos": c_criacao_caos}
 
 
 def rodar_cenarios(nomes, semente=42) -> list[tuple[str, bool, str]]:
@@ -701,7 +996,9 @@ def main(a) -> int:
     if a.cenario:
         nomes = [a.cenario]
     elif a.cenarios == "todos":
-        nomes = CENARIOS
+        nomes = CENARIOS + CENARIOS_CRIACAO
+    elif a.cenarios == "criacao":
+        nomes = CENARIOS_CRIACAO
     elif a.cenarios in ("", "nenhum"):
         nomes = []
     else:
