@@ -1,5 +1,18 @@
 # CHANGELOG
 
+## v0.3.0 — 15/12/2026
+- **Criação de campanha pausada (F1 da simulação completa, `PLANO-SIMULACAO-COMPLETA.md`)**, só no simulador:
+  a IA escreve `clientes/<id>/criar/<slug>.json` (`trafego ia-campanha`); o código valida (teto por campanha,
+  domínio, frases proibidas); aprovação humana por hash; peças criadas com a campanha PAUSADA e referência
+  `[ij:ref]` no nome (timeout nunca duplica); falha no meio fica `parcial` e um humano continua; Parar conferido
+  antes de cada peça; `criacoes_por_dia` (2); campanha que nasce ativa é pausada na hora com alerta crítico.
+- Painel: "Campanhas para criar" (prévia + conta "se ativar"), aprovar, continuar e **pedir para ativar** uma
+  campanha pausada (antes não havia como pedir "ativar" pelo painel).
+- Contrato do simulador v1.2 (`simulador/contrato/CRIACAO-v1.2.md`, tag `contrato-v1.2`), simulador por autor
+  separado; e2e com 27 cenários (C18–C27 de criação); o hash dos 30 dias continua `9dbaf4ff305597ed`.
+- Parar agora pausa também campanha ativa que o banco não conhece. Escritas do dia contam os pacotes de criação.
+- README PT/EN/ES: seções "Criar campanha (pausada)" e "Próximas fases"; título duplicado EN/ES corrigido.
+
 ## v0.2.0 — 14/12/2026
 - `SIMULACAO.md` (guia completo da simulação) e `TORNAR-REAL.md` (passo a passo para as contas reais, com as lacunas
   L1–L3 que faltam no código).

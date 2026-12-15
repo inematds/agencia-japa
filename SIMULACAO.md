@@ -56,6 +56,12 @@ A senha `simulacao123` é pública de propósito: vale **só na simulação**. C
 6. **Relatório.** "Relatório" mostra o dia em markdown, com a marca SIMULADO.
 7. **Operação.** Em `/operacao`: pulso do núcleo, cadeia de auditoria (hash), alertas.
 8. Saia e entre como `cliente`: só o SIM-A aparece. Tentar abrir `/clientes/SIM-B` dá 403.
+9. **Criar uma campanha (v0.3.0).** No SIM-A, bloco "Campanhas para criar": há dois arquivos de exemplo
+   (`serum-meta` e `pesquisa-google`). Clique em "Preparar para aprovar", abra "Ver o que será criado" (anúncios,
+   público ou palavras-chave, link e a conta "se ativar, o pior caso do dia fica em R$ X de R$ Y") e aprove.
+   No próximo ciclo a campanha aparece na tabela **pausada**. Para ligar, "pedir para ativar" e aprove o pedido em
+   "Esperando sua decisão". Para a IA escrever uma campanha nova:
+   `python3 -m trafego ia-campanha --cliente SIM-A --plataforma google --slug minha-campanha`.
 
 ## 4. Rodar a simulação na sua máquina (sem Docker, sem VPS)
 
@@ -126,7 +132,7 @@ python3 -m trafego e2e --dias 30 --cenarios todos --semente 42
 ## 8. O que a simulação prova e o que ela não prova
 
 Prova, medido na VPS7 (detalhes em `VALIDACAO.md`):
-- 17/17 cenários de falha;
+- 17/17 cenários de falha (e, na máquina local, os 10 de criação de campanha da v0.3.0: 27/27);
 - 30 dias acelerados com 2 clientes: nenhum limite furado, nenhuma operação duplicada, mesmo hash da máquina local;
 - parada pelo painel, backup e restauração, queda no meio, isolamento, núcleo sem internet;
 - 48 h de operação contínua (em medição até 16/12/2026).

@@ -25,7 +25,7 @@ Sistema que cuida de anúncios no **Meta Ads** e no **Google Ads** para vários 
 cada anúncio com regra fixa, propõe pausar ou mexer no orçamento, pede sua aprovação no painel e só então executa,
 sempre dentro de limites que você aprovou. A IA sugere; **quem mexe no dinheiro é código determinístico**.
 
-> **Estado atual (v0.2.0): em construção, só em SIMULAÇÃO.** Meta e Google são simuladores que imitam as APIs oficiais.
+> **Estado atual (v0.3.0): em construção, só em SIMULAÇÃO.** Meta e Google são simuladores que imitam as APIs oficiais.
 > Nenhuma conta real foi tocada. O que falta provar com as chaves reais está em
 > [`VALIDAR-COM-CHAVES.md`](VALIDAR-COM-CHAVES.md).
 
@@ -52,10 +52,49 @@ A senha `simulacao123` vale só na simulação: com o modo real ligado, o painel
 | Execução | adaptadores Meta (Graph API) e Google (REST) — o mesmo código fala com o simulador e com o real | `trafego/adaptadores/` |
 | Otimização | juiz com as regras do kit `meta-ads-com-freio` (72 h sem tocar, corte por custo, fadiga, vencedor) | `trafego/juiz.py`, `trafego/freio.py` |
 | Controle financeiro | limites aprovados por hash, exposição no pior caso, nunca enviar a mesma operação duas vezes, reconciliação lendo a plataforma, parada geral | `trafego/limites.py`, `trafego/executor.py`, `trafego/controle.py` |
-| Painel | ver, aprovar, parar, retomar, mudar autonomia; papéis admin e cliente | `painel/` |
+| Criação de campanha | a IA escreve a campanha num arquivo; o código confere; você aprova; ela nasce **pausada** no Meta ou no Google | `trafego/criacao.py`, `clientes/<id>/criar/` |
+| Painel | ver, aprovar, criar, pedir para ativar, parar, retomar, mudar autonomia; papéis admin e cliente | `painel/` |
 
-Os 4 verbos de escrita: **pausar, reduzir orçamento, aumentar até 20%, ativar**. Criar campanha por código fica fora
-até a fase real estar provada.
+Os 4 verbos de escrita: **pausar, reduzir orçamento, aumentar até 20%, ativar**. Desde a v0.3.0 há um quinto
+caminho, separado: **criar campanha**, sempre com o seu clique e sempre pausada (seção abaixo).
+
+## Criar campanha (pausada) — novo na v0.3.0, só no simulador
+
+Até aqui o sistema só cuidava de campanhas que já existiam. Agora ele também **cria**, em dois cliques seus:
+
+1. **A IA escreve a campanha num arquivo** (`clientes/<id>/criar/<nome>.json`): orçamento por dia, público ou
+   palavras-chave, região, anúncios e o link. Ela usa a estratégia e os criativos do cliente. Você também pode
+   escrever o arquivo à mão.
+2. **O código confere, sem IA**: orçamento dentro do teto por campanha, link só no domínio do cliente, nenhuma frase
+   proibida pela política de anúncios ("cura", "garantido", "antes e depois"…), tamanhos de título e texto.
+   Se algo estiver errado, o painel mostra o que corrigir e não deixa seguir.
+3. **Você aprova no painel** (bloco "Campanhas para criar"). Antes de aprovar, você vê os anúncios, o público e a
+   conta: "se ativar, o pior caso do dia fica em R$ X de R$ Y".
+4. **Ela é criada PAUSADA**: campanha, conjunto (Meta) ou grupo e palavras-chave (Google) e anúncios. A campanha é
+   o interruptor geral; desligada, nada gasta. Se a plataforma devolver a campanha ligada, o sistema desliga na
+   hora e manda um alerta crítico.
+5. **Para ligar, segundo clique**: na tabela de campanhas, "pedir para ativar". O pedido passa pelo teto do dia e
+   da plataforma e espera o seu "Aprovar", como qualquer aumento de gasto.
+
+O que protege a criação:
+
+- **Nunca duplica.** Cada peça leva uma referência no nome (`[ij:3f9a1c20]`). Se a plataforma não responder, o
+  sistema lê a conta antes de tentar de novo e reaproveita o que já existe.
+- **Falha no meio não liga nada.** O pedido fica "parcial", tudo pausado, e o botão "Continuar criação" termina
+  sem repetir peças.
+- **O botão Parar vale também aqui**: ele é conferido antes de cada peça.
+- **No máximo 2 criações por dia por cliente** (`criacoes_por_dia` no `limites.json`), e cada uma conta como uma
+  escrita do dia.
+- **Credencial sem permissão** de criação: o pedido para e a autonomia do cliente cai para AL3.
+
+Provado no simulador (10 cenários, `python3 -m trafego e2e --cenarios criacao`): criação completa nas duas
+plataformas, resposta perdida sem duplicar, falha no meio e retomada, campanha que nasce ligada, anúncio
+reprovado na revisão, Parar antes e no meio, dois executores ao mesmo tempo, teto, falta de permissão e 20 quedas
+do processo no meio da criação, com 0 duplicadas e 0 campanhas ligadas sem aprovação.
+
+**O que o simulador não prova:** a revisão real dos anúncios pela Meta e pelo Google, o envio real de imagem e
+vídeo, a Página do Facebook e o Instagram ligados, o Pixel, as categorias especiais (crédito, emprego, moradia)
+e o orçamento mínimo de cada plataforma. No real, a criação só entra depois do Passo 4 do `TORNAR-REAL.md`.
 
 ## Níveis de autonomia
 
@@ -76,7 +115,7 @@ Subir de nível: só um humano, no painel, digitando o nível e o cliente. Desce
 |---|---|---|---|
 | 1 | Testes locais (unidade, painel, freio) | `python3 -m unittest discover -s testes -t . -v` | ⚙️ |
 | 2 | Carga: várias mãos disputando o mesmo envelope | `python3 testes/carga/duas_maos.py --processos 8 --ops 200` | ⚙️ |
-| 3 | Ponta a ponta acelerado (17 cenários + 30 dias, 2 clientes) | `python3 -m trafego e2e --dias 30 --cenarios todos --semente 42` | ⚙️ |
+| 3 | Ponta a ponta acelerado (27 cenários, 10 deles de criação + 30 dias, 2 clientes) | `python3 -m trafego e2e --dias 30 --cenarios todos --semente 42` | ⚙️ |
 | 3b | Rodar a simulação na sua máquina (sem Docker) | `operacao/demo-local.sh` | ⚙️ |
 | 4 | Implantar na VPS (primeira vez semeia clientes simulados e usuários) | `operacao/instalar.sh --primeira` | 🧠 |
 | 5 | Atualizar a VPS | `operacao/instalar.sh` | 🧠 |
@@ -85,6 +124,8 @@ Subir de nível: só um humano, no painel, digitando o nível e o cliente. Desce
 | 8 | Backup criptografado diário (14 dias) | timer `agencia-japa-backup.timer` → `operacao/backup.sh` | ⚙️ |
 | 9 | Conferir saúde | `docker compose -p agencia-japa exec nucleo python3 -m trafego saude --janela 48h` | ⚙️ |
 | 10 | Diagnóstico/estratégia/criativos de um cliente (pela assinatura, nunca API) | `TRAFEGO_IA_MOTOR=assinatura python3 -m trafego ia --cliente <id>` | 🤖 |
+| 10b | A IA escreve uma campanha para aprovar (nada é criado sem o seu clique) | `TRAFEGO_IA_MOTOR=assinatura python3 -m trafego ia-campanha --cliente <id> --plataforma meta --slug <nome>` | 🤖 |
+| 10c | Aprovar a criação e depois pedir para ativar | painel, blocos "Campanhas para criar" e "Campanhas" | 🧠 |
 | 11 | Trocar uma plataforma para real (depois das chaves e da autorização; roteiro em `TORNAR-REAL.md`) | `operacao/modo.sh real meta <cliente> --por <nome>` | 🧠 |
 
 ## Linha de comando
@@ -97,6 +138,11 @@ python3 -m trafego parar --cliente SIM-A --por nei  # trava + pausa todas as cam
 python3 -m trafego retomar --cliente SIM-A --por nei --confirmacao "RETOMAR SIM-A"
 python3 -m trafego limites --cliente SIM-A --conferir
 python3 -m trafego pendencias-reais > VALIDAR-COM-CHAVES.md
+python3 -m trafego ia-campanha --cliente SIM-A --plataforma google --slug teste   # IA escreve criar/teste.json
+python3 -m trafego criar --cliente SIM-A --spec serum-meta    # confere e prepara para aprovar
+python3 -m trafego criacoes --cliente SIM-A                   # lista com estado e código (hash)
+python3 -m trafego aprovar-criacao --cliente SIM-A --criacao 1 --hash <código> --usuario nei
+python3 -m trafego continuar-criacao --cliente SIM-A --criacao 1 --usuario nei   # depois de um 'parcial'
 ```
 
 Códigos de saída: 0 ok · 2 entrada · 3 bloqueado por regra · 4 parada geral · 5 modo (sombra/AL3) · 6 aprovação recusada.
@@ -118,7 +164,7 @@ simulador**, com contas falsas e dinheiro de mentira. O plano completo está em
 
 | Fase | O que você ganha | Situação |
 |---|---|---|
-| F1 | A IA monta a campanha (orçamento, público, anúncios, palavras-chave); você aprova; ela é criada **pausada** no Meta e no Google; depois você pede "ativar" no painel | em construção |
+| F1 | A IA monta a campanha (orçamento, público, anúncios, palavras-chave); você aprova; ela é criada **pausada** no Meta e no Google; depois você pede "ativar" no painel | **feita (v0.3.0)**, seção acima |
 | F4 | Conversões: página de destino, UTM, Pixel/CAPI simulados, conversão atrasada; relatório com ROAS e receita | planejada |
 | F2 | Google completo: palavras-chave, negativas, termos de pesquisa, região e lances | planejada |
 | F3 | Criativos com imagem e vídeo, biblioteca com versões e desempenho de cada uma | planejada |

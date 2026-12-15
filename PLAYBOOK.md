@@ -41,6 +41,7 @@ agencia-japa/
 ├── PLANO.md                    plano: arquitetura, regras do dinheiro, critérios de pronto
 ├── simulador/
 │   ├── contrato/CONTROLE.md     contrato do simulador: endpoints de controle e cenários de falha
+│   ├── contrato/CRIACAO-v1.2.md criação de campanhas (v0.3.0): endpoints, revisão simulada, cenários
 │   ├── contrato/meta/contrato.json, google/contrato.json   formato das respostas das APIs
 │   └── servidor.py              o Meta e o Google de mentira (biblioteca padrão)
 ├── trafego/                     o núcleo (biblioteca padrão)
@@ -48,6 +49,7 @@ agencia-japa/
 │   ├── limites.py controle.py   limites assinados, pior caso, autonomia, travas
 │   ├── adaptadores/             Meta (Graph API) e Google (REST); o mesmo código fala com simulador e real
 │   ├── executor.py              propor, aprovar, executar uma vez só, reconciliar
+│   ├── criacao.py               criar campanha pausada: validar, aprovar por hash, peças sem duplicar
 │   ├── coletor.py               coleta com portões (dado velho, gasto que diminui, mexida por fora)
 │   ├── freio.py juiz.py         regras de corte e de vencedor
 │   ├── ia.py                    propostas da IA, validadas; conteúdo com fonte
@@ -55,6 +57,7 @@ agencia-japa/
 │   ├── semear.py cli.py         clientes simulados e a linha de comando
 │   └── e2e.py conferencia.py pendencias.py   ponta a ponta, conferência com o real, lista do que falta
 ├── ia/respostas_simuladas/      respostas prontas da IA para a simulação
+├── exemplos/SIM-A/criar/        campanhas de exemplo (Meta e Google) para criar no painel
 ├── painel/                      FastAPI + Jinja2: login, aprovação, parar, retomar
 ├── testes/                      contrato, unidade, carga, caos
 └── operacao/                    Docker, Compose, instalador da VPS, backup, demo local
@@ -170,14 +173,15 @@ Leia o PLANO.md §2.2, §3.4, §3.5 e §4. Em trafego/, escreva:
 Rode os testes e o e2e até passar.
 ```
 
-Arquivos: `trafego/{coletor,freio,juiz,ia,ciclo,daemon,semear,cli,__main__,e2e,conferencia,pendencias}.py`,
+Arquivos: `trafego/{coletor,freio,juiz,ia,ciclo,daemon,semear,cli,__main__,e2e,conferencia,pendencias,criacao}.py`
+(o `criacao.py` é explicado no passo 6b; o ciclo já o importa), `exemplos/SIM-A/{criar,criativos}/`,
 `ia/respostas_simuladas/*.json`, `testes/unidade/{test_nucleo,test_freio}.py`, `testes/unidade/exemplos_freio/`.
 
 Conferência:
 ```bash
 python3 -m unittest testes.unidade.test_nucleo testes.unidade.test_freio 2>&1 | tail -1     # → OK
 python3 -m trafego e2e --dias 30 --cenarios todos --semente 42 | tail -2
-# → cenarios=17/17 OK
+# → cenarios=27/27 OK   (17 de falha + 10 de criação, do passo 6b)
 # → dias=30 operacoes=11 estados={"confirmada": 11} violacoes_de_limite=0 duplicadas=0 hash=9dbaf4ff305597ed
 ```
 O hash é o mesmo em qualquer máquina com a mesma semente: é a prova de que o resultado não depende de sorte.
@@ -202,6 +206,34 @@ Conferência:
 ```bash
 pip install fastapi uvicorn jinja2 python-multipart httpx
 python3 -m unittest testes.unidade.test_painel 2>&1 | tail -1      # → OK
+```
+
+### Passo 6b — Criar campanha pausada (v0.3.0) 🤖
+
+Objetivo: o sistema cria campanhas no Meta e no Google, sempre pausadas e com o seu clique.
+
+Prompt (dois agentes, como no passo 3: quem escreve o simulador não escreve o cliente):
+```
+Agente 1 (simulador): leia simulador/contrato/CRIACAO-v1.2.md e implemente em simulador/servidor.py os endpoints
+de criação, a revisão simulada, os 4 cenários novos e o /__estado novo. Regra de ouro: o e2e antigo continua com
+o mesmo hash. Escreva testes/unidade/test_simulador_criacao.py.
+
+Agente 2 (sistema): leia o mesmo contrato e o PLANO-SIMULACAO-COMPLETA.md §3. Escreva trafego/criacao.py
+(validar a especificação por código, preparar, decidir por hash, executar peça por peça com [ij:ref] no nome,
+'parcial' na falha, Parar antes de cada peça, campanha pausada e conferida na leitura de volta), criar() e
+pecas() nos adaptadores, as tabelas criacoes e criacao_passos, o bloco "Campanhas para criar" e o botão
+"pedir para ativar" no painel, os comandos da CLI e os cenários C18–C27 no e2e.
+```
+
+Arquivos: `simulador/contrato/CRIACAO-v1.2.md`, `trafego/criacao.py`, `trafego/adaptadores/{meta,google}.py`,
+`trafego/esquema.sql`, `painel/app.py`, `painel/templates/cliente.html`, `exemplos/SIM-A/criar/*.json`,
+`ia/respostas_simuladas/spec_*.json`, `testes/unidade/{test_criacao,test_simulador_criacao}.py`.
+
+Conferência:
+```bash
+python3 -m unittest testes.unidade.test_criacao testes.unidade.test_simulador_criacao 2>&1 | tail -1   # → OK
+python3 -m trafego e2e --cenarios criacao --dias 0 | tail -1                                           # → cenarios=10/10 OK
+python3 -m trafego e2e --dias 30 --cenarios todos --semente 42 | tail -1                              # → … hash=9dbaf4ff305597ed
 ```
 
 ### Passo 7 — Carga e caos ⚙️

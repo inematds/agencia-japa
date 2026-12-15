@@ -158,6 +158,12 @@ $DC exec nucleo python3 -m trafego modo --cliente LOJA-X shadow --por nei --moti
 7. **Medir o estouro real** por 7 dias (V13), com o gasto do dia comparado ao orçamento. Se passar do fator
    configurado, ajuste `fator_estouro` e aprove os limites de novo.
 
+8. **Criar campanha no real (v0.3.0), só depois dos itens acima.** Precisa de `ads_management` no Meta (e a
+   Página do Facebook do cliente em `plataformas.meta.pagina` no `cliente.json`) e de acesso padrão no developer
+   token do Google. Comece com uma campanha de orçamento mínimo: ela nasce pausada; confira no Gerenciador que
+   campanha, conjunto e anúncios existem e que a revisão aprovou os anúncios; só então peça "ativar". O simulador
+   não prova a revisão real, o envio de imagem e vídeo, o Pixel nem as categorias especiais.
+
 ## Passo 5 — AL5 (opcional)
 
 Só depois de semanas em AL4 sem surpresa. No `limites.json`, marque `"pausar": "al5"` e `"reduzir": "al5"`, aprove
