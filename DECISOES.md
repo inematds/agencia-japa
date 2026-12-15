@@ -2,6 +2,7 @@
 
 | Data | Decisão | Por quê |
 |---|---|---|
+| 15/12/2026 | Criação de campanha por código sai do "fora" e vira a fase F1 (sempre pausada, sempre humano, só simulador), dentro do plano de simulação completa `PLANO-SIMULACAO-COMPLETA.md` | Nei: "planeje a criação de campanha pausada, no simulador" e "se for fazer tudo o que precisaríamos na simulação completa". Exige contrato v1.2 do simulador (linha própria ao implementar) |
 | 14/12/2026 | VPS7 (1 vCPU, 1,9 GB + 2 GB swap) no lugar da VPS6 | Nei: "vc pode usar a vps7 para testar". Orçamento de memória do compose cortado para ~610 MB; pista da IA fica na máquina local |
 | 14/12/2026 | Domínio japa.inema.club, registro A direto (sem proxy da Cloudflare), HTTPS por certbot | Nei pediu o subdomínio; certificado no próprio host |
 | 14/12/2026 | Aprovações só no painel por ora | Nei: "aprovacoes pro hora no painel"; Telegram fica validado só no simulador |
