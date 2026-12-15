@@ -138,3 +138,49 @@ class AdaptadorMeta(Adaptador):
         dados, _ = self.http.pedir("POST", url, corpo, cab, True, self._classificar)
         if not dados.get("success"):
             raise ErroParametro(f"escrita não confirmada: {dados}")
+
+    # --- criação (contrato v1.2): uma peça por chamada; a referência [ij:...] vai no nome para reconciliar
+    RECURSOS_CRIACAO = ("campaigns", "adsets", "adimages", "adcreatives", "ads")
+
+    def criar(self, conta: str, recurso: str, campos: dict, chave: str | None = None) -> str:
+        """POST act_<conta>/<recurso>. Devolve o id (em adimages, o hash da imagem)."""
+        self._conferir_id(conta)
+        if recurso not in self.RECURSOS_CRIACAO:
+            raise ErroParametro(f"recurso de criação desconhecido: {recurso}")
+        form = {k: (json.dumps(v, ensure_ascii=False, separators=(",", ":")) if isinstance(v, (dict, list)) else str(v))
+                for k, v in campos.items()}
+        url = f"{self.url_base}/{self.versao}/{conta}/{recurso}"
+        corpo = urllib.parse.urlencode({**form, "access_token": self.token}).encode()
+        cab = {"Content-Type": "application/x-www-form-urlencoded"}
+        if chave:
+            cab["X-Idempotencia"] = chave
+        dados, _ = self.http.pedir("POST", url, corpo, cab, True, self._classificar)
+        if recurso == "adimages":
+            imgs = dados.get("images") or {}
+            h = next(iter(imgs.values()), {}).get("hash") if imgs else None
+            if not h:
+                raise ErroParametro(f"criação não confirmada: {dados}")
+            return h
+        if not dados.get("id"):
+            raise ErroParametro(f"criação não confirmada: {dados}")
+        return str(dados["id"])
+
+    def pecas(self, conta: str) -> dict[str, list[dict]]:
+        """Tudo o que existe na conta, por recurso, com id, nome, status e pai (para achar peças pela referência)."""
+        self._conferir_id(conta)
+        out = {"campaigns": [], "adsets": [], "adcreatives": [], "ads": []}
+        for c in self._paginar(f"{conta}/campaigns", {"fields": "id,name,status,effective_status"}):
+            out["campaigns"].append({"id": c["id"], "nome": c.get("name", ""),
+                                     "status": _status(c.get("effective_status", ""), c.get("status", "")), "pai": None})
+        for s in self._paginar(f"{conta}/adsets", {"fields": "id,name,campaign_id,status,effective_status"}):
+            out["adsets"].append({"id": s["id"], "nome": s.get("name", ""),
+                                  "status": _status(s.get("effective_status", ""), s.get("status", "")),
+                                  "pai": s.get("campaign_id")})
+        for k in self._paginar(f"{conta}/adcreatives", {"fields": "id,name"}):
+            out["adcreatives"].append({"id": k["id"], "nome": k.get("name", ""), "status": None, "pai": None})
+        for a in self._paginar(f"{conta}/ads", {"fields": CAMPOS_AD}):
+            out["ads"].append({"id": a["id"], "nome": a.get("name", ""),
+                               "status": _status(a.get("effective_status", ""), a.get("status", "")),
+                               "pai": a.get("adset_id"), "campanha": a.get("campaign_id"),
+                               "status_plataforma": a.get("effective_status") or a.get("status")})
+        return out

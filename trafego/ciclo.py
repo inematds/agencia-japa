@@ -6,7 +6,7 @@ import datetime as dt
 import json
 import sqlite3
 
-from . import adaptadores, coletor, controle, executor, juiz, limites
+from . import adaptadores, coletor, controle, criacao, executor, juiz, limites
 from .base import Bloqueado, abrir, auditar, cliente_cfg, dir_clientes, iso
 from .relogio import Relogio, ler_iso
 
@@ -77,6 +77,19 @@ def rodar(cliente_id: str, relogio: Relogio, executar_aprovadas: bool = True, ht
             except Bloqueado as b:
                 st = b.motivo
             resumo["execucoes"].append({"op": op["id"], "resultado": st})
+    # 4b. criações de campanha aprovadas (ou que ficaram no meio por queda: 'criando' retoma pela referência)
+    criacao.expirar(con, relogio)
+    resumo["criacoes"] = []
+    if executar_aprovadas:
+        for c in con.execute("SELECT id, plataforma FROM criacoes WHERE estado IN ('aprovada','criando') ORDER BY id").fetchall():
+            if c["plataforma"] not in ads:
+                continue
+            ad, conta = ads[c["plataforma"]]
+            try:
+                st = criacao.executar(con, relogio, cliente_id, c["id"], ad, conta)
+            except Bloqueado as b:
+                st = b.motivo
+            resumo["criacoes"].append({"criacao": c["id"], "resultado": st})
     # 5. shadow: avaliar propostas com 3+ dias
     resumo["shadow_avaliadas"] = avaliar_shadow(con, relogio)
     con.close()

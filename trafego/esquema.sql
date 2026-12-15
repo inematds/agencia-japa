@@ -136,3 +136,38 @@ CREATE TRIGGER IF NOT EXISTS auditoria_sem_update BEFORE UPDATE ON auditoria
 BEGIN SELECT RAISE(ABORT, 'auditoria é só acréscimo'); END;
 CREATE TRIGGER IF NOT EXISTS auditoria_sem_delete BEFORE DELETE ON auditoria
 BEGIN SELECT RAISE(ABORT, 'auditoria é só acréscimo'); END;
+
+-- contrato v1.2: criação de campanha (pacote de peças). Tabela própria: a pista dos 4 verbos fica intocada.
+CREATE TABLE IF NOT EXISTS criacoes (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  chave TEXT NOT NULL UNIQUE,            -- sha(cliente|slug|hash da especificação)
+  cliente_id TEXT NOT NULL,
+  plataforma TEXT NOT NULL CHECK (plataforma IN ('meta','google')),
+  slug TEXT NOT NULL,
+  ref TEXT NOT NULL,                     -- vai no nome das peças: [ij:<ref>]
+  spec_hash TEXT NOT NULL,
+  spec_json TEXT NOT NULL,
+  orcamento_centavos INTEGER NOT NULL,
+  estado TEXT NOT NULL CHECK (estado IN
+    ('aguardando','aprovada','criando','parcial','criada','falhou','rejeitada','expirada')),
+  origem TEXT NOT NULL,                  -- humano | ia
+  criada_em TEXT NOT NULL,
+  atualizada_em TEXT NOT NULL,
+  valida_ate TEXT NOT NULL,
+  decidida_em TEXT,
+  decidida_por TEXT,
+  canal TEXT,
+  iniciada_em TEXT,
+  campanha_id TEXT,
+  motivo TEXT,
+  modo_dados TEXT NOT NULL CHECK (modo_dados IN ('simulado','real'))
+);
+
+CREATE TABLE IF NOT EXISTS criacao_passos (
+  criacao_id INTEGER NOT NULL REFERENCES criacoes(id),
+  passo TEXT NOT NULL,
+  recurso TEXT NOT NULL,
+  plataforma_id TEXT NOT NULL,
+  feito_em TEXT NOT NULL,
+  PRIMARY KEY (criacao_id, passo)
+);

@@ -11,7 +11,7 @@ import time
 import urllib.request
 from pathlib import Path
 
-from . import ciclo, controle, executor, ia, limites
+from . import ciclo, controle, criacao, executor, ia, limites
 from .base import (RAIZ, Bloqueado, abrir, caminho_db, cliente_cfg, conferir_cadeia, dir_clientes, dir_dados,
                    hash_ledger, listar_clientes, url_simulador)
 from .relogio import RelogioReal
@@ -297,6 +297,47 @@ def cmd_ia(a):
     return 0
 
 
+def cmd_criar(a):
+    con = abrir(a.cliente)
+    r = criacao.preparar(con, _rel(), a.cliente, a.spec, "humano")
+    print(json.dumps(r, ensure_ascii=False))
+    return 0 if r["estado"] != "invalida" else 3
+
+
+def cmd_criacoes(a):
+    con = abrir(a.cliente)
+    for c in con.execute("SELECT id, plataforma, slug, estado, spec_hash, orcamento_centavos, campanha_id, motivo "
+                         "FROM criacoes ORDER BY id"):
+        print(f"#{c['id']} {c['plataforma']} {c['slug']} {c['estado']} hash={c['spec_hash']} "
+              f"orcamento={c['orcamento_centavos']} campanha={c['campanha_id'] or '-'} {c['motivo'] or ''}".rstrip())
+    return 0
+
+
+def cmd_aprovar_criacao(a):
+    con = abrir(a.cliente)
+    permitidos = cliente_cfg(a.cliente).get("usuarios_aprovadores", [])
+    print(criacao.decidir(con, _rel(), a.criacao, a.hash, a.usuario, "cli",
+                          "rejeitada" if a.rejeitar else "aprovada", permitidos))
+    return 0
+
+
+def cmd_continuar_criacao(a):
+    con = abrir(a.cliente)
+    permitidos = cliente_cfg(a.cliente).get("usuarios_aprovadores", [])
+    print(criacao.continuar(con, _rel(), a.criacao, a.usuario, permitidos))
+    return 0
+
+
+def cmd_executar_criacao(a):
+    con = abrir(a.cliente)
+    c = con.execute("SELECT plataforma FROM criacoes WHERE id=?", (a.criacao,)).fetchone()
+    if not c:
+        raise Bloqueado("BLOQUEADO criacao_inexistente", 2)
+    ad, conta = _ad(a.cliente, c["plataforma"])
+    print(criacao.executar(con, _rel(), a.cliente, a.criacao, ad, conta))
+    return 0
+
+
 def cmd_sonda(a):
     from . import conferencia
     print(json.dumps(conferencia.sonda(a.cliente, a.plataforma), ensure_ascii=False))
@@ -365,6 +406,15 @@ def main(argv=None) -> int:
     s = sub.add_parser("onboarding"); s.add_argument("--cliente", required=True); s.add_argument("--conferir", action="store_true"); s.set_defaults(f=cmd_onboarding)
     s = sub.add_parser("ia"); s.add_argument("--cliente", required=True); s.add_argument("--motor"); s.add_argument("--cenario", default="normal"); s.set_defaults(f=cmd_ia)
     s = sub.add_parser("pendencias-reais"); s.set_defaults(f=cmd_pendencias)
+    s = sub.add_parser("criar"); s.add_argument("--cliente", required=True); s.add_argument("--spec", required=True); s.set_defaults(f=cmd_criar)
+    s = sub.add_parser("criacoes"); s.add_argument("--cliente", required=True); s.set_defaults(f=cmd_criacoes)
+    s = sub.add_parser("aprovar-criacao"); s.add_argument("--cliente", required=True); s.add_argument("--criacao", type=int, required=True)
+    s.add_argument("--hash", required=True); s.add_argument("--usuario", required=True); s.add_argument("--rejeitar", action="store_true")
+    s.set_defaults(f=cmd_aprovar_criacao)
+    s = sub.add_parser("continuar-criacao"); s.add_argument("--cliente", required=True); s.add_argument("--criacao", type=int, required=True)
+    s.add_argument("--usuario", required=True); s.set_defaults(f=cmd_continuar_criacao)
+    s = sub.add_parser("executar-criacao"); s.add_argument("--cliente", required=True); s.add_argument("--criacao", type=int, required=True)
+    s.set_defaults(f=cmd_executar_criacao)
     s = sub.add_parser("e2e"); s.add_argument("--dias", type=int, default=30); s.add_argument("--clientes", default="SIM-A,SIM-B")
     s.add_argument("--cenarios", default="todos"); s.add_argument("--cenario"); s.add_argument("--semente", type=int, default=42)
     s.add_argument("--simulador", help="URL de um simulador já rodando; sem isso sobe um em processo"); s.set_defaults(f=cmd_e2e)

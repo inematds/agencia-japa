@@ -30,10 +30,11 @@ def semear(cliente_id: str, relogio: Relogio, modo: str = "al4", por: str = "sem
     d = dir_clientes() / cliente_id
     cfg = {
         "id": cliente_id, "nome": f"SIMULADO Loja {s}", "segmento": "varejo (sintético)",
-        "plataformas": {"meta": {"conta": f"act_SIM-META-{s}1", "modo": "simulado"},
+        "plataformas": {"meta": {"conta": f"act_SIM-META-{s}1", "modo": "simulado", "pagina": f"SIM-PAGE-{s}"},
                         "google": {"conta": f"SIM-G-{s}1", "modo": "simulado"}},
         "numero": NUMERO_PADRAO,
         "usuarios_aprovadores": ["nei"],
+        "dominios_autorizados": [f"loja-{s.lower()}.simulado.example"],
     }
     lim = {
         "cliente": cliente_id, "moeda": "BRL",
@@ -51,6 +52,10 @@ def semear(cliente_id: str, relogio: Relogio, modo: str = "al4", por: str = "sem
     ex = RAIZ / "exemplos" / cliente_id / "conteudo"
     if ex.exists():
         shutil.copytree(ex, d / "conteudo", dirs_exist_ok=True)
+    for pasta in ("criar", "criativos"):  # especificações de campanha e imagens de exemplo (contrato v1.2)
+        ex2 = RAIZ / "exemplos" / cliente_id / pasta
+        if ex2.exists():
+            shutil.copytree(ex2, d / pasta, dirs_exist_ok=True)
     gravar_json_atomico(d / "limites.json", lim)
     sec = dir_segredos()
     sec.mkdir(parents=True, exist_ok=True)

@@ -13,7 +13,19 @@ CONSULTAS = {
                      "metrics.conversions FROM campaign WHERE segments.date BETWEEN '{since}' AND '{until}'"),
     "campanha_uma": ("SELECT campaign.id, campaign.status, campaign.campaign_budget, campaign_budget.amount_micros "
                      "FROM campaign WHERE campaign.id = {campanha_id}"),
+    # contrato v1.2 (criação)
+    "grupos": "SELECT ad_group.id, ad_group.name, ad_group.status, ad_group.campaign FROM ad_group",
+    "anuncios": ("SELECT ad_group_ad.ad.id, ad_group_ad.ad_group, ad_group_ad.status, "
+                 "ad_group_ad.policy_summary.approval_status, ad_group_ad.policy_summary.review_status FROM ad_group_ad"),
+    "palavras": ("SELECT ad_group_criterion.criterion_id, ad_group_criterion.ad_group, ad_group_criterion.keyword.text, "
+                 "ad_group_criterion.keyword.match_type, ad_group_criterion.negative, ad_group_criterion.status "
+                 "FROM ad_group_criterion"),
+    "orcamentos": "SELECT campaign_budget.id, campaign_budget.name, campaign_budget.amount_micros FROM campaign_budget",
+    "criterios_campanha": ("SELECT campaign_criterion.criterion_id, campaign_criterion.campaign, campaign_criterion.negative, "
+                           "campaign_criterion.location.geo_target_constant, campaign_criterion.keyword.text, "
+                           "campaign_criterion.keyword.match_type FROM campaign_criterion"),
 }
+RECURSOS_CRIACAO = ("campaignBudgets", "campaigns", "adGroups", "adGroupAds", "adGroupCriteria", "campaignCriteria")
 MICROS_POR_CENTAVO = 10_000
 
 
@@ -136,3 +148,50 @@ class AdaptadorGoogle(Adaptador):
             raise ErroParametro("escrita vazia")
         if not d.get("results"):
             raise ErroParametro(f"escrita não confirmada: {d}")
+
+    # --- criação (contrato v1.2): uma operação create por chamada; devolve o resourceName
+    def criar(self, conta: str, recurso: str, campos: dict, chave: str | None = None) -> str:
+        self._conferir_id(conta)
+        if recurso not in RECURSOS_CRIACAO:
+            raise ErroParametro(f"recurso de criação desconhecido: {recurso}")
+        d = self._post(conta, f"{recurso}:mutate", {"operations": [{"create": campos}]}, True, chave)
+        rs = d.get("results") or []
+        if not rs or not rs[0].get("resourceName"):
+            raise ErroParametro(f"criação não confirmada: {d}")
+        return rs[0]["resourceName"]
+
+    def pecas(self, conta: str) -> dict[str, list[dict]]:
+        """Tudo o que existe na conta, por recurso (para achar peças pela referência ou pelo conteúdo)."""
+        self._conferir_id(conta)
+        out = {k: [] for k in RECURSOS_CRIACAO}
+        for r in self._buscar(conta, CONSULTAS["campanhas"]):
+            c = r.get("campaign", {})
+            out["campaigns"].append({"id": c.get("resourceName") or str(c.get("id")), "num": str(c.get("id")),
+                                     "nome": c.get("name", ""), "status": _status(c.get("status", "")),
+                                     "pai": c.get("campaignBudget")})
+        for r in self._buscar(conta, CONSULTAS["orcamentos"]):
+            b = r.get("campaignBudget", {})
+            out["campaignBudgets"].append({"id": b.get("resourceName"), "nome": b.get("name", ""), "status": None, "pai": None})
+        for r in self._buscar(conta, CONSULTAS["grupos"]):
+            g = r.get("adGroup", {})
+            out["adGroups"].append({"id": g.get("resourceName"), "nome": g.get("name", ""),
+                                    "status": _status(g.get("status", "")), "pai": g.get("campaign")})
+        for r in self._buscar(conta, CONSULTAS["anuncios"]):
+            a = r.get("adGroupAd", {})
+            ps = a.get("policySummary", {}) or {}
+            out["adGroupAds"].append({"id": a.get("resourceName"), "nome": "", "status": _status(a.get("status", "")),
+                                      "pai": a.get("adGroup"), "aprovacao": ps.get("approvalStatus"),
+                                      "revisao": ps.get("reviewStatus")})
+        for r in self._buscar(conta, CONSULTAS["palavras"]):
+            k = r.get("adGroupCriterion", {})
+            kw = k.get("keyword", {}) or {}
+            out["adGroupCriteria"].append({"id": k.get("resourceName"), "nome": f"{kw.get('text', '')}|{kw.get('matchType', '')}|{bool(k.get('negative'))}",
+                                           "status": _status(k.get("status", "")), "pai": k.get("adGroup")})
+        for r in self._buscar(conta, CONSULTAS["criterios_campanha"]):
+            k = r.get("campaignCriterion", {})
+            loc = (k.get("location") or {}).get("geoTargetConstant")
+            kw = k.get("keyword") or {}
+            nome = f"geo|{loc}" if loc else f"{kw.get('text', '')}|{kw.get('matchType', '')}|True"
+            out["campaignCriteria"].append({"id": k.get("resourceName"), "nome": nome, "status": None, "pai": k.get("campaign")})
+        return out
+

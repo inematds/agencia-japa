@@ -26,13 +26,40 @@ Para retomar, digite <b>RETOMAR {{ c.id }}</b>: <input name="confirmacao"> <butt
 <form class="inline" method="post" action="/clientes/{{ c.id }}/aprovacoes/{{ p.aid }}"><input type="hidden" name="csrf" value="{{ s.csrf }}"><input type="hidden" name="hash_op" value="{{ p.hash_op }}"><input type="hidden" name="decisao" value="rejeitada"><button class="sec">Recusar</button></form>{% endif %}
 </div>{% endfor %}
 
+<h2>Campanhas para criar ({{ c.criacoes|selectattr('estado','equalto','aguardando')|list|length }})</h2>
+<p class="mute">A IA (ou você) escreve a campanha num arquivo; o sistema confere; você aprova; ela é criada <b>pausada</b>. Para ligar, use "pedir para ativar" na tabela de campanhas.</p>
+{% for x in c.specs_soltas %}<div class="cartao" style="margin-bottom:10px"><b>{{ x.spec.nome or x.slug }}</b> · {{ x.spec.plataforma }} · arquivo <code>criar/{{ x.slug }}.json</code>
+{% if x.erros %}<div class="mute">Precisa corrigir antes: {{ x.erros|join('; ') }}</div>
+{% elif pode_aprovar %}<form class="inline" method="post" action="/clientes/{{ c.id }}/criar/{{ x.slug }}"><input type="hidden" name="csrf" value="{{ s.csrf }}"><button class="sec">Preparar para aprovar</button></form>{% endif %}</div>{% endfor %}
+{% for x in c.criacoes %}<div class="cartao" style="margin-bottom:10px">
+<b>{{ x.spec.nome }}</b> · {{ x.plataforma }} · orçamento {{ x.orcamento_centavos|real }}/dia ·
+<span class="pill {{ 'ok' if x.estado=='criada' else ('bad' if x.estado in ['falhou','rejeitada','expirada'] else ('aviso' if x.estado=='parcial' else '')) }}">{{ x.estado }}</span>
+{% if x.campanha_id %}· campanha {{ x.campanha_id }}{% endif %}{% if x.passos %} · {{ x.passos }} peça(s) feitas{% endif %}
+{% if x.motivo %}<div class="mute">{{ x.motivo[:160] }}</div>{% endif %}
+{% if x.estado == 'aguardando' %}
+<details><summary>Ver o que será criado</summary><ul>
+{% if x.plataforma == 'meta' %}<li>Público: {{ x.spec.publico.idade_min if x.spec.publico else 18 }}–{{ x.spec.publico.idade_max if x.spec.publico else 65 }} anos, {{ (x.spec.publico.generos if x.spec.publico else 'todos') }}, {{ (x.spec.publico.paises if x.spec.publico else ['BR'])|join(', ') }}</li>
+{% for a in x.spec.anuncios %}<li>Anúncio: <b>{{ a.titulo }}</b> — {{ a.texto }} ({{ a.chamada or 'saiba_mais' }}{% if a.imagem %}, imagem {{ a.imagem }}{% endif %})</li>{% endfor %}
+{% else %}<li>Regiões: {{ (x.spec.regioes or ['brasil'])|join(', ') }} · lance {{ x.spec.lance or 'manual' }}</li>
+<li>Palavras-chave: {% for k in x.spec.palavras %}{{ k.texto }} ({{ k.tipo or 'frase' }}){% if not loop.last %}, {% endif %}{% endfor %}</li>
+{% if x.spec.negativas %}<li>Negativas: {% for k in x.spec.negativas %}{{ k.texto }}{% if not loop.last %}, {% endif %}{% endfor %}</li>{% endif %}
+{% for a in x.spec.anuncios %}<li>Anúncio: {{ a.titulos|join(' | ') }} — {{ a.descricoes|join(' ') }}</li>{% endfor %}{% endif %}
+<li>Link: {{ x.spec.link }}</li></ul></details>
+{% if x.se_ativar is defined %}<div class="mute">Se ativar depois: o pior caso do dia fica em {{ x.se_ativar|real }} de {{ x.teto|real }} {% if x.se_ativar > x.teto %}<b>(acima do teto: a ativação será recusada)</b>{% endif %}</div>{% endif %}
+<div class="mute">Vale até {{ x.valida_ate[:16]|replace('T',' ') }} · código {{ x.spec_hash }}</div>
+{% if pode_aprovar %}<form class="inline" method="post" action="/clientes/{{ c.id }}/criacoes/{{ x.id }}"><input type="hidden" name="csrf" value="{{ s.csrf }}"><input type="hidden" name="hash_spec" value="{{ x.spec_hash }}"><input type="hidden" name="decisao" value="aprovada"><button>Aprovar criação (pausada)</button></form>
+<form class="inline" method="post" action="/clientes/{{ c.id }}/criacoes/{{ x.id }}"><input type="hidden" name="csrf" value="{{ s.csrf }}"><input type="hidden" name="hash_spec" value="{{ x.spec_hash }}"><input type="hidden" name="decisao" value="rejeitada"><button class="sec">Recusar</button></form>{% endif %}
+{% elif x.estado == 'parcial' and pode_aprovar %}<form class="inline" method="post" action="/clientes/{{ c.id }}/criacoes/{{ x.id }}/continuar"><input type="hidden" name="csrf" value="{{ s.csrf }}"><button class="sec">Continuar criação</button></form>{% endif %}
+</div>{% else %}{% if not c.specs_soltas %}<p class="mute">Nenhuma.</p>{% endif %}{% endfor %}
+
 <h2>Campanhas</h2>
 <table><tr><th>Plataforma</th><th>Campanha</th><th>Status</th><th>Orçamento/dia</th><th>Gasto hoje</th><th>Gasto ontem</th><th>Conv. ontem</th><th></th></tr>
 {% for x in c.camps %}<tr><td>{{ x.plataforma }}</td><td>{{ x.nome }}<br><span class="mute">{{ x.entidade_id }}</span></td>
 <td>{% if x.status == 'ATIVO' %}<span class="pill ok">ativa</span>{% elif x.status == 'PAUSADO' %}<span class="pill">pausada</span>{% else %}<span class="pill bad">{{ x.status|lower }}</span>{% endif %}
 {% if x.congelada %}<span class="pill aviso">mudou por fora</span>{% endif %}</td>
 <td>{{ x.orcamento_centavos|real }}</td><td>{{ x.gasto_hoje|real }}</td><td>{{ x.gasto_ontem|real }}</td><td>{{ '%g'|format(x.conv_ontem) }}</td>
-<td>{% if x.congelada and s.p == 'admin' %}<form class="inline" method="post" action="/clientes/{{ c.id }}/liberar/{{ x.plataforma }}/{{ x.entidade_id }}"><input type="hidden" name="csrf" value="{{ s.csrf }}"><button class="sec">liberar</button></form>{% endif %}</td></tr>{% endfor %}
+<td>{% if x.status == 'PAUSADO' and not x.congelada and pode_aprovar and not c.trava %}{% if x.ativar_pendente %}<span class="mute">ativação pedida</span>{% else %}<form class="inline" method="post" action="/clientes/{{ c.id }}/ativar/{{ x.plataforma }}/{{ x.entidade_id }}"><input type="hidden" name="csrf" value="{{ s.csrf }}"><button class="sec">pedir para ativar</button></form>{% endif %}{% endif %}
+{% if x.congelada and s.p == 'admin' %}<form class="inline" method="post" action="/clientes/{{ c.id }}/liberar/{{ x.plataforma }}/{{ x.entidade_id }}"><input type="hidden" name="csrf" value="{{ s.csrf }}"><button class="sec">liberar</button></form>{% endif %}</td></tr>{% endfor %}
 </table>
 <p class="mute">Coleta: {% for p, sn in c.snaps.items() %}{{ p }} {{ sn.coletado_em[11:16] }} {% if sn.valido %}<span class="pill ok">ok</span>{% else %}<span class="pill bad">{{ (sn.motivo or '')[:40] }}</span>{% endif %} &nbsp; {% endfor %}</p>
 

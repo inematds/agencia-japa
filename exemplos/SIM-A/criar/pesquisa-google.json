@@ -1,0 +1,49 @@
+{
+  "plataforma": "google",
+  "nome": "SIMULADO Loja A — Pesquisa sérum",
+  "objetivo": "vendas",
+  "orcamento_diario_centavos": 6000,
+  "link": "https://loja-a.simulado.example/serum-noturno",
+  "regioes": [
+    "brasil"
+  ],
+  "lance": "manual",
+  "palavras": [
+    {
+      "texto": "sérum noturno",
+      "tipo": "frase"
+    },
+    {
+      "texto": "sérum para pele seca",
+      "tipo": "frase"
+    },
+    {
+      "texto": "sérum pele madura",
+      "tipo": "exata"
+    }
+  ],
+  "negativas": [
+    {
+      "texto": "grátis",
+      "tipo": "ampla"
+    },
+    {
+      "texto": "receita caseira",
+      "tipo": "frase"
+    }
+  ],
+  "anuncios": [
+    {
+      "titulos": [
+        "Sérum Noturno Loja A",
+        "Para Pele Madura e Seca",
+        "Entrega Para Todo o Brasil",
+        "Ativos Naturais"
+      ],
+      "descricoes": [
+        "Rotina da noite com textura leve. Compre no site da Loja A.",
+        "Sérum noturno por R$ 149. Veja como usar e escolha o seu kit."
+      ]
+    }
+  ]
+}

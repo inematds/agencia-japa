@@ -127,6 +127,17 @@ def gasto_mes(con: sqlite3.Connection, hoje) -> int:
     return int(r["s"])
 
 
+def escritas_hoje(con: sqlite3.Connection, relogio: Relogio) -> int:
+    """Escritas do dia: operações enviadas/confirmadas (fora a parada geral) + pacotes de criação iniciados hoje
+    (um pacote conta como uma escrita)."""
+    hoje = relogio.hoje().isoformat()
+    n = con.execute("SELECT COUNT(*) c FROM operacoes WHERE estado IN ('reservada','enviada','confirmada','incerta') "
+                    "AND origem != 'kill_switch' AND substr(atualizada_em,1,10)=?", (hoje,)).fetchone()["c"]
+    n += con.execute("SELECT COUNT(*) c FROM criacoes WHERE iniciada_em IS NOT NULL AND substr(iniciada_em,1,10)=?",
+                     (hoje,)).fetchone()["c"]
+    return n
+
+
 def validar_operacao(con: sqlite3.Connection, relogio: Relogio, lim: dict, op: dict, ignorar_op: int | None = None) -> dict:
     """Levanta Bloqueado se a operação, somada às pendentes, fura algum limite. Devolve a conta feita."""
     verbo = op["verbo"]
@@ -162,10 +173,7 @@ def validar_operacao(con: sqlite3.Connection, relogio: Relogio, lim: dict, op: d
             if horas < lim["intervalo_min_horas"]:
                 raise Bloqueado("intervalo_min")
     # escritas por dia (pausar de proteção também conta, mas kill switch não passa por aqui)
-    hoje = relogio.hoje().isoformat()
-    n = con.execute("SELECT COUNT(*) c FROM operacoes WHERE estado IN ('reservada','enviada','confirmada','incerta') "
-                    "AND origem != 'kill_switch' AND substr(atualizada_em,1,10)=?", (hoje,)).fetchone()["c"]
-    if n >= lim["escritas_por_dia"]:
+    if escritas_hoje(con, relogio) >= lim["escritas_por_dia"]:
         raise Bloqueado("escritas_por_dia")
     # exposição: só operações que podem AUMENTAR gasto precisam caber
     conta = {}

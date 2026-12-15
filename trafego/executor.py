@@ -414,8 +414,11 @@ def _pausar_tudo(con, relogio, cliente_id, adaptadores, por) -> dict:
                 if e["tipo"] == "campanha" and e["status"] == "ATIVO" and e["entidade_id"] not in ativas:
                     r = con.execute("SELECT * FROM entidades WHERE plataforma=? AND entidade_id=?",
                                     (plat, e["entidade_id"])).fetchone()
-                    if r:
-                        ativas[e["entidade_id"]] = dict(r)
+                    # campanha ativa que o banco não conhece (criada por fora ou entre coletas): pausa também
+                    ativas[e["entidade_id"]] = dict(r) if r else {
+                        "entidade_id": e["entidade_id"], "tipo": "campanha", "status": e["status"],
+                        "orcamento_centavos": e.get("orcamento_centavos"), "orcamento_ref": e.get("orcamento_ref"),
+                        "snapshot_id": 0, "origem": "real" if getattr(ad, "modo", "simulado") == "real" else "simulado"}
         except ErroPlataforma as e:
             falhas.append((plat, "listar", type(e).__name__))  # sem leitura: pausa pelo que o banco sabe e tenta de novo
         for ent in ativas.values():

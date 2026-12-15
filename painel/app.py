@@ -21,7 +21,7 @@ from fastapi import FastAPI, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
-from trafego import ciclo, controle, executor, ia, limites
+from trafego import ciclo, controle, criacao, executor, ia, limites
 from trafego.base import (Bloqueado, abrir, cliente_cfg, conferir_cadeia, dir_clientes, dir_dados, gravar_json_atomico,
                           listar_clientes, relogio_padrao)
 
@@ -218,8 +218,43 @@ def _resumo_cliente(cid: str, rel) -> dict:
          "gasto_hoje": sum(c["gasto_hoje"] for c in camps), "gasto_ontem": sum(c["gasto_ontem"] for c in camps),
          "conv_ontem": sum(c["conv_ontem"] for c in camps),
          "conteudo": ia.ler_conteudo(dir_clientes() / cid)}
+    r.update(_criacoes(con, cid, cfg, lim, exp))
+    abertas = {(o["plataforma"], o["entidade_id"]) for o in con.execute(
+        "SELECT plataforma, entidade_id FROM operacoes WHERE verbo='ativar' AND estado IN "
+        "('proposta','validada','aprovada','reservada','enviada','incerta')")}
+    for c in camps:
+        c["ativar_pendente"] = (c["plataforma"], c["entidade_id"]) in abertas
     con.close()
     return r
+
+
+def _criacoes(con, cid: str, cfg: dict, lim, exp) -> dict:
+    """Pacotes de criação (contrato v1.2) e especificações em criar/ ainda sem pedido."""
+    lista = []
+    for row in con.execute("SELECT * FROM criacoes ORDER BY id DESC LIMIT 20"):
+        c = dict(row)
+        c["spec"] = json.loads(c["spec_json"])
+        c["passos"] = con.execute("SELECT COUNT(*) n FROM criacao_passos WHERE criacao_id=?", (c["id"],)).fetchone()["n"]
+        if lim and exp is not None:  # quanto o pior caso do dia ficaria se esta campanha fosse ativada
+            fator = lim["fator_estouro"].get(c["plataforma"], 2.0)
+            c["se_ativar"] = exp["total"] + -(-c["orcamento_centavos"] * int(fator * 100) // 100)
+            c["teto"] = lim["teto_diario_centavos"]
+        lista.append(c)
+    pedidas = {c["slug"] + ":" + c["spec_hash"] for c in lista}
+    soltas = []
+    d = dir_clientes() / cid / "criar"
+    if d.exists():
+        for f in sorted(d.glob("*.json")):
+            try:
+                spec = json.loads(f.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                soltas.append({"slug": f.stem, "erros": ["JSON inválido"], "spec": {}})
+                continue
+            if f"{f.stem}:{criacao.hash_spec(spec)}" in pedidas:
+                continue
+            erros = criacao.validar_spec(spec, cfg, lim) if lim else ["limites não aprovados"]
+            soltas.append({"slug": f.stem, "erros": erros, "spec": spec})
+    return {"criacoes": lista, "specs_soltas": soltas}
 
 
 @app.get("/", response_class=HTMLResponse)
@@ -330,6 +365,80 @@ def decidir(req: Request, cid: str, aid: int, csrf: str = Form(""), hash_op: str
     finally:
         con.close()
     _pedido("executar", cid, s["u"])
+    return _volta(cid, msg)
+
+
+def _permitidos(s: dict, cid: str) -> list[str]:
+    permitidos = cliente_cfg(cid).get("usuarios_aprovadores", [])
+    if s["p"] == "admin" and s["u"] not in permitidos:
+        permitidos = permitidos + [s["u"]]
+    return permitidos
+
+
+@app.post("/clientes/{cid}/criar/{slug}")
+def pedir_criacao(req: Request, cid: str, slug: str, csrf: str = Form("")):
+    s = _acao(req, cid, csrf)
+    if s["u"] not in _permitidos(s, cid):
+        raise HTTPException(403, "Só quem aprova pode pedir a criação.")
+    con = abrir(cid)
+    try:
+        r = criacao.preparar(con, relogio_padrao(), cid, slug, "humano")
+        msg = ("Especificação com problemas: " + "; ".join(r["erros"])[:300]) if r["estado"] == "invalida" else \
+            f"Campanha pronta para aprovar (pedido {r['criacao']})."
+    except Bloqueado as b:
+        msg = f"Não foi possível: {b.motivo}"
+    finally:
+        con.close()
+    return _volta(cid, msg)
+
+
+@app.post("/clientes/{cid}/criacoes/{crid}")
+def decidir_criacao(req: Request, cid: str, crid: int, csrf: str = Form(""), hash_spec: str = Form(""),
+                    decisao: str = Form("")):
+    s = _acao(req, cid, csrf)
+    con = abrir(cid)
+    try:
+        st = criacao.decidir(con, relogio_padrao(), crid, hash_spec, s["u"], "painel", decisao, _permitidos(s, cid))
+        msg = f"Criação {st}." + (" O núcleo cria a campanha PAUSADA no próximo ciclo." if st == "aprovada" else "")
+    except Bloqueado as b:
+        msg = f"Não foi possível: {b.motivo}"
+    finally:
+        con.close()
+    _pedido("executar", cid, s["u"])
+    return _volta(cid, msg)
+
+
+@app.post("/clientes/{cid}/criacoes/{crid}/continuar")
+def continuar_criacao(req: Request, cid: str, crid: int, csrf: str = Form("")):
+    s = _acao(req, cid, csrf)
+    con = abrir(cid)
+    try:
+        criacao.continuar(con, relogio_padrao(), crid, s["u"], _permitidos(s, cid))
+        msg = "Criação retomada: as peças já criadas são reaproveitadas, nada é duplicado."
+    except Bloqueado as b:
+        msg = f"Não foi possível: {b.motivo}"
+    finally:
+        con.close()
+    _pedido("executar", cid, s["u"])
+    return _volta(cid, msg)
+
+
+@app.post("/clientes/{cid}/ativar/{plataforma}/{entidade}")
+def pedir_ativar(req: Request, cid: str, plataforma: str, entidade: str, csrf: str = Form("")):
+    """Cria o pedido 'ativar' de uma campanha pausada. Ele passa pelo teto e espera o clique em 'Aprovar'."""
+    s = _acao(req, cid, csrf)
+    if s["u"] not in _permitidos(s, cid):
+        raise HTTPException(403, "Só quem aprova pode pedir para ativar.")
+    con = abrir(cid)
+    try:
+        r = executor.propor(con, relogio_padrao(), cid, plataforma, entidade, "ativar", None, "humano",
+                            f"pedido pelo painel ({s['u']})")
+        msg = ("Pedido de ativação criado: confira o impacto e aprove em 'Esperando sua decisão'."
+               if r["estado"] != "rejeitada" else f"Ativação recusada pelas regras: {r['motivo']}")
+    except Bloqueado as b:
+        msg = f"Não foi possível: {b.motivo}"
+    finally:
+        con.close()
     return _volta(cid, msg)
 
 

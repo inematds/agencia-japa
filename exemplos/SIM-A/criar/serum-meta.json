@@ -1,0 +1,28 @@
+{
+  "plataforma": "meta",
+  "nome": "SIMULADO Loja A — Sérum noturno (teste)",
+  "objetivo": "vendas",
+  "orcamento_diario_centavos": 8000,
+  "link": "https://loja-a.simulado.example/serum-noturno",
+  "publico": {
+    "paises": [
+      "BR"
+    ],
+    "idade_min": 35,
+    "idade_max": 60,
+    "generos": "mulheres"
+  },
+  "anuncios": [
+    {
+      "titulo": "Sérum noturno — R$ 149",
+      "texto": "SIMULADO — não publicar. Rotina da noite para pele madura e seca. Fórmula com ativos naturais. Relato individual; resultados variam.",
+      "chamada": "comprar",
+      "imagem": "serum-1.png"
+    },
+    {
+      "titulo": "Pele seca à noite?",
+      "texto": "SIMULADO — não publicar. Conheça o sérum noturno da Loja A: textura leve, aplicação em 1 minuto. Entrega para todo o Brasil.",
+      "chamada": "saiba_mais"
+    }
+  ]
+}
