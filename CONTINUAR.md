@@ -3,6 +3,12 @@
 > Sessão nova chamada pelo vigia `continua` quando as 48 h de operação na VPS7 fecharam (`operacao/soak_pronto.sh` → pronto).
 > Faça SÓ o que está em "Tarefa do vigia". Endereço da VPS em `operacao/alvo.env` (fora do git; nunca escrever no git).
 
+## Execução longa em curso: simulação completa (15/12/2026)
+
+Nei: "seria tudo feito inicialmente no simulador ok" → "certo então faça tudo" → "explique bem no guia e no readme".
+Ler `longrun/2026-12-15-simulacao-completa/goal.md` → `state.md` → `PLANO-SIMULACAO-COMPLETA.md`. Fases F1 → F4 →
+F2 → F3 → F5 → F6 → F7 → F8, só simulador; VPS7 só depois das 48 h.
+
 ## Ordens do Nei (citadas)
 - 13/12/2026: "quero que rode na vps e valide tudo até o final e publique no portal e no inema.vibe"
 - 13/12/2026: "instale em uma das vps e simule tudo; depois de operacional eu atualizo as chaves definitivas"
