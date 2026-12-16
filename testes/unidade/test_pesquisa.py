@@ -95,6 +95,14 @@ class TestPesquisa(Base):
         pesquisa.decidir(self.con, self.rel, a["id"], a["hash"], "nei", "t", "rejeitada", ["nei"])
         self.assertEqual(pesquisa.sugerir(self.con, self.rel, "T1", self.lim), [])
 
+    def test_vencida_sem_resposta_volta(self):
+        """Passar uns dias sem abrir o painel não é recusa: a sugestão volta."""
+        a = self.sugestoes()[("negativar", "sérum noturno grátis")]
+        self.rel = RelogioFixo("2026-12-13T11:00:00-03:00")
+        self.assertEqual(pesquisa.expirar(self.con, self.rel), 3)
+        nova = self.sugestoes()[("negativar", "sérum noturno grátis")]
+        self.assertEqual((nova["estado"], nova["id"] != a["id"]), ("aguardando", True))
+
     def test_nada_sai_sem_aprovacao(self):
         for a in self.sugestoes().values():
             self.assertEqual(self.executar(a), "aguardando")
@@ -116,7 +124,7 @@ class TestPesquisa(Base):
         with self.assertRaisesRegex(Bloqueado, "hash"):  # alvo trocado depois de mostrado
             self.aprovar(a)
         self.con.execute("UPDATE ajustes SET alvo_json=? WHERE id=?", (a["alvo_json"], a["id"]))
-        self.rel = RelogioFixo("2026-12-12T10:00:00-03:00")
+        self.rel = RelogioFixo("2026-12-13T11:00:00-03:00")
         with self.assertRaisesRegex(Bloqueado, "validade"):
             self.aprovar(a)
         self.assertEqual(self.con.execute("SELECT estado e FROM ajustes WHERE id=?", (a["id"],)).fetchone()["e"], "expirada")

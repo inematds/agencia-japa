@@ -25,7 +25,7 @@ CENARIOS_CRIACAO = ["criacao-completa", "criacao-timeout", "criacao-parcial", "c
 # contrato v1.3 (F4): conversões e receita
 CENARIOS_CONVERSAO = ["conversao-receita", "conversao-dedup", "conversao-pagina-fora", "conversao-atribuicao-inflada",
                       "conversao-pixel-parado", "conversao-pedidos-fora", "conversao-devolucao"]
-CENARIOS_PESQUISA = ["pesquisa-termos", "pesquisa-negativa", "pesquisa-timeout", "pesquisa-parar", "pesquisa-palavra-lance",
+CENARIOS_PESQUISA = ["pesquisa-termos", "pesquisa-gasto-pequeno", "pesquisa-negativa", "pesquisa-timeout", "pesquisa-parar", "pesquisa-palavra-lance",
                      "pesquisa-sem-termos"]
 
 
@@ -1066,8 +1066,11 @@ def c_conversao_devolucao(m):
 
 # ------------------------------------------------------------------ Google Pesquisa completo (contrato v1.4)
 
-def _pesquisa_no_ar(m, c, dias):
-    """Cria a campanha de Pesquisa de exemplo, liga com clique humano e opera alguns dias. Devolve o id dela."""
+def _pesquisa_no_ar(m, c, dias, termo_ruim=True):
+    """Cria a campanha de Pesquisa de exemplo, liga com clique humano e opera alguns dias. Devolve o id dela.
+    Com `termo_ruim`, muita gente busca "<palavra> usado" e nunca compra (contrato v1.4 §5): passa do corte da regra."""
+    if termo_ruim:
+        m.sim.cenario("termo-ruim", params={"cliente": c, "termo": "usado"})
     _preparar(m, c, 1)
     r = _criacao(m, c, "pesquisa-google")
     _executar_criacao(m, c, r["criacao"])
@@ -1084,6 +1087,10 @@ def _ajustes(m, c, tipo=None):
     xs = [dict(a) for a in con.execute("SELECT * FROM ajustes ORDER BY id") if tipo in (None, a["tipo"])]
     con.close()
     return xs
+
+
+def _aguardando(m, c, tipo="negativar"):
+    return next(a for a in _ajustes(m, c, tipo) if a["estado"] == "aguardando")
 
 
 def _aprovar_ajuste(m, c, a):
@@ -1120,8 +1127,10 @@ def c_pesquisa_termos(m):
                     (camp, (hoje - _dt.timedelta(days=7)).isoformat(), (hoje - _dt.timedelta(days=1)).isoformat())).fetchone()["g"]
     con.close()
     neg = _ajustes(m, c, "negativar")
-    ruins = all(any(p in json.loads(a["alvo_json"])["texto"] for p in ("como fazer", "curso de")) for a in neg)
-    ok = g > 0 and all(abs(t - g) <= 150 for t in tot.values()) and neg and ruins and all(a["estado"] == "aguardando" for a in neg)
+    ruins = all(any(p in json.loads(a["alvo_json"])["texto"] for p in ("usado", "como fazer", "curso de")) for a in neg)
+    ok = g > 0 and all(abs(t - g) <= 150 for t in tot.values()) and neg and ruins and all(a["estado"] in ("aguardando", "expirada") for a in neg) \
+        and any(a["estado"] == "aguardando" for a in neg) and not any(x.get("negativo") and "usado" in (x.get("texto") or "")
+                                                                      for x in m.sim.estado(c)["clientes"][c]["google"]["criterios"])
     return bool(ok), f"gasto={g} somas={tot} sugestoes_negativas={len(neg)} so_termo_que_nunca_vende={ruins}"
 
 
@@ -1130,7 +1139,7 @@ def c_pesquisa_negativa(m):
     import datetime as _dt
     c = "SIM-A"
     _pesquisa_no_ar(m, c, 8)
-    a = _ajustes(m, c, "negativar")[0]
+    a = _aguardando(m, c)
     termo = json.loads(a["alvo_json"])["texto"]
     antes = _negativas_sim(m, c, termo)
     _aprovar_ajuste(m, c, a)
@@ -1147,7 +1156,7 @@ def c_pesquisa_timeout(m):
     """A plataforma aplica e não responde: conferido por leitura, zero duplicada."""
     c = "SIM-A"
     _pesquisa_no_ar(m, c, 8)
-    a = _ajustes(m, c, "negativar")[0]
+    a = _aguardando(m, c)
     _aprovar_ajuste(m, c, a)
     m.sim.cenario("timeout-pos-escrita", params={"plataforma": "google", "n": 1})
     m.ciclo(c)
@@ -1157,12 +1166,23 @@ def c_pesquisa_timeout(m):
     return n == 1 and est == "confirmada", f"negativas={n} estado={est}"
 
 
+def c_pesquisa_gasto_pequeno(m):
+    """Busca sem venda mas abaixo do corte (R$ 30): nenhuma sugestão. Pouco dado não vira decisão."""
+    c = "SIM-A"
+    _pesquisa_no_ar(m, c, 8, termo_ruim=False)
+    con = m.con(c)
+    ruins = con.execute("SELECT item, SUM(gasto_centavos) g FROM pesquisa_dia WHERE visao='termo' GROUP BY item HAVING SUM(conversoes)<0.01 ORDER BY g DESC").fetchall()
+    con.close()
+    n = len(_ajustes(m, c, "negativar"))
+    return bool(ruins) and ruins[0]["g"] < 3000 and n == 0, f"sem_venda={len(ruins)} maior_gasto={ruins[0]['g'] if ruins else 0} sugestoes={n}"
+
+
 def c_pesquisa_parar(m):
     """Com o Parar acionado, ajuste aprovado não sai."""
     from . import ciclo
     c = "SIM-A"
     _pesquisa_no_ar(m, c, 8)
-    a = _ajustes(m, c, "negativar")[0]
+    a = _aguardando(m, c)
     _aprovar_ajuste(m, c, a)
     ciclo.parar(c, m.rel, "teste", "nei")
     r = m.ciclo(c)
@@ -1230,7 +1250,7 @@ FUNCOES = {"token-expirado": c_token_expirado, "anuncio-rejeitado": c_anuncio_re
            "conversao-pixel-parado": c_conversao_pixel_parado, "conversao-pedidos-fora": c_conversao_pedidos_fora,
            "conversao-devolucao": c_conversao_devolucao,
            "pesquisa-termos": c_pesquisa_termos, "pesquisa-negativa": c_pesquisa_negativa,
-           "pesquisa-timeout": c_pesquisa_timeout, "pesquisa-parar": c_pesquisa_parar,
+           "pesquisa-timeout": c_pesquisa_timeout, "pesquisa-gasto-pequeno": c_pesquisa_gasto_pequeno, "pesquisa-parar": c_pesquisa_parar,
            "pesquisa-palavra-lance": c_pesquisa_palavra_e_lance, "pesquisa-sem-termos": c_pesquisa_sem_termos}
 
 

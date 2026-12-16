@@ -27,9 +27,9 @@ REGIOES = {"geoTargetConstants/2076": "Brasil (outras regiões)", "geoTargetCons
            "geoTargetConstants/1001566": "Rio de Janeiro"}
 # limites.json pode trocar em "pesquisa": {...}
 PADRAO = {"janela_dias": 14, "termo_gasto_min_centavos": 3000, "termo_cliques_min": 5, "conversoes_para_adicionar": 2,
-          "lance_max_centavos": 500, "max_sugestoes": 10}
+          "lance_max_centavos": 500, "max_sugestoes": 10, "validade_horas": 72}
 COLETA_H = 6
-ESPERA_RECUSADA_DIAS = 14  # recusou ou deixou vencer: não pergunta de novo antes disso
+ESPERA_RECUSADA_DIAS = 14  # recusou: não pergunta de novo antes disso (vencida sem resposta volta na próxima leitura)
 
 
 def regras(lim: dict | None) -> dict:
@@ -182,12 +182,12 @@ def propor(con: sqlite3.Connection, relogio: Relogio, cliente_id: str, tipo: str
     try:
         ab = con.execute("SELECT id, estado FROM ajustes WHERE hash=? AND estado IN ('aguardando','aprovada','enviada','incerta')", (h,)).fetchone()
         if not ab and origem == "regra":
-            ab = con.execute("SELECT id, estado FROM ajustes WHERE hash=? AND atualizada_em >= ? ORDER BY id DESC LIMIT 1",
+            ab = con.execute("SELECT id, estado FROM ajustes WHERE hash=? AND estado!='expirada' AND atualizada_em >= ? ORDER BY id DESC LIMIT 1",
                              (h, iso(agora - dt.timedelta(days=ESPERA_RECUSADA_DIAS)))).fetchone()
         if ab:
             con.execute("COMMIT")
             return {"ajuste": ab["id"], "estado": ab["estado"], "hash": h, "motivo": "ja_existe"}
-        valida = agora + dt.timedelta(hours=lim.get("validade_criacao_horas", 24))
+        valida = agora + dt.timedelta(hours=regras(lim)["validade_horas"])
         aid = con.execute("INSERT INTO ajustes(cliente_id, tipo, campanha_id, alvo_json, hash, estado, origem, justificativa, "
                           "criada_em, atualizada_em, valida_ate) VALUES (?,?,?,?,?,'aguardando',?,?,?,?,?)",
                           (cliente_id, tipo, campanha_id, json.dumps(alvo, ensure_ascii=False, sort_keys=True), h, origem,
