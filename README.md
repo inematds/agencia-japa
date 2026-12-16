@@ -25,15 +25,16 @@ Sistema que cuida de anúncios no **Meta Ads** e no **Google Ads** para vários 
 cada anúncio com regra fixa, propõe pausar ou mexer no orçamento, pede sua aprovação no painel e só então executa,
 sempre dentro de limites que você aprovou. A IA sugere; **quem mexe no dinheiro é código determinístico**.
 
-> **Estado atual (v0.3.0): em construção, só em SIMULAÇÃO.** Meta e Google são simuladores que imitam as APIs oficiais.
-> Nenhuma conta real foi tocada. O que falta provar com as chaves reais está em
+> **Estado atual (v0.6.0): em construção, só em SIMULAÇÃO.** Meta e Google são simuladores que imitam as APIs oficiais.
+> Nenhuma conta real foi tocada. A prova de 48 h seguidas na VPS **reprovou** (14 a 16/12/2026): um erro no relógio da
+> simulação impediu todas as leituras. Está corrigido no código e precisa ser refeita ([`VALIDACAO.md`](VALIDACAO.md)). O que falta provar com as chaves reais está em
 > [`VALIDAR-COM-CHAVES.md`](VALIDAR-COM-CHAVES.md).
 
 ## Testar agora (simulação)
 
 | Onde | Endereço | Usuário / senha |
 |---|---|---|
-| VPS de teste | https://japa.inema.club | `admin` / `simulacao123` (tudo) · `cliente` / `simulacao123` (só o SIM-A) |
+| VPS de teste (versão anterior, números parados até a próxima atualização) | https://japa.inema.club | `admin` / `simulacao123` (tudo) · `cliente` / `simulacao123` (só o SIM-A) |
 | Sua máquina | `operacao/demo-local.sh` → http://127.0.0.1:8710 | os mesmos |
 
 A senha `simulacao123` vale só na simulação: com o modo real ligado, o painel recusa o login com ela.
@@ -53,16 +54,18 @@ A senha `simulacao123` vale só na simulação: com o modo real ligado, o painel
 | Otimização | juiz com as regras do kit `meta-ads-com-freio` (72 h sem tocar, corte por custo, fadiga, vencedor) | `trafego/juiz.py`, `trafego/freio.py` |
 | Controle financeiro | limites aprovados por hash, exposição no pior caso, nunca enviar a mesma operação duas vezes, reconciliação lendo a plataforma, parada geral | `trafego/limites.py`, `trafego/executor.py`, `trafego/controle.py` |
 | Criação de campanha | a IA escreve a campanha num arquivo; o código confere; você aprova; ela nasce **pausada** no Meta ou no Google | `trafego/criacao.py`, `clientes/<id>/criar/` |
+| Vendas e receita | pedidos da loja, receita atribuída × confirmada × lucro estimado, página de venda vigiada, venda enviada uma vez só | `trafego/conversoes.py` |
+| Pesquisa no Google | o que as pessoas digitaram, palavras, regiões; sugere cortar a busca que gasta e não vende | `trafego/pesquisa.py` |
+| Criativos | imagens com versão, aprovação e resultado; só a aprovada entra em anúncio | `trafego/criativos.py` |
 | Painel | ver, aprovar, criar, pedir para ativar, parar, retomar, mudar autonomia; papéis admin e cliente | `painel/` |
 
 Os 4 verbos de escrita: **pausar, reduzir orçamento, aumentar até 20%, ativar**. Desde a v0.3.0 há um quinto
 caminho, separado: **criar campanha**, sempre com o seu clique e sempre pausada (seção abaixo).
 
-## Criar campanha (pausada) — novo na v0.3.0, só no simulador
+## Criar campanha (pausada), só no simulador
 
 Até aqui o sistema só cuidava de campanhas que já existiam. Agora ele também **cria**, com duas aprovações suas.
-Hoje funciona na simulação do seu computador (`operacao/demo-local.sh`); no painel de teste (japa.inema.club) entra
-depois da medição de 48 h em curso, prevista para terminar em 16/12/2026.
+Funciona na simulação do seu computador (`operacao/demo-local.sh`); o painel de teste online ainda está numa versão anterior.
 
 
 1. **A IA escreve a campanha num arquivo** (`clientes/<id>/criar/<nome>.json`): orçamento por dia, público ou
@@ -96,8 +99,47 @@ reprovado na revisão, Parar antes e no meio, dois executores ao mesmo tempo, te
 do processo no meio da criação, com 0 duplicadas e 0 campanhas ligadas sem aprovação.
 
 **O que o simulador não prova:** a revisão real dos anúncios pela Meta e pelo Google, o envio real de imagem e
-vídeo, a Página do Facebook e o Instagram ligados, o Pixel, as categorias especiais (crédito, emprego, moradia)
+vídeo, a Página do Facebook e o Instagram ligados, o Pixel real, as categorias especiais (crédito, emprego, moradia)
 e o orçamento mínimo de cada plataforma. No real, a criação só entra depois do Passo 4 do `TORNAR-REAL.md`.
+
+## Vendas, buscas e imagens (v0.4.0 a v0.6.0), só no simulador
+
+Também na simulação do seu computador, na página de cada cliente.
+
+**Vendas e receita.** A plataforma conta as vendas do jeito dela, e o número nem sempre bate com o caixa. O painel e o
+relatório mostram três números dos últimos 7 dias fechados, no total e por campanha:
+
+| Número | O que é |
+|---|---|
+| Receita atribuída | o que o Meta ou o Google diz que vendeu |
+| Receita confirmada | os pedidos pagos na loja, sem devolvidos nem cancelados |
+| Lucro estimado | confirmada × a margem do cliente (`margem_pct` no `cliente.json`) − gasto com anúncio |
+
+- O que não foi lido aparece como "—", nunca como zero.
+- Cada venda é enviada uma vez só para a plataforma de origem. O e-mail vai embaralhado, e só se o comprador consentiu;
+  o Google nunca recebe e-mail.
+- Página de venda fora do ar: alerta crítico e proposta de pausar as campanhas ativas.
+
+**Pesquisa no Google.** Nas campanhas de Pesquisa criadas pelo sistema, o painel mostra o que as pessoas digitaram antes
+de clicar, o gasto por palavra e por região, e quanto foi para buscas sem venda. Regras fixas, sem IA, sugerem; você decide:
+
+- busca com R$ 30 ou mais em 14 dias, 5 cliques ou mais e nenhuma venda → "Não aparecer mais para…";
+- palavra com R$ 60 ou mais e nenhuma venda → pausar (nunca a última palavra ativa);
+- busca que vendeu 2 vezes → vira palavra própria.
+
+Nenhum ajuste muda o orçamento, e todos esperam o seu clique, até em AL5.
+
+**Criativos.** Cada imagem tem versão, aprovação, gasto, vendas e custo por venda dos anúncios do Meta que a usaram. Só
+entra em anúncio a imagem aprovada; trocar o arquivo depois derruba a aprovação. A imagem nova é pedida no painel e
+gerada com `python3 -m trafego gerar-criativos --cliente <id>`, na máquina que tem a assinatura do Codex. Essa geração
+ainda não foi testada de ponta a ponta. Se falhar, o item fica "falta gerar" e o resto segue.
+
+Provado no simulador: 7 cenários de vendas, 7 de buscas e 3 de imagens
+(`python3 -m trafego e2e --cenarios conversao`, `pesquisa` ou `criativo`).
+
+**O que o simulador não prova:** que a Meta e o Google aceitam e casam as vendas enviadas; que cortar uma busca aumenta as
+vendas; lucro de verdade (não desconta imposto, frete nem custo fixo). Vídeo em anúncio está fora. A loja real ainda
+precisa de um adaptador (lacuna L4 do `TORNAR-REAL.md`).
 
 ## Níveis de autonomia
 
@@ -118,7 +160,7 @@ Subir de nível: só um humano, no painel, digitando o nível e o cliente. Desce
 |---|---|---|---|
 | 1 | Testes locais (unidade, painel, freio) | `python3 -m unittest discover -s testes -t . -v` | ⚙️ |
 | 2 | Carga: várias mãos disputando o mesmo envelope | `python3 testes/carga/duas_maos.py --processos 8 --ops 200` | ⚙️ |
-| 3 | Ponta a ponta acelerado (27 cenários, 10 deles de criação + 30 dias, 2 clientes) | `python3 -m trafego e2e --dias 30 --cenarios todos --semente 42` | ⚙️ |
+| 3 | Ponta a ponta acelerado (44 cenários + 30 dias, 2 clientes) | `python3 -m trafego e2e --dias 30 --cenarios todos --semente 42` | ⚙️ |
 | 3b | Rodar a simulação na sua máquina (sem Docker) | `operacao/demo-local.sh` | ⚙️ |
 | 4 | Implantar na VPS (primeira vez semeia clientes simulados e usuários) | `operacao/instalar.sh --primeira` | 🧠 |
 | 5 | Atualizar a VPS | `operacao/instalar.sh` | 🧠 |
@@ -129,6 +171,8 @@ Subir de nível: só um humano, no painel, digitando o nível e o cliente. Desce
 | 10 | Diagnóstico/estratégia/criativos de um cliente (pela assinatura, nunca API) | `TRAFEGO_IA_MOTOR=assinatura python3 -m trafego ia --cliente <id>` | 🤖 |
 | 10b | A IA escreve uma campanha para aprovar (nada é criado sem o seu clique) | `TRAFEGO_IA_MOTOR=assinatura python3 -m trafego ia-campanha --cliente <id> --plataforma meta --slug <nome>` | 🤖 |
 | 10c | Aprovar a criação e depois pedir para ativar | painel, blocos "Campanhas para criar" e "Campanhas" | 🧠 |
+| 10d | Gerar as imagens pedidas no painel (máquina com a assinatura do Codex) | `python3 -m trafego gerar-criativos --cliente <id>` | 🤖 |
+| 10e | Aprovar imagens e cortes de busca | painel, blocos "Criativos" e "Pesquisa no Google" | 🧠 |
 | 11 | Trocar uma plataforma para real (depois das chaves e da autorização; roteiro em `TORNAR-REAL.md`) | `operacao/modo.sh real meta <cliente> --por <nome>` | 🧠 |
 
 ## Linha de comando
@@ -146,6 +190,10 @@ python3 -m trafego criar --cliente SIM-A --spec serum-meta    # confere e prepar
 python3 -m trafego criacoes --cliente SIM-A                   # lista com estado e código (hash)
 python3 -m trafego aprovar-criacao --cliente SIM-A --criacao 1 --hash <código> --usuario nei
 python3 -m trafego continuar-criacao --cliente SIM-A --criacao 1 --usuario nei   # depois de um 'parcial'
+python3 -m trafego pesquisa --cliente SIM-A --visao termo     # gasto por busca (ou: palavra, regiao)
+python3 -m trafego ajustes --cliente SIM-A                    # cortes e mudanças sugeridos, com o código
+python3 -m trafego aprovar-ajuste --cliente SIM-A --ajuste 1 --hash <código> --usuario nei
+python3 -m trafego criativos --cliente SIM-A                  # imagens, versões e resultado
 ```
 
 Códigos de saída: 0 ok · 2 entrada · 3 bloqueado por regra · 4 parada geral · 5 modo (sombra/AL3) · 6 aprovação recusada.
@@ -160,17 +208,15 @@ Códigos de saída: 0 ok · 2 entrada · 3 bloqueado por regra · 4 parada geral
 
 ## Próximas fases (tudo no simulador primeiro)
 
-Hoje o sistema **cuida** de campanhas que já existem: lê, pausa o que gasta mal, reduz e pede o seu clique para
-aumentar. Ele ainda **não cria** campanha. O Nei aprovou em 15/12/2026 construir o resto, **sempre primeiro no
-simulador**, com contas falsas e dinheiro de mentira. O plano completo está em
+O Nei aprovou em 15/12/2026 construir o sistema completo, **sempre primeiro no simulador**, com contas falsas e dinheiro de mentira. O plano completo está em
 [`PLANO-SIMULACAO-COMPLETA.md`](PLANO-SIMULACAO-COMPLETA.md).
 
 | Fase | O que você ganha | Situação |
 |---|---|---|
-| F1 | A IA monta a campanha (orçamento, público, anúncios, palavras-chave); você aprova; ela é criada **pausada** no Meta e no Google; depois você pede "ativar" no painel | **feita (v0.3.0)**, seção acima |
-| F4 | Conversões: página de destino, UTM, Pixel/CAPI simulados, conversão atrasada; relatório com ROAS e receita | planejada |
-| F2 | Google completo: palavras-chave, negativas, termos de pesquisa, região e lances | planejada |
-| F3 | Criativos com imagem e vídeo, biblioteca com versões e desempenho de cada uma | planejada |
+| F1 | A IA monta a campanha (orçamento, público, anúncios, palavras-chave); você aprova; ela é criada **pausada** no Meta e no Google; depois você pede "ativar" no painel | **feita (v0.3.0)** |
+| F4 | Vendas e receita: pedidos da loja, página de venda vigiada, atribuída × confirmada × lucro | **feita (v0.4.0)** |
+| F2 | Google completo: palavras-chave, negativas, buscas, região e lances | **feita (v0.5.0)** |
+| F3 | Imagens dos anúncios: biblioteca com versões, aprovação e resultado (vídeo ficou de fora) | **feita (v0.6.0)**; falta testar a geração real |
 | F5 | Otimização ampla: passar verba entre campanhas, teste A/B, desfazer o que piorou | planejada |
 | F6 | Painel e portal completos: cadastro de cliente, onboarding por formulário, filtros, relatório semanal e mensal em PDF | planejada |
 | F7 | Inteligência de mercado: concorrentes e biblioteca de anúncios, com fonte e data | planejada |

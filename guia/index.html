@@ -490,9 +490,9 @@
 </div></section>
 
 <section id="criar"><div class="wrap">
-<p class="kicker">Novo na versão 0.3.0</p>
+<p class="kicker">Criar campanha</p>
 <h2>A IA monta a campanha. Ela nasce pausada.</h2>
-<p class="sub">Até a versão 0.2 o sistema só cuidava de campanhas que já existiam. Agora ele também cria campanhas no Meta e no Google, sempre com duas aprovações suas. Por enquanto, só na simulação que você roda no seu computador. No painel de teste online, entra depois da medição de 48 horas em curso, prevista para terminar em 16/12/2026.</p>
+<p class="sub">O sistema também cria campanhas no Meta e no Google, sempre com duas aprovações suas. Por enquanto, só na simulação que você roda no seu computador. O painel de teste online ainda está numa versão anterior.</p>
 <div class="duas">
 <div class="bloco">
 <h3>Como funciona</h3>
@@ -512,7 +512,33 @@
 <li><div><strong>O botão Parar vale aqui também.</strong><span>Ele é conferido antes de cada peça.</span></div></li>
 <li><div><strong>No máximo 2 criações por dia por cliente.</strong><span>O número fica no arquivo de limites que você aprova.</span></div></li>
 </ul>
-<p class="mut" style="margin-top:12px">O simulador não prova a revisão real dos anúncios, o envio de imagem e vídeo, a página do Facebook ligada nem o Pixel. Isso só se confere com as contas reais.</p>
+<p class="mut" style="margin-top:12px">O simulador não prova a revisão real dos anúncios, o envio de imagem e vídeo nem a página do Facebook ligada. Isso só se confere com as contas reais.</p>
+</div>
+</div>
+</div></section>
+
+<section id="retorno"><div class="wrap">
+<p class="kicker">Para onde vai o dinheiro</p>
+<h2>O anúncio vendeu ou só gastou?</h2>
+<p class="sub">A plataforma conta as vendas do jeito dela, e o número nem sempre bate com o seu caixa. O painel põe os dois lado a lado e mostra o que sobrou. Também só na simulação do seu computador.</p>
+<div class="duas">
+<div class="bloco">
+<h3>Três números que não se misturam</h3>
+<ul class="lista sim">
+<li><div><strong>Receita atribuída.</strong><span>O que o Meta ou o Google diz que vendeu.</span></div></li>
+<li><div><strong>Receita confirmada.</strong><span>Os pedidos pagos na loja, sem os devolvidos nem os cancelados.</span></div></li>
+<li><div><strong>Lucro estimado.</strong><span>A confirmada vezes a sua margem, menos o gasto com anúncio. É estimativa: não desconta imposto, frete nem custo fixo.</span></div></li>
+</ul>
+<p class="mut" style="margin-top:12px">Exemplo com números inventados: a plataforma diz R$ 1.150, a loja confirma R$ 1.000. Com margem de 35% e R$ 200 de anúncio, sobram R$ 150.</p>
+</div>
+<div class="bloco">
+<h3>O que você corta com um clique</h3>
+<ul class="lista sim">
+<li><div><strong>Busca que não vende.</strong><span>O painel mostra o que as pessoas digitaram no Google antes de clicar. Uma busca que gasta R$ 30 ou mais em 14 dias, com pelo menos 5 cliques e nenhuma venda, vira a sugestão "Não aparecer mais para…".</span></div></li>
+<li><div><strong>Página fora do ar.</strong><span>Se a página de venda cai, o sistema avisa e propõe pausar os anúncios que levam a ela.</span></div></li>
+<li><div><strong>Imagem que não rende.</strong><span>Cada imagem tem versão, gasto e vendas. Só entra em anúncio do Meta a imagem que você aprovou.</span></div></li>
+</ul>
+<p class="mut" style="margin-top:12px">O e-mail de quem comprou só é usado se a pessoa deixou, e vai embaralhado. A simulação não prova que cortar uma busca aumenta as suas vendas: isso só aparece na conta real.</p>
 </div>
 </div>
 </div></section>
@@ -551,7 +577,7 @@
 <h3>O que já foi provado</h3>
 <ul class="lista sim">
 <li><div><strong>As regras do lado de cá</strong><span>17 tipos de falha, 30 dias acelerados, queda no meio, parada, backup.</span></div></li>
-<li><div><strong>No ar numa VPS</strong><span>o painel de teste roda 24 horas por dia.</span></div></li>
+<li><div><strong>Painel de teste na internet</strong><span>para conhecer a tela. A prova de 48 horas seguidas reprovou e será refeita.</span></div></li>
 </ul>
 </div>
 <div class="bloco">
@@ -559,7 +585,7 @@
 <ul class="lista">
 <li><div><strong>As suas chaves</strong><span>do Meta e do Google, primeiro só de leitura.</span></div></li>
 <li><div><strong>14 dias em sombra</strong><span>o sistema propõe e anota, sem executar, e você confere se ele acertaria.</span></div></li>
-<li><div><strong>Três pedaços de código</strong><span>a renovação da chave do Google, o cadastro de cliente real e o aviso pelo Telegram.</span></div></li>
+<li><div><strong>Quatro pedaços de código</strong><span>a renovação da chave do Google, o cadastro de cliente real, o aviso pelo Telegram e a ligação com a sua loja.</span></div></li>
 </ul>
 </div>
 </div>
@@ -589,7 +615,7 @@
 <section id="precisa"><div class="wrap">
 <p class="kicker">Antes de instalar</p>
 <h2>O que você precisa ter, e o que o kit não promete</h2>
-<p class="sub"><strong>Só quer ver?</strong> O <a href="https://japa.inema.club" target="_blank" rel="noopener">painel de teste</a> está no ar, com o usuário admin e a senha simulacao123.</p>
+<p class="sub"><strong>Só quer ver?</strong> O <a href="https://japa.inema.club" target="_blank" rel="noopener">painel de teste</a> mostra a tela, numa versão anterior e com os números parados. Usuário admin, senha simulacao123.</p>
 <div class="duas">
 <div class="bloco">
 <h3>Você precisa de</h3>
@@ -628,7 +654,7 @@
 </div>
 <span aria-live="polite" class="vh" id="aviso" role="status"></span>
 <div class="cartoes3">
-<div class="bloco"><h3>Quer só ver, sem instalar?</h3><p class="mut">Abra o <a href="https://japa.inema.club" target="_blank" rel="noopener">painel de teste</a> e entre com admin e simulacao123. É simulação: dá para aprovar e parar à vontade. Criar campanha, por enquanto, só na simulação do seu computador.</p></div>
+<div class="bloco"><h3>Quer só ver, sem instalar?</h3><p class="mut">Abra o <a href="https://japa.inema.club" target="_blank" rel="noopener">painel de teste</a> e entre com admin e simulacao123. É simulação, numa versão anterior e com os números parados até a próxima atualização: serve para conhecer a tela. Para ver tudo funcionando, rode no seu computador.</p></div>
 <div class="bloco"><h3>Onde baixar?</h3><p class="mut">Não há instalador: o kit roda direto do código. O repositório é <a href="https://github.com/inematds/agencia-japa" target="_blank" rel="noopener">github.com/inematds/agencia-japa</a>.</p></div>
 <div class="bloco"><h3>É técnico?</h3><p class="mut">Os comandos e os arquivos estão no <a href="https://github.com/inematds/agencia-japa/blob/main/README.md" target="_blank" rel="noopener">README</a>. Para montar do zero, veja o <a href="https://github.com/inematds/agencia-japa/blob/main/PLAYBOOK.md" target="_blank" rel="noopener">playbook</a>.</p></div>
 </div>
@@ -638,25 +664,26 @@
 
 <section id="prova"><div class="wrap">
 <p class="kicker">Medido</p>
-<h2>Conferido na simulação, em 14 e 15/12/2026</h2>
+<h2>Conferido na simulação, de 14 a 16/12/2026</h2>
 <div class="numeros">
 <div class="numero"><b>17 de 17</b><span>tipos de falha simulados e segurados: chave vencida, anúncio rejeitado, venda que chega atrasada, gasto acima do orçamento, queda no meio do envio, alguém mexendo por fora, IA enganada por texto escondido.</span></div>
 <div class="numero"><b>0</b><span>limite furado e 0 mudança duplicada em 30 dias acelerados com 2 clientes; o resultado bate igual na VPS e no computador local.</span></div>
-<div class="numero"><b>10 de 10</b><span>testes de criação de campanha: resposta perdida, falha no meio, campanha que nasce ligada, anúncio reprovado, Parar no meio e 20 quedas do programa, sem nenhuma campanha em dobro. Medido no computador local em 15/12.</span></div>
+<div class="numero"><b>27 de 27</b><span>testes das funções novas, no computador local: 10 de criar campanha, 7 de vendas e receita, 7 de buscas no Google e 3 de imagens. Com resposta perdida ou queda no meio, nada saiu em dobro.</span></div>
 <div class="numero"><b>0,6 s</b><span>do botão Parar no painel até as 4 campanhas ativas ficarem pausadas, medido no painel de teste.</span></div>
 </div>
-<p class="sub" style="font-size:.93rem">Fonte: VALIDACAO.md no repositório: os testes de 14/12 na VPS e a seção da versão 0.3.0 (15/12, computador local), com os comandos e as saídas. Tudo contra o simulador; nada foi medido em conta real.</p>
+<p class="sub"><strong>O que reprovou:</strong> a prova de 48 horas seguidas no servidor, de 14 a 16/12. O servidor ficou ligado, mas um erro no relógio da simulação impediu todas as leituras. O erro foi corrigido no código; a prova ainda precisa ser refeita.</p>
+<p class="sub" style="font-size:.93rem">Fonte: VALIDACAO.md no repositório, com os comandos e as saídas de cada data. Tudo contra o simulador; nada foi medido em conta real.</p>
 </div></section>
 
 <section id="fases"><div class="wrap">
 <p class="kicker">Próximas fases</p>
 <h2>O que vem depois, tudo primeiro no simulador</h2>
-<p class="sub">Na ordem em que vão ser feitas. As conversões vêm logo depois da F1 porque, sem elas, não dá para medir o retorno. O plano completo está no repositório, no arquivo PLANO-SIMULACAO-COMPLETA.md. Cada fase só entra neste guia quando os testes passam.</p>
+<p class="sub">Na ordem em que vão ser feitas. O plano completo está no repositório, no arquivo PLANO-SIMULACAO-COMPLETA.md. Cada fase só entra neste guia quando os testes passam.</p>
 <ul class="lista">
-<li><div><strong>F1. Criar campanha pausada.</strong><span>Feita na versão 0.3.0 (seção acima).</span></div></li>
-<li><div><strong>F4. Conversões.</strong><span>Planejada. Página de destino, UTM (a etiqueta no link que diz de qual anúncio veio a venda), Pixel simulado e venda que chega atrasada, para o relatório mostrar retorno e receita.</span></div></li>
-<li><div><strong>F2. Google completo.</strong><span>Planejada. Palavras-chave, negativas (palavras em que o anúncio não deve aparecer), termos que as pessoas pesquisaram, região e lances (quanto pagar por clique).</span></div></li>
-<li><div><strong>F3. Criativos com imagem e vídeo.</strong><span>Planejada. Uma biblioteca com versões e o resultado de cada uma.</span></div></li>
+<li><div><strong>F1. Criar campanha pausada.</strong><span>Feita na versão 0.3.0.</span></div></li>
+<li><div><strong>F4. Vendas e receita.</strong><span>Feita na versão 0.4.0: os três números, a página de venda vigiada e cada venda contada uma vez só.</span></div></li>
+<li><div><strong>F2. Google completo.</strong><span>Feita na versão 0.5.0: o que as pessoas digitaram, as palavras, as regiões e o lance (quanto pagar por clique).</span></div></li>
+<li><div><strong>F3. Imagens dos anúncios.</strong><span>Feita na versão 0.6.0: versões, aprovação e o resultado de cada uma. Vídeo ficou de fora, e a criação da imagem pela IA ainda precisa de um teste completo.</span></div></li>
 <li><div><strong>F5. Otimização ampla.</strong><span>Planejada. Passar verba entre campanhas, teste A/B (dois anúncios rodando juntos para ver qual vende mais) e desfazer o que piorou.</span></div></li>
 <li><div><strong>F6. Painel e portal completos.</strong><span>Planejada. Cadastro de cliente, formulário de entrada, filtros e relatório semanal e mensal em PDF.</span></div></li>
 <li><div><strong>F7. Inteligência de mercado.</strong><span>Planejada. Concorrentes e biblioteca de anúncios, com fonte e data.</span></div></li>
@@ -673,7 +700,7 @@
 <details><summary>A senha simulacao123 não é fraca?</summary><p>É, de propósito: ela abre só a simulação. Com o modo real ligado, o painel recusa essa senha e exige uma sua.</p></details>
 <details><summary>O que é o modo sombra?</summary><p>O sistema propõe e anota o que teria feito, sem executar. Dias depois ele confere se a decisão teria sido boa. É a etapa obrigatória antes de qualquer mudança real.</p></details>
 <details><summary>Serve para uma agência com vários clientes?</summary><p>Sim. Cada cliente tem seus dados, seus limites e seu botão de parar, e um não enxerga o outro. O cliente pode ter um acesso próprio que vê só a conta dele.</p></details>
-<details><summary>Ele cria campanhas sozinho?</summary><p>Ele monta e cria, mas só com a sua aprovação, e a campanha nasce pausada. Para ligar, é outra aprovação, que passa pelo teto do dia. Por enquanto, só na simulação que você roda no seu computador; no painel de teste online, depois de 16/12/2026.</p></details>
+<details><summary>Ele cria campanhas sozinho?</summary><p>Ele monta e cria, mas só com a sua aprovação, e a campanha nasce pausada. Para ligar, é outra aprovação, que passa pelo teto do dia. Por enquanto, só na simulação que você roda no seu computador.</p></details>
 <details><summary>Recebo aviso no celular?</summary><p>Ainda não. Por enquanto os alertas e as aprovações ficam no painel. O aviso pelo Telegram está na lista do que falta.</p></details>
 </div>
 </div></div></section>

@@ -64,8 +64,7 @@ primeiro dia e com anúncio ativo em campanha pausada; integridade abrindo banco
 
 ## v0.3.0 — criação de campanha pausada (15/12/2026, máquina local)
 
-Só na máquina local: a VPS7 continua na versão anterior até terminar a medição de 48 h (prevista para 16/12/2026);
-depois o vigia atualiza e confere o painel de teste.
+Só na máquina local: a VPS7 continua na versão anterior.
 
 | Comando | Saída |
 |---|---|
@@ -75,3 +74,20 @@ depois o vigia atualiza e confere o painel de teste.
 | `python3 testes/carga/duas_maos.py --processos 8 --ops 200` | `duplicadas=0 violacoes=0 … reservado<=envelope` |
 | `python3 testes/caos/mata_no_meio.py --rodadas 50` | `duplicadas=0 em_voo=0` |
 | PLAYBOOK do zero numa pasta vazia (passos 1 a 8, com o 6b) | todos os passos com a saída esperada |
+
+## v0.6.0 — vendas, buscas e imagens (16/12/2026, máquina local)
+
+Inclui as versões 0.4.0 e 0.5.0. Só na máquina local, contra o simulador: a VPS7 continua na versão anterior.
+
+| Comando | Saída |
+|---|---|
+| `python3 -m unittest discover -s testes -t .` | `Ran 265 tests … OK` |
+| `python3 -m trafego e2e --cenarios conversao --dias 0` | `cenarios=7/7 OK` |
+| `python3 -m trafego e2e --cenarios pesquisa --dias 0` | `cenarios=7/7 OK` (as três visões fecham com o gasto da campanha; resposta perdida: 1 negativa, 0 duplicada; gasto da busca cortada a partir do dia seguinte = 0) |
+| `python3 -m trafego e2e --cenarios criativo --dias 0` | `cenarios=3/3 OK` |
+| `python3 -m trafego e2e` | `cenarios=44/44 OK` e `dias=30 … violacoes_de_limite=0 duplicadas=0 hash=9dbaf4ff305597ed` (o mesmo da v0.2.0) |
+| `python3 testes/carga/duas_maos.py --processos 8 --ops 200` | `duplicadas=0 violacoes=0 … reservado<=envelope` |
+| `python3 testes/caos/mata_no_meio.py --rodadas 50` | `duplicadas=0 em_voo=0` |
+
+**Não testado:** `trafego gerar-criativos` com o Codex real, e o caos matando o processo no meio de um ajuste de busca
+(a queda entre enviar e conferir é coberta por teste unitário).
