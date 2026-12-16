@@ -15,6 +15,19 @@ Para retomar, digite <b>RETOMAR {{ c.id }}</b>: <input name="confirmacao"> <butt
 <div class="cartao"><div class="r">Pior caso por dia</div><div class="n">{{ c.exp.total|real if c.exp else '—' }}</div><div class="mute">teto {{ c.lim.teto_diario_centavos|real if c.lim else '—' }}</div></div>
 </div>
 
+{% set t = c.rec.total %}<h2>Receita e lucro: últimos {{ c.rec.dias }} dias fechados</h2>
+{% if c.rec.loja_lida_em is none %}<p class="mute">A loja ainda não foi lida: receita confirmada e lucro ficam em branco até lá.</p>{% elif c.rec.loja_velha %}<p><span class="pill aviso">desatualizada</span> A loja foi lida pela última vez em {{ c.rec.loja_lida_em[:16]|replace('T',' ') }}.</p>{% endif %}
+<div class="grade">
+<div class="cartao"><div class="r">Receita atribuída</div><div class="n">{{ t.atribuida|real }}</div><div class="mute">o que a plataforma diz · ROAS {{ t.roas_atribuido|roas }}</div></div>
+<div class="cartao"><div class="r">Receita confirmada</div><div class="n">{{ t.confirmada|real }}</div><div class="mute">pedidos pagos na loja · ROAS {{ t.roas_confirmado|roas }}</div></div>
+<div class="cartao"><div class="r">Lucro estimado</div><div class="n{% if t.lucro_estimado is not none and t.lucro_estimado < 0 %} bad{% endif %}">{{ t.lucro_estimado|real }}</div><div class="mute">{% if c.rec.margem_pct is none %}falta informar a margem do cliente{% else %}confirmada × margem de {{ '%g'|format(c.rec.margem_pct) }}% − gasto de {{ t.gasto|real }}{% endif %}</div></div>
+<div class="cartao"><div class="r">Página de destino</div><div class="n">{% if not c.pagina %}—{% elif not c.pagina.ok %}<span class="bad">fora do ar</span>{% elif c.pagina.motivo == 'lenta' %}<span class="aviso">lenta</span>{% else %}<span class="ok">no ar</span>{% endif %}</div><div class="mute">{% if c.pagina %}conferida {{ c.pagina.conferida_em[:16]|replace('T',' ') }}{% if c.pagina.tempo_ms %} · {{ c.pagina.tempo_ms }} ms{% endif %}{% else %}ainda não conferida{% endif %}</div></div>
+</div>
+<details><summary>Ver por campanha</summary>
+<table><tr><th>Campanha</th><th>Gasto</th><th>Atribuída</th><th>Confirmada</th><th>ROAS atribuído</th><th>ROAS confirmado</th><th>Lucro estimado</th></tr>
+{% for x in c.rec.campanhas %}<tr><td>{{ x.nome }}<br><span class="mute">{{ x.plataforma }}</span></td><td>{{ x.gasto|real }}</td><td>{{ x.atribuida|real }}</td><td>{{ x.confirmada|real }}</td><td>{{ x.roas_atribuido|roas }}</td><td>{{ x.roas_confirmado|roas }}</td><td>{{ x.lucro_estimado|real }}</td></tr>{% endfor %}</table>
+{% if c.rec.loja_lida_em %}<p class="mute">Fora da tabela: {{ t.organica|real }} de vendas sem anúncio{% if t.campanha_desconhecida %} e {{ t.campanha_desconhecida|real }} com etiqueta de campanha que não está na conta{% endif %}. Os últimos dias ainda podem mudar com venda atrasada e devolução.</p>{% endif %}</details>
+
 <h2>Esperando sua decisão ({{ c.pend|length }})</h2>
 {% if not c.pend %}<p class="mute">Nada pendente.</p>{% endif %}
 {% for p in c.pend %}<div class="cartao" style="margin-bottom:10px">

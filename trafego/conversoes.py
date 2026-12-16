@@ -21,6 +21,7 @@ from .relogio import Relogio, ler_iso
 
 LIMIAR_INFLADA = 1.5          # atribuída > 1,5 × confirmada em 7 dias -> aviso
 MINIMO_AVISO_CENTAVOS = 30_000  # abaixo de R$ 300 em 7 dias, não avisa (amostra pequena)
+LOJA_VELHA_H = 24  # sem ler a loja há mais que isso, a tela avisa que a receita confirmada está desatualizada
 PAGINA_LENTA_MS = 3000
 
 
@@ -42,10 +43,12 @@ def importar_pedidos(con: sqlite3.Connection, relogio: Relogio, loja, desde: str
             con.execute(
                 "INSERT INTO pedidos(id, criado_em, dia, valor_centavos, status, utm_source, utm_campaign, clique_id, "
                 "consentimento, email_sha256, atualizado_em, origem) VALUES (?,?,?,?,?,?,?,?,?,?,?,?) "
-                "ON CONFLICT(id) DO UPDATE SET status=excluded.status, atualizado_em=excluded.atualizado_em",
+                "ON CONFLICT(id) DO UPDATE SET status=excluded.status, consentimento=excluded.consentimento, "
+                "email_sha256=excluded.email_sha256, atualizado_em=excluded.atualizado_em",
                 (p["id"], p["criado_em"], p["criado_em"][:10], int(p["valor_centavos"]), p["status"],
                  p.get("utm_source"), p.get("utm_campaign"), p.get("clique_id"), 1 if p.get("consentimento") else 0,
-                 p.get("email_sha256"), agora, origem))
+                 # sem consentimento o hash do e-mail nem é guardado; consentimento retirado apaga o que havia
+                 p.get("email_sha256") if p.get("consentimento") else None, agora, origem))
         if novos or mudaram:
             auditar(con, relogio, "pedidos", {"novos": novos, "mudaram": mudaram, "desde": desde, "ate": ate})
         con.execute("COMMIT")
@@ -160,7 +163,7 @@ def conferir_pagina(con: sqlite3.Connection, relogio: Relogio, loja) -> dict:
 
 def resumo(con: sqlite3.Connection, desde: str, ate: str, margem_pct: float | None) -> dict:
     """Por campanha e no total: gasto, receita atribuída, receita confirmada, ROAS de cada uma e lucro estimado."""
-    camp = {}
+    camp, desconhecida = {}, 0
     for r in con.execute("SELECT e.plataforma, e.entidade_id, e.nome, COALESCE(SUM(m.gasto_centavos),0) g FROM entidades e "
                          "LEFT JOIN metricas_dia m ON m.plataforma=e.plataforma AND m.entidade_id=e.entidade_id "
                          "AND m.dia BETWEEN ? AND ? WHERE e.tipo='campanha' GROUP BY e.plataforma, e.entidade_id",
@@ -177,6 +180,8 @@ def resumo(con: sqlite3.Connection, desde: str, ate: str, margem_pct: float | No
         k = (r["utm_source"], r["utm_campaign"])
         if k in camp:
             camp[k]["confirmada"] = int(r["v"])
+        else:
+            desconhecida += int(r["v"])
     org = con.execute("SELECT COALESCE(SUM(valor_centavos),0) v FROM pedidos WHERE status='pago' AND dia BETWEEN ? AND ? "
                       "AND utm_campaign IS NULL", (desde, ate)).fetchone()["v"]
     for c in camp.values():
@@ -188,8 +193,26 @@ def resumo(con: sqlite3.Connection, desde: str, ate: str, margem_pct: float | No
     tot["roas_confirmado"] = round(tot["confirmada"] / tot["gasto"], 2) if tot["gasto"] else None
     tot["lucro_estimado"] = (int(tot["confirmada"] * margem_pct / 100) - tot["gasto"]) if margem_pct is not None else None
     tot["organica"] = int(org)
+    tot["campanha_desconhecida"] = desconhecida  # venda com etiqueta de campanha que não está na conta
     return {"desde": desde, "ate": ate, "margem_pct": margem_pct, "campanhas": sorted(camp.values(), key=lambda c: (c["plataforma"], c["campanha"])),
             "total": tot}
+
+
+def ultimos_dias(con: sqlite3.Connection, relogio: Relogio, margem_pct: float | None, dias: int = 7) -> dict:
+    """Os três números dos últimos `dias` dias FECHADOS (sem hoje), prontos para mostrar. O que não foi medido vira
+    None (aparece como "—"), nunca zero: sem loja lida não há receita confirmada nem lucro a afirmar."""
+    hoje = relogio.hoje()
+    desde, ate = (hoje - dt.timedelta(days=dias)).isoformat(), (hoje - dt.timedelta(days=1)).isoformat()
+    r = resumo(con, desde, ate, margem_pct)
+    lida = con.execute("SELECT MAX(atualizado_em) m FROM pedidos").fetchone()["m"]
+    tem_atrib = con.execute("SELECT 1 FROM receita_dia WHERE dia BETWEEN ? AND ? LIMIT 1", (desde, ate)).fetchone()
+    for c in [*r["campanhas"], r["total"]]:
+        if lida is None:
+            c.update(confirmada=None, roas_confirmado=None, lucro_estimado=None)
+        if not tem_atrib:
+            c.update(atribuida=None, roas_atribuido=None)
+    velha = lida is not None and (relogio.agora() - ler_iso(lida)).total_seconds() > LOJA_VELHA_H * 3600
+    return {**r, "dias": dias, "loja_lida_em": lida, "loja_velha": velha}
 
 
 def conferir_atribuicao(con: sqlite3.Connection, relogio: Relogio) -> list[str]:

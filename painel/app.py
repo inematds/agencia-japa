@@ -21,7 +21,7 @@ from fastapi import FastAPI, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
-from trafego import ciclo, controle, criacao, executor, ia, limites
+from trafego import ciclo, controle, conversoes, criacao, executor, ia, limites
 from trafego.base import (Bloqueado, abrir, cliente_cfg, conferir_cadeia, dir_clientes, dir_dados, gravar_json_atomico,
                           listar_clientes, relogio_padrao)
 
@@ -217,6 +217,8 @@ def _resumo_cliente(cid: str, rel) -> dict:
          "pend": pend, "ops": ops, "alertas": alertas, "snaps": snaps, "shadow": shadow,
          "gasto_hoje": sum(c["gasto_hoje"] for c in camps), "gasto_ontem": sum(c["gasto_ontem"] for c in camps),
          "conv_ontem": sum(c["conv_ontem"] for c in camps),
+         "rec": conversoes.ultimos_dias(con, rel, cfg.get("margem_pct")),
+         "pagina": con.execute("SELECT * FROM paginas ORDER BY id DESC LIMIT 1").fetchone(),
          "conteudo": ia.ler_conteudo(dir_clientes() / cid)}
     r.update(_criacoes(con, cid, cfg, lim, exp))
     abertas = {(o["plataforma"], o["entidade_id"]) for o in con.execute(
@@ -544,4 +546,5 @@ def fmt_real(c):
 
 
 env.filters["real"] = fmt_real
+env.filters["roas"] = ciclo._x
 env.filters["md"] = lambda t: html.escape(t)

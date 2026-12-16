@@ -184,5 +184,26 @@ class TestPainel(unittest.TestCase):
         self.assertIsNotNone(op)
         self.assertIn("ativação pedida", c.get("/clientes/SIM-A").text)
 
+    def test_tres_numeros_no_painel(self):
+        """Sem loja lida, a tela não inventa; com pedido pago, mostra a confirmada; o outro cliente não muda."""
+        import datetime as dt
+        from trafego.base import abrir
+        from trafego.relogio import RelogioReal, iso
+        n = self.cli("nei", "senha-do-nei-123")
+        pag = n.get("/clientes/SIM-B").text
+        self.assertIn("Receita confirmada", pag)
+        self.assertIn("A loja ainda não foi lida", pag)
+        rel = RelogioReal()
+        dia = (rel.hoje() - dt.timedelta(days=2)).isoformat()
+        con = abrir("SIM-A")
+        con.execute("INSERT INTO pedidos(id, criado_em, dia, valor_centavos, status, utm_source, utm_campaign, atualizado_em, origem) "
+                    "VALUES ('PNL-1',?,?,123456,'pago','google','1001',?,'simulado')", (dia + "T12:00:00-03:00", dia, iso(rel.agora())))
+        con.close()
+        pag = self.cli("cliente-a", "senha-cliente-a-1").get("/clientes/SIM-A").text
+        self.assertIn("R$ 1.234,56", pag)
+        self.assertNotIn("A loja ainda não foi lida", pag)
+        self.assertNotIn("R$ 1.234,56", n.get("/clientes/SIM-B").text)
+
+
 if __name__ == "__main__":
     unittest.main()

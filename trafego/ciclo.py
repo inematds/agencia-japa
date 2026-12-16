@@ -150,7 +150,45 @@ def avaliar_shadow(con: sqlite3.Connection, relogio: Relogio, dias: int = 3) -> 
 def _r(c: int | None) -> str:
     if c is None:
         return "—"
-    return f"R$ {c // 100:,}".replace(",", ".") + f",{c % 100:02d}"
+    sinal, c = ("-" if c < 0 else ""), abs(c)
+    return f"{sinal}R$ {c // 100:,}".replace(",", ".") + f",{c % 100:02d}"
+
+
+def _x(v: float | None) -> str:
+    """ROAS: quantos reais voltaram por real gasto (2,00x)."""
+    return "—" if v is None else f"{v:.2f}x".replace(".", ",")
+
+
+def _receita(con, relogio: Relogio, margem: float | None) -> list[str]:
+    r = conversoes.ultimos_dias(con, relogio, margem)
+    t = r["total"]
+    ls = [f"## Receita dos últimos {r['dias']} dias fechados ({r['desde']} a {r['ate']})", ""]
+    if r["loja_lida_em"] is None:
+        ls += ["Receita: **atribuída** (o que a plataforma diz) ≠ **confirmada** (o caixa) ≠ **lucro estimado**. "
+               "Sem os pedidos da loja importados, receita confirmada e lucro não são afirmados aqui.", ""]
+    if r["loja_velha"]:
+        ls += [f"> ⚠️ A loja foi lida pela última vez em {r['loja_lida_em'][:16].replace('T', ' ')}: "
+               "a receita confirmada está desatualizada.", ""]
+    ls += ["| Plataforma | Campanha | Gasto | Receita atribuída | Receita confirmada | ROAS atribuído | ROAS confirmado | Lucro estimado |",
+           "|---|---|---|---|---|---|---|---|"]
+    for c in r["campanhas"]:
+        ls.append(f"| {c['plataforma']} | {c['nome']} | {_r(c['gasto'])} | {_r(c['atribuida'])} | {_r(c['confirmada'])} | "
+                  f"{_x(c['roas_atribuido'])} | {_x(c['roas_confirmado'])} | {_r(c['lucro_estimado'])} |")
+    ls += [f"| **Total** | | **{_r(t['gasto'])}** | **{_r(t['atribuida'])}** | **{_r(t['confirmada'])}** | "
+           f"{_x(t['roas_atribuido'])} | {_x(t['roas_confirmado'])} | **{_r(t['lucro_estimado'])}** |", "",
+           "- **Atribuída:** o que a plataforma diz que vendeu. **Confirmada:** pedidos pagos na loja, sem devolvidos "
+           "nem cancelados. **ROAS:** receita dividida pelo gasto."]
+    if margem is None:
+        ls.append("- **Lucro estimado:** não calculado; falta a margem (`margem_pct`) no `cliente.json`.")
+    else:
+        ls.append(f"- **Lucro estimado:** confirmada × margem de {margem:g}% − gasto com anúncio. "
+                  "A margem é a informada pelo cliente; não é contabilidade.")
+    if r["loja_lida_em"] is not None:
+        ls.append(f"- Vendas sem anúncio no período, fora da tabela: {_r(t['organica'])}.")
+        if t["campanha_desconhecida"]:
+            ls.append(f"- Vendas com etiqueta de campanha que não está na conta, fora da tabela: {_r(t['campanha_desconhecida'])}.")
+        ls.append("- Os últimos dias ainda podem mudar: venda atrasada entra depois e devolução sai depois.")
+    return ls + [""]
 
 
 def relatorio(cliente_id: str, relogio: Relogio, dia: str | None = None, con=None) -> str:
@@ -186,9 +224,7 @@ def relatorio(cliente_id: str, relogio: Relogio, dia: str | None = None, con=Non
         linhas.append(f"| {e['plataforma']} | {e['nome']} | {e['status']} | {_r(e['orcamento_centavos'])} | {_r(g)} | {c:g} | {cpa} |")
     linhas.append(f"| **Total** | | | | **{_r(tot_g)}** | **{tot_c:g}** | {(_r(round(tot_g / tot_c)) if tot_c else '—')} |")
     linhas.append("")
-    linhas.append("Receita: **atribuída** (o que a plataforma diz) ≠ **confirmada** (o caixa) ≠ **lucro estimado**. "
-                  "Sem o caixa importado, nenhum desses números é afirmado aqui.")
-    linhas.append("")
+    linhas.extend(_receita(con, relogio, cfg.get("margem_pct")))
     linhas.append("## Operações do dia")
     ops = con.execute("SELECT * FROM operacoes WHERE substr(atualizada_em,1,10)=? ORDER BY id", (ontem.isoformat(),)).fetchall()
     if not ops:
