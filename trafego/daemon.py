@@ -1,7 +1,8 @@
 """Laço permanente do núcleo: a cada intervalo roda o ciclo de todos os clientes e grava um pulso.
 
 Em simulação na VPS (TRAFEGO_AVANCAR_RELOGIO=1), o relógio do simulador anda junto com o tempo real, para a
-operação de 48 h ser em tempo real. Uma falha num cliente não derruba os outros nem o laço.
+operação de 48 h ser em tempo real. O simulador só anda em horas inteiras: o laço acumula o tempo real e avança
+quando fecha uma hora (a sobra fica para o próximo ciclo). Uma falha num cliente não derruba os outros nem o laço.
 """
 from __future__ import annotations
 
@@ -46,8 +47,10 @@ def laco(intervalo: int, uma_vez: bool = False) -> int:
         ok, erros = True, []
         try:
             if avancar:
-                rel.avancar(round((t0 - ultimo) / 3600, 4))
-            ultimo = t0
+                horas = int((t0 - ultimo) // 3600)  # contrato do simulador: só hora inteira
+                if horas > 0:
+                    rel.avancar(horas)
+                    ultimo += horas * 3600
             for c in listar_clientes():
                 try:
                     r = ciclo.rodar(c, rel)

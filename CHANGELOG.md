@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## Não lançado
+- Correção: com o relógio simulado andando junto do tempo real, todo ciclo do laço falhava (`HTTP 400`), porque o
+  simulador só aceita horas inteiras. O laço agora acumula e avança de hora em hora. Teste novo: `test_daemon.py`.
+
 ## v0.3.0 — 15/12/2026
 - **Criação de campanha pausada (F1 da simulação completa, `PLANO-SIMULACAO-COMPLETA.md`)**, só no simulador:
   a IA escreve `clientes/<id>/criar/<slug>.json` (`trafego ia-campanha`); o código valida (teto por campanha,
