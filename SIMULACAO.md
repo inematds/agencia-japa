@@ -68,6 +68,10 @@ A senha `simulacao123` é pública de propósito: vale **só na simulação**. C
    campanha" abre a conta de cada uma. Os mesmos números estão no relatório. O que ainda
    não foi lido aparece como "—".
 
+11. **Pesquisa no Google (v0.5.0).** Aparece depois que uma campanha de Pesquisa criada pelo sistema está ligada (passo 9,
+   `pesquisa-google`) e já gastou. Abra "O que as pessoas digitaram": as buscas sem venda vêm marcadas. Quando uma passa
+   de R$ 30 sem vender, surge o cartão "Não aparecer mais para…", com Aprovar e Recusar.
+
 ## 4. Rodar a simulação na sua máquina (sem Docker, sem VPS)
 
 ```bash
@@ -110,9 +114,17 @@ conferir-fila                      # duplicadas=0 em_voo_sem_desfecho=0
 
 Criar usuário: `printf 'senha-com-12+\n' | python3 -m painel.usuarios add <nome> --papel admin` (ou `cliente:SIM-A`).
 
+Pesquisa no Google (v0.5.0):
+
+```bash
+pesquisa --cliente SIM-A --visao termo --ler     # buscas, do maior gasto ao menor (também: palavra, regiao)
+ajustes  --cliente SIM-A                         # sugestões e o estado de cada uma
+aprovar-ajuste --cliente SIM-A --ajuste 1 --hash <código> --usuario admin
+```
+
 ## 7. Provocar falhas (cenários do simulador)
 
-O simulador aceita cenários armados por `POST /__cenario` (só pela rede interna). Os 34 cenários do e2e rodam
+O simulador aceita cenários armados por `POST /__cenario` (só pela rede interna). Os 41 cenários do e2e rodam
 todos de uma vez, num mundo próprio, sem mexer na simulação que está no ar:
 
 ```bash
@@ -136,6 +148,10 @@ python3 -m trafego e2e --dias 30 --cenarios todos --semente 42
 | conversao-pagina-fora | alerta crítico e uma proposta de pausar por queda |
 | conversao-atribuicao-inflada, conversao-pixel-parado | avisar que a plataforma não bate com a loja |
 | conversao-pedidos-fora, conversao-devolucao | seguir operando sem a loja; tirar a venda devolvida da receita |
+| pesquisa-termos, pesquisa-gasto-pequeno | sugerir cortar a busca cara que não vende; calar quando há pouco dado |
+| pesquisa-negativa, pesquisa-timeout | aplicar uma vez só, conferir, e a busca parar de gastar no dia seguinte |
+| pesquisa-parar, pesquisa-sem-termos | Parar bloqueia o ajuste; relatório de buscas fora do ar não derruba a coleta |
+| pesquisa-palavra-lance | pausar palavra e mudar lance dentro do limite |
 | kill-switch, aprovacao-tipada, shadow, concorrencia | parar, aprovar e executar uma vez só, mesmo com várias mãos |
 
 ## 8. O que a simulação prova e o que ela não prova
@@ -151,6 +167,7 @@ Não prova:
   chave real é gravar respostas reais e comparar (`TORNAR-REAL.md`, passo 3);
 - quanto as plataformas atrasam para mostrar o gasto, nem o estouro real do orçamento diário;
 - que a Meta e o Google aceitam e casam as vendas enviadas (no simulador elas só são contadas);
+- que cortar uma busca melhora as vendas: no simulador o corte só muda onde o gasto aparece;
 - lucro de verdade: ele usa uma margem informada à mão, sem imposto, frete nem custo fixo;
 - resultado de negócio: os números da simulação são inventados.
 

@@ -401,7 +401,7 @@ def rodar(con: sqlite3.Connection, relogio: Relogio, cliente_id: str, ad, conta:
 
 def painel(con: sqlite3.Connection, relogio: Relogio, lim: dict | None) -> dict:
     d = regras(lim)["janela_dias"]
-    nomes = {x["entidade_id"]: x["nome"] for x in con.execute("SELECT entidade_id, nome FROM entidades WHERE plataforma='google' AND tipo='campanha'")}
+    nomes = {x["entidade_id"]: x["nome"].split(" [ij:")[0] for x in con.execute("SELECT entidade_id, nome FROM entidades WHERE plataforma='google' AND tipo='campanha'")}
     pal = {x["ref"]: dict(x) for x in con.execute("SELECT * FROM palavras ORDER BY negativa, texto")}
     neg = [p for p in pal.values() if p["negativa"]]
     termos = soma(con, relogio, "termo", d)

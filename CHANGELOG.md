@@ -1,5 +1,18 @@
 # CHANGELOG
 
+## v0.5.0 — 16/12/2026
+- **Google Pesquisa completo (F2 da simulação completa)**, só no simulador. O painel mostra para onde foi o dinheiro: o
+  que as pessoas digitaram, cada palavra-chave e cada região, e quanto foi gasto em buscas sem nenhuma venda.
+- Sugestões por regra fixa (sem IA), sempre com o clique de uma pessoa, em qualquer nível de autonomia: não aparecer mais
+  para uma busca que gastou R$ 30 ou mais em 14 dias sem vender, pausar palavra que gastou o dobro disso sem vender e
+  transformar em palavra a busca que vendeu 2 vezes. Recusou: só volta depois de 14 dias. Venceu sem resposta (72 h):
+  volta na leitura seguinte.
+- Pausar palavra e mudar lance (até 20% por vez, máximo de R$ 5,00) por pedido humano. Nenhum ajuste muda o orçamento.
+- Mesmas proteções das outras escritas: Parar, modo, limites aprovados, dado fresco, escritas do dia, leitura antes e
+  depois. Sem resposta da plataforma, o sistema lê e nunca reenvia às cegas.
+- Contrato do simulador v1.4 (`simulador/contrato/GOOGLE-v1.4.md`, tag `contrato-v1.4`), por autor separado; e2e com 41
+  cenários; o hash dos 30 dias continua `9dbaf4ff305597ed`.
+
 ## v0.4.0 — 16/12/2026
 - **Conversões e receita (F4 da simulação completa)**, só no simulador. O relatório e o painel mostram três números que
   nunca se misturam, nos últimos 7 dias fechados: receita **atribuída** (o que a plataforma diz), receita **confirmada**

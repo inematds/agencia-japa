@@ -181,7 +181,7 @@ Conferência:
 ```bash
 python3 -m unittest testes.unidade.test_nucleo testes.unidade.test_freio 2>&1 | tail -1     # → OK
 python3 -m trafego e2e --dias 30 --cenarios todos --semente 42 | tail -2
-# → cenarios=34/34 OK   (17 de falha + 10 de criação, do passo 6b, + 7 de conversão, do passo 6c)
+# → cenarios=41/41 OK   (17 de falha + 10 de criação, passo 6b, + 7 de conversão, 6c, + 7 de pesquisa, 6d)
 # → dias=30 operacoes=11 estados={"confirmada": 11} violacoes_de_limite=0 duplicadas=0 hash=9dbaf4ff305597ed
 ```
 O hash é o mesmo em qualquer máquina com a mesma semente: é a prova de que o resultado não depende de sorte.
@@ -260,6 +260,32 @@ Conferência:
 ```bash
 python3 -m unittest testes.unidade.test_conversoes testes.unidade.test_simulador_conversoes 2>&1 | tail -1   # → OK
 python3 -m trafego e2e --cenarios conversao --dias 0 | tail -1                                              # → cenarios=7/7 OK
+```
+
+### Passo 6d — Google Pesquisa completo (v0.5.0) 🤖
+
+Objetivo: ver em que buscas o dinheiro foi gasto e cortar, com um clique, as que não vendem.
+
+Prompt (dois agentes, como no passo 3):
+```
+Agente 1 (simulador): leia simulador/contrato/GOOGLE-v1.4.md e implemente as 4 consultas novas, a repartição por termo,
+palavra e região (que fecha com o total da campanha), o update de palavra e os 2 cenários. O e2e antigo mantém o hash.
+Escreva testes/unidade/test_simulador_google.py. Não leia trafego/ nem painel/.
+
+Agente 2 (sistema): leia o mesmo contrato. Escreva trafego/pesquisa.py (coletar a cada 6 h, sugerir por regra fixa,
+decidir por hash, executar com leitura antes e depois, nunca reenviar sem ler), palavras(), reparticao() e
+mudar_palavra() no adaptador Google, as tabelas pesquisa_dia, palavras e ajustes, o bloco no painel, os comandos da CLI
+e os 7 cenários de pesquisa. Todo ajuste espera uma pessoa, até em AL5.
+```
+
+Arquivos: `simulador/contrato/GOOGLE-v1.4.md`, `trafego/pesquisa.py`, `trafego/adaptadores/google.py`,
+`trafego/{ciclo,limites,cli,e2e}.py`, `trafego/esquema.sql`, `painel/app.py`, `painel/templates/cliente.html`,
+`testes/unidade/{test_pesquisa,test_simulador_google}.py`.
+
+Conferência:
+```bash
+python3 -m unittest testes.unidade.test_pesquisa testes.unidade.test_simulador_google 2>&1 | tail -1   # → OK
+python3 -m trafego e2e --cenarios pesquisa --dias 0 | tail -1                                         # → cenarios=7/7 OK
 ```
 
 ### Passo 7 — Carga e caos ⚙️
