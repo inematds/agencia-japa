@@ -20,6 +20,7 @@ São três lacunas conhecidas, que precisam ser fechadas **antes** do passo 3.
 | L1 | **Google: a chave de acesso (OAuth) vence em ~1 h** e o sistema não renova sozinho | sem renovar, a coleta do Google cai para AL3 uma hora depois | implementar a troca do `refresh_token` por `access_token` no `adaptadores/google.py` (com teste) e guardar `google_refresh_token`, `google_client_id` e `google_client_secret` no segredo do cliente |
 | L2 | **Não há comando para criar cliente real.** O `semear` só aceita clientes `SIM-*` | criar à mão funciona, mas é fácil errar o JSON | seguir o passo 2 com os modelos abaixo, ou criar `trafego novo-cliente` |
 | L3 | **Alertas só no painel.** O bot do Telegram não está ligado (V14) | um estouro de madrugada só aparece quando alguém abre o painel | ligar o bot (o simulador já tem o Telegram falso para testar) ou combinar quem olha o painel e quando |
+| L4 | **A loja real não está ligada.** O sistema lê pedidos só da loja simulada | sem os pedidos reais, receita confirmada e lucro ficam em "—" e nenhuma venda é enviada para a Meta ou o Google | escrever o adaptador da loja do cliente (`trafego/adaptadores/loja.py`) com o consentimento de cada comprador, e cadastrar `loja`, `pixel`, `acao_conversao` e `margem_pct` no `cliente.json` |
 
 ## Passo 0 — Preparar a instalação
 

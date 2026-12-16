@@ -63,6 +63,11 @@ A senha `simulacao123` é pública de propósito: vale **só na simulação**. C
    "Esperando sua decisão". Para a IA escrever uma campanha nova:
    `python3 -m trafego ia-campanha --cliente SIM-A --plataforma google --slug minha-campanha`.
 
+10. **Receita e lucro (v0.4.0).** No SIM-A, o bloco "Receita e lucro: últimos 7 dias fechados" mostra a receita que a
+   plataforma diz, a receita que a loja confirmou, o lucro estimado e se a página de venda está no ar. "Ver por
+   campanha" abre a conta de cada uma. Os mesmos números estão no relatório. O que ainda
+   não foi lido aparece como "—".
+
 ## 4. Rodar a simulação na sua máquina (sem Docker, sem VPS)
 
 ```bash
@@ -107,7 +112,7 @@ Criar usuário: `printf 'senha-com-12+\n' | python3 -m painel.usuarios add <nome
 
 ## 7. Provocar falhas (cenários do simulador)
 
-O simulador aceita cenários armados por `POST /__cenario` (só pela rede interna). Os 17 cenários do e2e rodam
+O simulador aceita cenários armados por `POST /__cenario` (só pela rede interna). Os 34 cenários do e2e rodam
 todos de uma vez, num mundo próprio, sem mexer na simulação que está no ar:
 
 ```bash
@@ -127,6 +132,10 @@ python3 -m trafego e2e --dias 30 --cenarios todos --semente 42
 | pausa-lenta | medir o gasto residual depois da pausa |
 | isolamento | o cliente A nunca lê nem escreve no B |
 | injecao-ia | texto malicioso nos dados não vira ação |
+| conversao-receita, conversao-dedup | separar atribuída, confirmada e lucro; enviar cada venda uma vez |
+| conversao-pagina-fora | alerta crítico e uma proposta de pausar por queda |
+| conversao-atribuicao-inflada, conversao-pixel-parado | avisar que a plataforma não bate com a loja |
+| conversao-pedidos-fora, conversao-devolucao | seguir operando sem a loja; tirar a venda devolvida da receita |
 | kill-switch, aprovacao-tipada, shadow, concorrencia | parar, aprovar e executar uma vez só, mesmo com várias mãos |
 
 ## 8. O que a simulação prova e o que ela não prova
@@ -141,6 +150,8 @@ Não prova:
 - que as APIs reais respondem igual ao simulador. O simulador saiu da documentação pública. O primeiro passo com
   chave real é gravar respostas reais e comparar (`TORNAR-REAL.md`, passo 3);
 - quanto as plataformas atrasam para mostrar o gasto, nem o estouro real do orçamento diário;
+- que a Meta e o Google aceitam e casam as vendas enviadas (no simulador elas só são contadas);
+- lucro de verdade: ele usa uma margem informada à mão, sem imposto, frete nem custo fixo;
 - resultado de negócio: os números da simulação são inventados.
 
 ## 9. Zerar a simulação

@@ -181,7 +181,7 @@ Conferência:
 ```bash
 python3 -m unittest testes.unidade.test_nucleo testes.unidade.test_freio 2>&1 | tail -1     # → OK
 python3 -m trafego e2e --dias 30 --cenarios todos --semente 42 | tail -2
-# → cenarios=27/27 OK   (17 de falha + 10 de criação, do passo 6b)
+# → cenarios=34/34 OK   (17 de falha + 10 de criação, do passo 6b, + 7 de conversão, do passo 6c)
 # → dias=30 operacoes=11 estados={"confirmada": 11} violacoes_de_limite=0 duplicadas=0 hash=9dbaf4ff305597ed
 ```
 O hash é o mesmo em qualquer máquina com a mesma semente: é a prova de que o resultado não depende de sorte.
@@ -234,6 +234,32 @@ Conferência:
 python3 -m unittest testes.unidade.test_criacao testes.unidade.test_simulador_criacao 2>&1 | tail -1   # → OK
 python3 -m trafego e2e --cenarios criacao --dias 0 | tail -1                                           # → cenarios=10/10 OK
 python3 -m trafego e2e --dias 30 --cenarios todos --semente 42 | tail -1                              # → … hash=9dbaf4ff305597ed
+```
+
+### Passo 6c — Conversões e receita (v0.4.0) 🤖
+
+Objetivo: saber se o anúncio vendeu, com a loja como verdade, e mostrar atribuída × confirmada × lucro separados.
+
+Prompt (dois agentes, como no passo 3):
+```
+Agente 1 (simulador): leia simulador/contrato/CONVERSOES-v1.3.md e implemente a loja, a página de destino, o valor
+atribuído, o recebimento de conversões com deduplicação e os 5 cenários novos. O e2e antigo mantém o mesmo hash.
+Escreva testes/unidade/test_simulador_conversoes.py.
+
+Agente 2 (sistema): leia o mesmo contrato. Escreva trafego/adaptadores/loja.py e trafego/conversoes.py (importar
+pedidos, guardar e enviar o hash do e-mail só com consentimento, enviar cada venda uma vez, vigiar a página, resumo de
+7 dias fechados em que o que não foi medido é None e não zero), valores() e enviar_conversoes() nos adaptadores, as
+tabelas pedidos, receita_dia e paginas, a seção de receita no relatório, o bloco no painel e os 7 cenários de conversão.
+```
+
+Arquivos: `simulador/contrato/CONVERSOES-v1.3.md`, `trafego/conversoes.py`, `trafego/adaptadores/loja.py`,
+`trafego/{ciclo,semear}.py`, `trafego/esquema.sql`, `painel/app.py`, `painel/templates/cliente.html`,
+`testes/unidade/{test_conversoes,test_simulador_conversoes}.py`.
+
+Conferência:
+```bash
+python3 -m unittest testes.unidade.test_conversoes testes.unidade.test_simulador_conversoes 2>&1 | tail -1   # → OK
+python3 -m trafego e2e --cenarios conversao --dias 0 | tail -1                                              # → cenarios=7/7 OK
 ```
 
 ### Passo 7 — Carga e caos ⚙️
