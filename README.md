@@ -6,7 +6,7 @@
 
 ## O que é
 
-**Você instala, num Docker, uma agência que cuida dos seus anúncios no Meta e no Google, e nenhum real a mais sai sem o seu sim.** O kit traz três coisas:
+**Você instala, no seu computador ou num servidor alugado, uma agência que cuida dos seus anúncios no Meta e no Google, e nenhum real a mais sai sem o seu sim.** O kit traz três coisas:
 
 - o motor: coleta os números a cada 5 minutos, julga cada anúncio com regras fixas e propõe a mudança;
 - o painel: você vê os clientes, aprova ou recusa cada proposta e para tudo com um botão;
@@ -17,6 +17,8 @@ Hoje ele roda só em simulação. Ligar nas contas reais é um passo seu, com as
 ## 📖 Guia de uso
 
 Guia completo (landing + passo a passo): **https://inematds.github.io/agencia-japa/guia/** · Construir do zero: [PLAYBOOK.md](PLAYBOOK.md)
+
+Não programa? O guia basta: ele traz o pedido pronto para colar na sua IA. Daqui para baixo é a parte técnica.
 
 ---
 
@@ -36,6 +38,9 @@ sempre dentro de limites que você aprovou. A IA sugere; **quem mexe no dinheiro
 |---|---|---|
 | VPS de teste (versão anterior, números parados até a próxima atualização) | https://japa.inema.club | `admin` / `simulacao123` (tudo) · `cliente` / `simulacao123` (só o SIM-A) |
 | Sua máquina | `operacao/demo-local.sh` → http://127.0.0.1:8710 | os mesmos |
+
+Na sua máquina, antes: `git clone https://github.com/inematds/agencia-japa && cd agencia-japa` e
+`pip install fastapi uvicorn jinja2 python-multipart`.
 
 A senha `simulacao123` vale só na simulação: com o modo real ligado, o painel recusa o login com ela.
 

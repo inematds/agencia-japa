@@ -13,7 +13,7 @@ A regra que não muda: **a passagem para real começa só lendo.** O cliente ent
 
 ## Antes de tudo: o que ainda falta no código
 
-São três lacunas conhecidas, que precisam ser fechadas **antes** do passo 3.
+São quatro lacunas conhecidas, que precisam ser fechadas **antes** do passo 3.
 
 | # | Lacuna | Por que importa | O que fazer |
 |---|---|---|---|
