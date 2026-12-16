@@ -34,3 +34,11 @@ Ao retomar/após compactação: ler goal.md → state.md → plan.md → fim de 
 - F4 parte 1 (1e922b9, local): simulador v1.3 (agente), `trafego/conversoes.py`, `adaptadores/loja.py`, valores()/enviar_conversoes() nos adaptadores, tabelas pedidos/receita_dia/paginas, ciclo passo 2b, semear (loja, pixel, acao_conversao, margem_pct=35, loja_token), 7 cenários `e2e --cenarios conversao` (todos OK após 2 correções)
 - unittest 184 OK; e2e 27/27 hash 9dbaf4ff305597ed com conversões ligadas
 - Falta F4: relatório com os 3 números, painel (cards receita/ROAS), teste LGPD (sem user_data sem consentimento) com fake, docs (README 3 idiomas, guia, SIMULACAO, PLAYBOOK 6c, TORNAR-REAL L4 loja real, CHANGELOG v0.4.0), revisão, push
+
+## 16/12 12:45 — F4 código e docs internos prontos; F2 em andamento
+- Nei (16/12): "pode seguir, termina a F4 e vai para as próximas". `main` = publicado (eda3fc2) até o vigia das 48 h terminar.
+- Pastas (worktrees): `agencia-japa-f4` (branch f4-conversoes, v0.4.0), `agencia-japa-f2` (f2-google, sobre a F4), `agencia-japa-sim` (sim-v1.4, agente separado).
+- F4: relatório e painel com 3 números, LGPD, 198 testes, 34/34, hash igual, carga e caos limpos. Falta: README 3 idiomas,
+  guia 3 idiomas, revisor, merge e push — SÓ depois de existir `CONTINUAR.resultado` na pasta principal (o vigia mexe em README/guia/VALIDACAO).
+- F2: contrato v1.4 (tag local), lado do sistema em `trafego/pesquisa.py` com 17 testes; falta juntar o simulador, rodar `e2e --cenarios pesquisa`, docs, revisor.
+- Codex (conta inematds, `~/.codex-2`) voltou a responder em 16/12: capa/banners do guia e imagens da F3 podem sair por ele.
