@@ -25,6 +25,8 @@ CENARIOS_CRIACAO = ["criacao-completa", "criacao-timeout", "criacao-parcial", "c
 # contrato v1.3 (F4): conversões e receita
 CENARIOS_CONVERSAO = ["conversao-receita", "conversao-dedup", "conversao-pagina-fora", "conversao-atribuicao-inflada",
                       "conversao-pixel-parado", "conversao-pedidos-fora", "conversao-devolucao"]
+CENARIOS_PESQUISA = ["pesquisa-termos", "pesquisa-negativa", "pesquisa-timeout", "pesquisa-parar", "pesquisa-palavra-lance",
+                     "pesquisa-sem-termos"]
 
 
 class Sim:
@@ -1284,11 +1286,13 @@ def main(a) -> int:
     if a.cenario:
         nomes = [a.cenario]
     elif a.cenarios == "todos":
-        nomes = CENARIOS + CENARIOS_CRIACAO + CENARIOS_CONVERSAO
+        nomes = CENARIOS + CENARIOS_CRIACAO + CENARIOS_CONVERSAO + CENARIOS_PESQUISA
     elif a.cenarios == "criacao":
         nomes = CENARIOS_CRIACAO
     elif a.cenarios == "conversao":
         nomes = CENARIOS_CONVERSAO
+    elif a.cenarios == "pesquisa":
+        nomes = CENARIOS_PESQUISA
     elif a.cenarios in ("", "nenhum"):
         nomes = []
     else:
