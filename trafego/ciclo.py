@@ -154,6 +154,11 @@ def _r(c: int | None) -> str:
     return f"{sinal}R$ {c // 100:,}".replace(",", ".") + f",{c % 100:02d}"
 
 
+def _n(v: float | None) -> str:
+    """Conversões com até 2 casas e vírgula (o Google devolve fração: 1,34)."""
+    return "—" if v is None else f"{round(v, 2):g}".replace(".", ",")
+
+
 def _x(v: float | None) -> str:
     """ROAS: quantos reais voltaram por real gasto (2,00x)."""
     return "—" if v is None else f"{v:.2f}x".replace(".", ",")
@@ -221,8 +226,8 @@ def relatorio(cliente_id: str, relogio: Relogio, dia: str | None = None, con=Non
         tot_g += g
         tot_c += c
         cpa = _r(round(g / c)) if c else "—"
-        linhas.append(f"| {e['plataforma']} | {e['nome']} | {e['status']} | {_r(e['orcamento_centavos'])} | {_r(g)} | {c:g} | {cpa} |")
-    linhas.append(f"| **Total** | | | | **{_r(tot_g)}** | **{tot_c:g}** | {(_r(round(tot_g / tot_c)) if tot_c else '—')} |")
+        linhas.append(f"| {e['plataforma']} | {e['nome']} | {e['status']} | {_r(e['orcamento_centavos'])} | {_r(g)} | {_n(c)} | {cpa} |")
+    linhas.append(f"| **Total** | | | | **{_r(tot_g)}** | **{_n(tot_c)}** | {(_r(round(tot_g / tot_c)) if tot_c else '—')} |")
     linhas.append("")
     linhas.extend(_receita(con, relogio, cfg.get("margem_pct")))
     linhas.append("## Operações do dia")

@@ -547,4 +547,5 @@ def fmt_real(c):
 
 env.filters["real"] = fmt_real
 env.filters["roas"] = ciclo._x
+env.filters["num"] = ciclo._n
 env.filters["md"] = lambda t: html.escape(t)

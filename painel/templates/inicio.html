@@ -19,7 +19,7 @@ Para retomar, digite <b>RETOMAR TUDO</b>: <input name="confirmacao"> <button cla
 <td><a href="/clientes/{{ c.id }}">{{ c.cfg.nome }}</a><br><span class="mute">{{ c.id }}</span></td>
 <td><span class="pill">{{ c.modo|upper }}</span></td>
 <td>{% if c.trava %}<span class="pill bad">PARADO</span>{% elif not c.lim_ok %}<span class="pill aviso">limites não aprovados</span>{% else %}<span class="pill ok">operando</span>{% endif %}</td>
-<td>{{ c.ativas }}</td><td>{{ c.gasto_hoje|real }}</td><td>{{ c.gasto_ontem|real }}</td><td>{{ '%g'|format(c.conv_ontem) }}</td>
+<td>{{ c.ativas }}</td><td>{{ c.gasto_hoje|real }}</td><td>{{ c.gasto_ontem|real }}</td><td>{{ c.conv_ontem|num }}</td>
 <td>{{ c.exp.total|real if c.exp else '—' }}</td><td>{{ c.lim.teto_diario_centavos|real if c.lim else '—' }}</td><td>{{ c.pend|length }}</td></tr>{% endfor %}
 </table>
 <h2>Parar tudo</h2>

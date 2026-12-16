@@ -157,5 +157,10 @@ class TestTresNumeros(Base):
         self.assertEqual([ciclo._r(x) for x in (-150, -5, 0, None)], ["-R$ 1,50", "-R$ 0,05", "R$ 0,00", "—"])
 
 
+class TestFormato(unittest.TestCase):
+    def test_conversoes_com_virgula(self):
+        self.assertEqual([ciclo._n(x) for x in (1.3385, 2.0, 0, None)], ["1,34", "2", "0", "—"])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -11,7 +11,7 @@ Para retomar, digite <b>RETOMAR {{ c.id }}</b>: <input name="confirmacao"> <butt
 <div class="grade">
 <div class="cartao"><div class="r">Gasto hoje</div><div class="n">{{ c.gasto_hoje|real }}</div></div>
 <div class="cartao"><div class="r">Gasto ontem</div><div class="n">{{ c.gasto_ontem|real }}</div></div>
-<div class="cartao"><div class="r">Conversões ontem</div><div class="n">{{ '%g'|format(c.conv_ontem) }}</div></div>
+<div class="cartao"><div class="r">Conversões ontem</div><div class="n">{{ c.conv_ontem|num }}</div></div>
 <div class="cartao"><div class="r">Pior caso por dia</div><div class="n">{{ c.exp.total|real if c.exp else '—' }}</div><div class="mute">teto {{ c.lim.teto_diario_centavos|real if c.lim else '—' }}</div></div>
 </div>
 
@@ -70,7 +70,7 @@ Para retomar, digite <b>RETOMAR {{ c.id }}</b>: <input name="confirmacao"> <butt
 {% for x in c.camps %}<tr><td>{{ x.plataforma }}</td><td>{{ x.nome }}<br><span class="mute">{{ x.entidade_id }}</span></td>
 <td>{% if x.status == 'ATIVO' %}<span class="pill ok">ativa</span>{% elif x.status == 'PAUSADO' %}<span class="pill">pausada</span>{% else %}<span class="pill bad">{{ x.status|lower }}</span>{% endif %}
 {% if x.congelada %}<span class="pill aviso">mudou por fora</span>{% endif %}</td>
-<td>{{ x.orcamento_centavos|real }}</td><td>{{ x.gasto_hoje|real }}</td><td>{{ x.gasto_ontem|real }}</td><td>{{ '%g'|format(x.conv_ontem) }}</td>
+<td>{{ x.orcamento_centavos|real }}</td><td>{{ x.gasto_hoje|real }}</td><td>{{ x.gasto_ontem|real }}</td><td>{{ x.conv_ontem|num }}</td>
 <td>{% if x.status == 'PAUSADO' and not x.congelada and pode_aprovar and not c.trava %}{% if x.ativar_pendente %}<span class="mute">ativação pedida</span>{% else %}<form class="inline" method="post" action="/clientes/{{ c.id }}/ativar/{{ x.plataforma }}/{{ x.entidade_id }}"><input type="hidden" name="csrf" value="{{ s.csrf }}"><button class="sec">pedir para ativar</button></form>{% endif %}{% endif %}
 {% if x.congelada and s.p == 'admin' %}<form class="inline" method="post" action="/clientes/{{ c.id }}/liberar/{{ x.plataforma }}/{{ x.entidade_id }}"><input type="hidden" name="csrf" value="{{ s.csrf }}"><button class="sec">liberar</button></form>{% endif %}</td></tr>{% endfor %}
 </table>
