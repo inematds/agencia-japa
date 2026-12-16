@@ -56,7 +56,7 @@ A senha `simulacao123` é pública de propósito: vale **só na simulação**. C
 6. **Relatório.** "Relatório" mostra o dia em markdown, com a marca SIMULADO.
 7. **Operação.** Em `/operacao`: pulso do núcleo, cadeia de auditoria (hash), alertas.
 8. Saia e entre como `cliente`: só o SIM-A aparece. Tentar abrir `/clientes/SIM-B` dá 403.
-9. **Criar uma campanha (v0.3.0; na simulação local hoje, no painel de teste depois de 16/12/2026).** No SIM-A, bloco "Campanhas para criar": há dois arquivos de exemplo
+9. **Criar uma campanha (v0.3.0; por enquanto só na simulação local).** No SIM-A, bloco "Campanhas para criar": há dois arquivos de exemplo
    (`serum-meta` e `pesquisa-google`). Clique em "Preparar para aprovar", abra "Ver o que será criado" (anúncios,
    público ou palavras-chave, link e a conta "se ativar, o pior caso do dia fica em R$ X de R$ Y") e aprove.
    No próximo ciclo a campanha aparece na tabela **pausada**. Para ligar, "pedir para ativar" e aprove o pedido em
@@ -166,7 +166,8 @@ Prova, medido na VPS7 (detalhes em `VALIDACAO.md`):
 - 17/17 cenários de falha (e, na máquina local, os 10 de criação de campanha da v0.3.0: 27/27);
 - 30 dias acelerados com 2 clientes: nenhum limite furado, nenhuma operação duplicada, mesmo hash da máquina local;
 - parada pelo painel, backup e restauração, queda no meio, isolamento, núcleo sem internet;
-- 48 h de operação contínua (em medição até 16/12/2026).
+- **ainda não provado:** 48 h de operação contínua. A medição de 14 a 16/12/2026 foi reprovada (nenhum ciclo válido, por um
+  erro no relógio da simulação); a correção está feita e a medição precisa ser repetida.
 
 Não prova:
 - que as APIs reais respondem igual ao simulador. O simulador saiu da documentação pública. O primeiro passo com

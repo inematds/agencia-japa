@@ -50,7 +50,7 @@ cat <<TXT
   Painel:   http://127.0.0.1:$PP
   Admin:    admin   / simulacao123   (aprova, para, retoma, muda autonomia)
   Cliente:  cliente / simulacao123   (só vê o SIM-A)
-  Ciclo do núcleo a cada $INT s; cada ciclo avança o relógio simulado. Logs em $D/logs/. Ctrl+C para parar.
+  Ciclo do núcleo a cada $INT s; o relógio simulado anda 1 h a cada hora real. Logs em $D/logs/. Ctrl+C para parar.
 
 TXT
 wait

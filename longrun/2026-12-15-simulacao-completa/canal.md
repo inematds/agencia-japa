@@ -39,3 +39,24 @@ Travas: VPS7 intocada até ~16/12 16:21 UTC (48 h); nada real; simulador e adapt
 - Monitor de página: propor pausar só na QUEDA (transição ok→fora), senão uma proposta por ciclo (chave muda com o snapshot).
 - curl é barrado pelo gancho context-mode: usar python urllib.
 - Lucro estimado sai negativo com margem 35% e ROAS ~2: é realista, não é bug.
+
+## 2026-12-16 ~13:30 — o que eu precisaria se o histórico sumisse
+
+Onde está:
+- Código novo no worktree `~/projetos/agencia-japa-f2`, branch `f3-criativos` (contém F4 v0.4.0 + F2 v0.5.0 + F3 v0.6.0 + a correção
+  do vigia). `~/projetos/agencia-japa-f4` só tem a F4 (já contida no outro). Publicar = merge no `main` da pasta principal + push SSH.
+- Módulos: `trafego/conversoes.py` (`ultimos_dias`), `trafego/pesquisa.py` (tabela `ajustes`), `trafego/criativos.py`. Cenários por
+  grupo: `e2e --cenarios criacao|conversao|pesquisa|criativo`.
+- Corpo do guia: `~/projetos/output/agencia-japa-guia/corpo.{pt,en,es}.html` (montado pela skill projetos-landing-guia).
+
+Fatos:
+- 48 h na VPS7 REPROVADAS (0% de ciclos válidos: relógio em fração de hora). Corrigido no main (d6a47c5). Refazer as 48 h e atualizar
+  a VPS7 esperam o ok do Nei. Lição: depois da 1ª hora, `trafego saude --janela 1h` tem de dar ≥ 95%. "healthy" não prova ciclo.
+- Nei, 16/12: "pode seguir, termina a F4 e vai para as próximas". Codex inematds liberado.
+- O Nei NÃO respondeu ainda: gerar 1 imagem real para testar `gerar-criativos` (a permissão foi negada; não contornar).
+
+Aprendizados:
+- Codex gera imagem em modo `-s read-only`; a imagem fica em `$CODEX_HOME/generated_images/<thread_id>/`; o thread_id sai no `--json`.
+- Termo de pesquisa sem venda só vira sugestão com ≥ R$ 30 em 14 dias: com R$ 60/dia é preciso armar `termo-ruim` para ver no teste.
+- Sugestão vencida ≠ recusada. Aprovação de imagem vale para os bytes. Painel monta `clientes/` só leitura na VPS.
+- Tela para conferir: scratchpad/tela.py (Mundo + TestClient → HTML → chromium --headless, pasta ~/snap/chromium/common/).

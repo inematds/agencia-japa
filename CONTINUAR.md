@@ -3,6 +3,14 @@
 > Sessão nova chamada pelo vigia `continua` quando as 48 h de operação na VPS7 fecharam (`operacao/soak_pronto.sh` → pronto).
 > Faça SÓ o que está em "Tarefa do vigia". Endereço da VPS em `operacao/alvo.env` (fora do git; nunca escrever no git).
 
+## ESTADO EM 16/12/2026: S3 REPROVADO, aguarda o ok do Nei
+
+48 h medidas: `ciclos_validos=0.0%` (causa e prova em `VALIDACAO.md`, seção "S3 — 48 h"). Correção já no `main`, a VPS7
+ainda não. S8 (reboot), v0.3.0 na VPS7 e troca dos textos do guia/README NÃO foram feitos: dependem do S3 passar.
+Com o ok do Nei: (1) `operacao/instalar.sh`; (2) regravar `dados/soak_inicio` com a hora UTC; (3) depois de 1 h,
+`trafego saude --janela 1h` tem de dar ≥95%, senão parar; (4) registrar de novo no `continua`; (5) 48 h depois,
+"Tarefa do vigia" abaixo. O guia e os READMEs ainda dizem que a medição termina em 16/12: acertar a data nessa hora.
+
 ## Execução longa em curso: simulação completa (15/12/2026)
 
 Nei: "seria tudo feito inicialmente no simulador ok" → "certo então faça tudo" → "explique bem no guia e no readme".

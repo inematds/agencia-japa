@@ -20,17 +20,35 @@ Tudo abaixo foi provado **contra o simulador**, não contra Meta/Google reais. O
 |---|---|---|
 | S1 | serviços | `nucleo healthy · painel healthy · simulador healthy` |
 | S2 | e2e completo dentro do contêiner `nucleo` | `cenarios=17/17 OK` · `dias=30 operacoes=11 violacoes_de_limite=0 duplicadas=0 hash=9dbaf4ff305597ed` (mesmo hash do local) |
-| S3 | 48 h em tempo real | **em andamento** desde 2026-12-14T16:21:00Z (recomeçou com a versão aprovada pela auditoria); o vigia `continua` mede e grava aqui |
+| S3 | 48 h em tempo real | **reprovado** em 16/12/2026: `ciclos_validos=0.0%` (o mínimo é 95%). Detalhe na seção "S3 — 48 h" |
 | S4 | botão PARAR do painel, por HTTPS | `ativas_antes=4 ativas_depois=0 segundos=0.6 painel_mostra_parado=True`; executar sob trava → `BLOQUEADO kill_switch` (cenário `kill-switch`) |
 | S5 | isolamento | `token_A_na_conta_B=negado ops_de_outro_cliente=0 banco_trocado=recusado`; painel 403 entre clientes (testes) |
 | S6 | backup e restauração | `hash_ledger` idêntico antes e depois (SIM-A `2cd542d8…`, SIM-B `b18735cb…`), `cadeia_auditoria=OK`; sem a chave o arquivo não abre |
 | S7 | `kill` do núcleo e do painel, `up -d` | 3 healthy de novo · `duplicadas=0 em_voo_sem_desfecho=0` |
-| S8 | reinício da máquina | **não validado**: aguarda autorização do Nei |
+| S8 | reinício da máquina | **não feito**: autorizado pelo Nei em 14/12; espera o S3 passar |
 | S9 | núcleo sem saída para a internet | rede `interna` com `Internal=true`; `urlopen(example.com)` → `URLError` |
 | S10 | vizinhos intactos | `faltando=0 reinicios_terceiros=0`; `nginx -t` ok; painel só em `127.0.0.1:8710` |
 | S11 | nada real chamado | núcleo sem rota de saída (S9); adaptadores só com URL do simulador e `TRAFEGO_PERMITE_REAL` desligado |
 | S12 | segredos | `auditar-segredos` → `ocorrencias=0`; histórico git sem endereço de servidor |
 | — | memória | núcleo 16 MB, painel 39 MB, simulador 14 MB (limites 256/192/160) |
+
+## S3 — 48 h (14/12 16:21Z a 16/12 16:21Z, v0.1.0 na VPS7): REPROVADO
+
+```
+janela=48h ciclos=576 esperados~576 ciclos_validos=0.0% reinicios=0
+nucleo healthy · painel healthy · simulador healthy
+nucleo 15.86MiB/256MiB · painel 30.87MiB/192MiB · simulador 13.89MiB/160MiB
+duplicadas=0 em_voo_sem_desfecho=0
+faltando=0 reinicios_terceiros=0
+```
+
+Os serviços ficaram de pé, mas nenhum ciclo das 48 h trabalhou: o laço pedia ao simulador para avançar 0,083 h por
+ciclo, o simulador só aceita horas inteiras e respondia `HTTP 400`, e o ciclo parava antes de coletar. Por isso
+`duplicadas=0` desta janela não prova nada sobre a operação contínua. O defeito é do relógio simulado.
+
+Correção em `trafego/daemon.py` (acumula o tempo e avança de hora em hora), só no repositório: a VPS7 segue com a
+versão antiga. Prova local: `testes/unidade/test_daemon.py` roda 576 ciclos do laço contra o simulador, com tempo
+acelerado; reprova sem a correção e passa com ela (≥95% válidos). Isso não substitui as 48 h reais, que precisam ser refeitas.
 
 ## Falhas achadas durante a validação (corrigidas)
 Ver `FALHAS.md`: exposição ignorava a própria operação; cópia de banco sem WAL; portão de dados velhos com relógio no

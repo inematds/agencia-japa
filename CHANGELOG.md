@@ -9,6 +9,8 @@
   "falta gerar" com o motivo e o resto segue. O Codex roda isolado: só leitura, sem config, sem MCP e sem chaves.
   A geração real por esse comando ainda não foi testada de ponta a ponta.
 - Vídeo fica de fora: o contrato do simulador não tem envio de vídeo. e2e com 44 cenários; mesmo hash.
+- Correção: com o relógio simulado andando junto do tempo real, todo ciclo do laço falhava (`HTTP 400`), porque o
+  simulador só aceita horas inteiras. O laço agora acumula e avança de hora em hora. Teste novo: `test_daemon.py`.
 
 ## v0.5.0 — 16/12/2026
 - **Google Pesquisa completo (F2 da simulação completa)**, só no simulador. O painel mostra para onde foi o dinheiro: o
@@ -38,6 +40,7 @@
   34 cenários; o hash dos 30 dias continua `9dbaf4ff305597ed`.
 - Corrigido: valor negativo pequeno saía errado no relatório (−R$ 1,50 aparecia como R$ -2,50); tabelas do painel rolam
   no celular; conversões com vírgula e até 2 casas.
+
 
 ## v0.3.0 — 15/12/2026
 - **Criação de campanha pausada (F1 da simulação completa, `PLANO-SIMULACAO-COMPLETA.md`)**, só no simulador:
