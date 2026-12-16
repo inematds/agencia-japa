@@ -27,6 +27,7 @@ CENARIOS_CONVERSAO = ["conversao-receita", "conversao-dedup", "conversao-pagina-
                       "conversao-pixel-parado", "conversao-pedidos-fora", "conversao-devolucao"]
 CENARIOS_PESQUISA = ["pesquisa-termos", "pesquisa-gasto-pequeno", "pesquisa-negativa", "pesquisa-timeout", "pesquisa-parar", "pesquisa-palavra-lance",
                      "pesquisa-sem-termos"]
+CENARIOS_CRIATIVO = ["criativo-fluxo", "criativo-trocado", "criativo-falta-gerar"]
 
 
 class Sim:
@@ -1232,6 +1233,76 @@ def c_pesquisa_sem_termos(m):
     return ok, f"linhas={antes}->{depois} avisos={av} coleta={r['pesquisa']['coleta']}"
 
 
+# ------------------------------------------------------------------ criativos (F3)
+
+PNG = b"\x89PNG\r\n\x1a\n"
+
+
+def _spec_com_imagem(c, imagem):
+    from .base import dir_clientes, gravar_json_atomico
+    d = dir_clientes() / c / "criar"
+    spec = json.loads((d / "serum-meta.json").read_text())
+    spec["nome"] = "SIMULADO Loja A — teste de imagem"
+    spec["anuncios"] = [{**spec["anuncios"][0], "imagem": imagem}]
+    gravar_json_atomico(d / "com-imagem.json", spec)
+
+
+def c_criativo_fluxo(m):
+    """Pedir -> gerar -> sem aprovação não entra -> aprovar -> anúncio criado -> o gasto aparece na imagem."""
+    from . import criativos
+    from .base import cliente_cfg
+    c = "SIM-A"
+    _preparar(m, c, 1)
+    con = m.con(c)
+    i = criativos.pedir(con, m.rel, cliente_cfg(c), "frasco", "frasco de sérum sobre pedra clara", "quadrado", "nei")["criativo"]
+    r = criativos.gerar(con, m.rel, c, i, motor=lambda pedido, formato, destino: destino.write_bytes(PNG + b"v1"))
+    _spec_com_imagem(c, r["arquivo"])
+    antes = _criacao(m, c, "com-imagem")["estado"]
+    sha = con.execute("SELECT sha256 s FROM criativos WHERE id=?", (i,)).fetchone()["s"]
+    criativos.decidir(con, m.rel, c, i, sha, "nei", "aprovado", ["nei"])
+    p = _criacao(m, c, "com-imagem")
+    st = _executar_criacao(m, c, p["criacao"])
+    _preparar(m, c, 3)
+    _op_aprovada(m, c, "meta", _criacao_row(m, c, p["criacao"])["campanha_id"], "ativar")
+    m.executar_aprovadas(c)
+    _dias(m, c, 2)
+    x = next(x for x in criativos.listar(con, m.rel) if x["id"] == i)
+    con.close()
+    ok = antes == "invalida" and st == "criada" and x["anuncios"] == 1 and x["gasto"] > 0
+    return ok, f"sem_aprovar={antes} depois={st} anuncios={x['anuncios']} gasto={x['gasto']} cliques={x['cliques']}"
+
+
+def c_criativo_trocado(m):
+    """Arquivo trocado depois de aprovado: a criação já aprovada é recusada antes de qualquer chamada."""
+    from .base import dir_clientes
+    c = "SIM-A"
+    _preparar(m, c, 1)
+    p = _criacao(m, c, "serum-meta")
+    (dir_clientes() / c / "criativos" / "serum-1.png").write_bytes(PNG + b"outra")
+    st = _executar_criacao(m, c, p["criacao"])
+    n = len(_sim_criadas(m, c))
+    return st == "falhou" and n == 0, f"estado={st} campanhas_criadas={n} motivo={_criacao_row(m, c, p['criacao'])['motivo'][:80]}"
+
+
+def c_criativo_falta_gerar(m):
+    """Gerador fora: o item fica 'falta gerar' com motivo, a campanha sem essa imagem segue, e gerar depois funciona."""
+    from . import criativos
+    from .base import cliente_cfg
+
+    def fora(*_):
+        raise RuntimeError("limite de uso do Codex")
+    c = "SIM-A"
+    _preparar(m, c, 1)
+    con = m.con(c)
+    i = criativos.pedir(con, m.rel, cliente_cfg(c), "frasco", "frasco de sérum sobre pedra clara", "vertical", "nei")["criativo"]
+    r1 = criativos.gerar(con, m.rel, c, i, motor=fora)
+    outra = _executar_criacao(m, c, _criacao(m, c, "serum-meta")["criacao"])
+    r2 = criativos.gerar(con, m.rel, c, i, motor=lambda pedido, formato, destino: destino.write_bytes(PNG + b"ok"))
+    con.close()
+    ok = (r1["estado"], r1["motivo"], outra, r2["estado"]) == ("falta_gerar", "limite de uso do Codex", "criada", "pronto")
+    return ok, f"1a={r1['estado']} ({r1['motivo']}) outra_campanha={outra} 2a={r2['estado']}"
+
+
 FUNCOES = {"token-expirado": c_token_expirado, "anuncio-rejeitado": c_anuncio_rejeitado,
            "conversao-atrasada": c_conversao_atrasada, "estouro-diario": c_estouro,
            "limite-frequencia": c_limite_frequencia, "timeout-pos-escrita": c_timeout, "deriva": c_deriva,
@@ -1251,7 +1322,9 @@ FUNCOES = {"token-expirado": c_token_expirado, "anuncio-rejeitado": c_anuncio_re
            "conversao-devolucao": c_conversao_devolucao,
            "pesquisa-termos": c_pesquisa_termos, "pesquisa-negativa": c_pesquisa_negativa,
            "pesquisa-timeout": c_pesquisa_timeout, "pesquisa-gasto-pequeno": c_pesquisa_gasto_pequeno, "pesquisa-parar": c_pesquisa_parar,
-           "pesquisa-palavra-lance": c_pesquisa_palavra_e_lance, "pesquisa-sem-termos": c_pesquisa_sem_termos}
+           "pesquisa-palavra-lance": c_pesquisa_palavra_e_lance, "pesquisa-sem-termos": c_pesquisa_sem_termos,
+           "criativo-fluxo": c_criativo_fluxo, "criativo-trocado": c_criativo_trocado,
+           "criativo-falta-gerar": c_criativo_falta_gerar}
 
 
 def rodar_cenarios(nomes, semente=42) -> list[tuple[str, bool, str]]:
@@ -1306,13 +1379,15 @@ def main(a) -> int:
     if a.cenario:
         nomes = [a.cenario]
     elif a.cenarios == "todos":
-        nomes = CENARIOS + CENARIOS_CRIACAO + CENARIOS_CONVERSAO + CENARIOS_PESQUISA
+        nomes = CENARIOS + CENARIOS_CRIACAO + CENARIOS_CONVERSAO + CENARIOS_PESQUISA + CENARIOS_CRIATIVO
     elif a.cenarios == "criacao":
         nomes = CENARIOS_CRIACAO
     elif a.cenarios == "conversao":
         nomes = CENARIOS_CONVERSAO
     elif a.cenarios == "pesquisa":
         nomes = CENARIOS_PESQUISA
+    elif a.cenarios == "criativo":
+        nomes = CENARIOS_CRIATIVO
     elif a.cenarios in ("", "nenhum"):
         nomes = []
     else:

@@ -19,7 +19,7 @@ import re
 import sqlite3
 from pathlib import Path
 
-from . import controle, limites
+from . import controle, criativos, limites
 from .adaptadores.base import ErroIncerto, ErroPermissao, ErroPlataforma, ErroToken
 from .base import Bloqueado, alertar, auditar, dir_clientes, validar_id
 from .relogio import Relogio, iso, ler_iso
@@ -58,6 +58,16 @@ def _txt(x, maximo: int) -> bool:
 def _dominio(url: str) -> str | None:
     m = re.fullmatch(r"https://([a-z0-9.-]+)(/[^\s]*)?", url or "", re.I)
     return m.group(1).lower() if m else None
+
+
+def frases_proibidas(textos: list, cfg: dict) -> list[str]:
+    e = []
+    for t in textos:
+        tl = str(t).lower()
+        for p in (x.lower().strip() for x in (*FRASES_PROIBIDAS, *cfg.get("frases_proibidas", []))):
+            if re.search(r"(?<!\w)" + re.escape(p) + r"(?!\w)", tl):  # palavra inteira: "cura" não bate em "procura"
+                e.append(f"frase proibida pela política de anúncios: '{p}' em \"{str(t)[:60]}\"")
+    return e
 
 
 def validar_spec(spec: dict, cfg: dict, lim: dict) -> list[str]:
@@ -146,13 +156,7 @@ def validar_spec(spec: dict, cfg: dict, lim: dict) -> list[str]:
                 e.append(f"anúncio {i}: de 2 a 4 descrições, cada uma até 90 caracteres")
             else:
                 textos += desc
-    proibidas = [p.lower() for p in (*FRASES_PROIBIDAS, *cfg.get("frases_proibidas", []))]
-    for t in textos:
-        tl = str(t).lower()
-        for p in proibidas:  # palavra inteira: "cura" não bate em "procura"
-            if re.search(r"(?<!\w)" + re.escape(p.strip()) + r"(?!\w)", tl):
-                e.append(f"frase proibida pela política de anúncios: '{p.strip()}' em \"{str(t)[:60]}\"")
-    return e
+    return e + frases_proibidas(textos, cfg)
 
 
 # ------------------------------------------------------------------ plano de peças
@@ -278,7 +282,7 @@ def preparar(con: sqlite3.Connection, relogio: Relogio, cliente_id: str, slug: s
         raise Bloqueado("especificacao_inexistente", 2)
     spec = json.loads(p.read_text(encoding="utf-8"))
     cfg, lim = _cfg_lim(con, cliente_id)
-    erros = validar_spec(spec, cfg, lim)
+    erros = validar_spec(spec, cfg, lim) or criativos.conferir_uso(con, cliente_id, spec)
     if erros:
         return {"estado": "invalida", "erros": erros}
     h = hash_spec(spec)
@@ -428,7 +432,8 @@ def _executar(con, relogio, cliente_id, criacao_id, ad, conta) -> str:
     spec = json.loads(c["spec_json"])
     if hash_spec(spec) != c["spec_hash"]:
         raise Bloqueado("BLOQUEADO hash", 3)
-    erros = validar_spec(spec, cfg, lim)  # limites podem ter mudado depois da aprovação
+    # limites ou imagem podem ter mudado depois da aprovação
+    erros = validar_spec(spec, cfg, lim) or criativos.conferir_uso(con, cliente_id, spec)
     if erros:
         con.execute("BEGIN IMMEDIATE")
         _mudar(con, relogio, criacao_id, "falhou", "invalida_agora: " + "; ".join(erros)[:300])
@@ -490,6 +495,9 @@ def _executar(con, relogio, cliente_id, criacao_id, ad, conta) -> str:
         elif peca["tipo"] == "anuncio":
             _gravar_entidade(con, relogio, plat, conta, achada, "anuncio", peca["nome"], ids["campanha"], "ATIVO",
                              None, None, c["modo_dados"])
+            img = spec["anuncios"][int(peca["passo"].removeprefix("anuncio")) - 1].get("imagem")
+            if img:
+                criativos.registrar_uso(con, plat, achada, img, criacao_id)
         auditar(con, relogio, "criacao_peca", {"criacao": criacao_id, "passo": peca["passo"], "id": achada})
         con.execute("COMMIT")
     # leitura de volta: a campanha tem de estar PAUSADA

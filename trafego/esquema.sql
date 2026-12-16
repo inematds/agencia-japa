@@ -254,3 +254,29 @@ CREATE TABLE IF NOT EXISTS ajustes (            -- mudança na Pesquisa: sempre 
   plataforma_id TEXT,
   motivo TEXT
 );
+
+-- F3: biblioteca de criativos (imagens), com versão, aprovação e ligação com o anúncio que usou
+CREATE TABLE IF NOT EXISTS criativos (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  slug TEXT NOT NULL,
+  versao INTEGER NOT NULL,
+  formato TEXT NOT NULL CHECK (formato IN ('quadrado','vertical','paisagem','livre')),
+  pedido TEXT NOT NULL,                  -- o que a imagem deve mostrar
+  estado TEXT NOT NULL CHECK (estado IN ('falta_gerar','pronto','aprovado','recusado')),
+  origem TEXT NOT NULL,                  -- codex | enviado | exemplo
+  arquivo TEXT UNIQUE,
+  sha256 TEXT,                           -- dos bytes aprovados: trocar o arquivo depois desfaz a aprovação
+  motivo TEXT,
+  criado_em TEXT NOT NULL,
+  decidido_em TEXT,
+  decidido_por TEXT,
+  UNIQUE (slug, versao)
+);
+
+CREATE TABLE IF NOT EXISTS criativo_uso (
+  criativo_id INTEGER NOT NULL REFERENCES criativos(id),
+  plataforma TEXT NOT NULL,
+  anuncio_id TEXT NOT NULL,
+  criacao_id INTEGER NOT NULL,
+  PRIMARY KEY (plataforma, anuncio_id)
+);

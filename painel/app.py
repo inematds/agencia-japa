@@ -18,10 +18,10 @@ import time
 from pathlib import Path
 
 from fastapi import FastAPI, Form, HTTPException, Request
-from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
-from trafego import ciclo, controle, conversoes, criacao, executor, ia, limites, pesquisa
+from trafego import ciclo, controle, conversoes, criacao, criativos, executor, ia, limites, pesquisa
 from trafego.base import (Bloqueado, abrir, cliente_cfg, conferir_cadeia, dir_clientes, dir_dados, gravar_json_atomico,
                           listar_clientes, relogio_padrao)
 
@@ -186,6 +186,7 @@ def sair(req: Request, csrf: str = Form("")):
 
 def _resumo_cliente(cid: str, rel) -> dict:
     con = abrir(cid)
+    criativos.sincronizar(con, rel, cid)
     cfg = cliente_cfg(cid)
     hoje = rel.hoje().isoformat()
     ontem = (rel.hoje() - dt.timedelta(days=1)).isoformat()
@@ -219,6 +220,7 @@ def _resumo_cliente(cid: str, rel) -> dict:
          "conv_ontem": sum(c["conv_ontem"] for c in camps),
          "rec": conversoes.ultimos_dias(con, rel, cfg.get("margem_pct")),
          "pagina": con.execute("SELECT * FROM paginas ORDER BY id DESC LIMIT 1").fetchone(),
+         "criat": criativos.listar(con, rel),
          "pesq": pesquisa.painel(con, rel, lim) if "google" in cfg.get("plataformas", {}) else None,
          "conteudo": ia.ler_conteudo(dir_clientes() / cid)}
     r.update(_criacoes(con, cid, cfg, lim, exp))
@@ -255,7 +257,7 @@ def _criacoes(con, cid: str, cfg: dict, lim, exp) -> dict:
                 continue
             if f"{f.stem}:{criacao.hash_spec(spec)}" in pedidas:
                 continue
-            erros = criacao.validar_spec(spec, cfg, lim) if lim else ["limites não aprovados"]
+            erros = (criacao.validar_spec(spec, cfg, lim) or criativos.conferir_uso(con, cid, spec)) if lim else ["limites não aprovados"]
             soltas.append({"slug": f.stem, "erros": erros, "spec": spec})
     return {"criacoes": lista, "specs_soltas": soltas}
 
@@ -288,6 +290,25 @@ def relatorio(req: Request, cid: str):
         raise HTTPException(403, "Sem acesso a este cliente.")
     md = ciclo.relatorio(cid, relogio_padrao())
     return _pagina("relatorio.html", s, cid=cid, md=md)
+
+
+@app.get("/clientes/{cid}/criativos/{crid}")
+def ver_criativo(req: Request, cid: str, crid: int):
+    s = _exigir(req)
+    if cid not in listar_clientes() or not _pode_ver(s, cid):
+        raise HTTPException(403, "Sem acesso a este cliente.")
+    con = abrir(cid)
+    c = con.execute("SELECT arquivo FROM criativos WHERE id=?", (crid,)).fetchone()
+    con.close()
+    if not c or not c["arquivo"]:
+        raise HTTPException(404, "Imagem não encontrada.")
+    try:
+        p = criativos.caminho(cid, c["arquivo"])
+    except Bloqueado:
+        raise HTTPException(404, "Imagem não encontrada.") from None
+    if not p.is_file():
+        raise HTTPException(404, "Imagem não encontrada.")
+    return Response(p.read_bytes(), media_type="image/png" if p.suffix == ".png" else "image/jpeg", headers={"Cache-Control": "private, no-cache"})
 
 
 @app.get("/operacao", response_class=HTMLResponse)
@@ -408,6 +429,33 @@ def decidir_criacao(req: Request, cid: str, crid: int, csrf: str = Form(""), has
     finally:
         con.close()
     _pedido("executar", cid, s["u"])
+    return _volta(cid, msg)
+
+
+@app.post("/clientes/{cid}/criativos")
+def pedir_criativo(req: Request, cid: str, csrf: str = Form(""), nome: str = Form(""), pedido: str = Form(""), formato: str = Form("quadrado")):
+    s = _acao(req, cid, csrf)
+    con = abrir(cid)
+    try:
+        r = criativos.pedir(con, relogio_padrao(), cliente_cfg(cid), nome.strip().lower().replace(" ", "-"), pedido, formato, s["u"])
+        msg = f"Pedido anotado: {r['slug']} versão {r['versao']}. A imagem aparece aqui quando for gerada."
+    except Bloqueado as b:
+        msg = f"Não foi possível: {b.motivo}"
+    finally:
+        con.close()
+    return _volta(cid, msg)
+
+
+@app.post("/clientes/{cid}/criativos/{crid}")
+def decidir_criativo(req: Request, cid: str, crid: int, csrf: str = Form(""), sha: str = Form(""), decisao: str = Form("")):
+    s = _acao(req, cid, csrf)
+    con = abrir(cid)
+    try:
+        msg = f"Imagem {criativos.decidir(con, relogio_padrao(), cid, crid, sha, s['u'], decisao, _permitidos(s, cid))}."
+    except Bloqueado as b:
+        msg = f"Não foi possível: {b.motivo}"
+    finally:
+        con.close()
     return _volta(cid, msg)
 
 

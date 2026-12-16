@@ -11,7 +11,7 @@ import time
 import urllib.request
 from pathlib import Path
 
-from . import ciclo, controle, criacao, executor, ia, limites, pesquisa
+from . import ciclo, controle, criacao, criativos, executor, ia, limites, pesquisa
 from .base import (RAIZ, Bloqueado, abrir, caminho_db, cliente_cfg, conferir_cadeia, dir_clientes, dir_dados,
                    hash_ledger, listar_clientes, url_simulador)
 from .relogio import RelogioReal
@@ -369,6 +369,30 @@ def cmd_aprovar_ajuste(a):
     return 0
 
 
+def cmd_criativos(a):
+    con = abrir(a.cliente)
+    criativos.sincronizar(con, _rel(), a.cliente)
+    for c in criativos.listar(con, _rel()):
+        print(f"#{c['id']} {c['slug']} v{c['versao']} {c['formato']} {c['estado']} {c['arquivo'] or '-'} anuncios={c['anuncios']} "
+              f"gasto={c['gasto']} vendas={c['conversoes']:g} {c['motivo'] or ''}".rstrip())
+    return 0
+
+
+def cmd_pedir_criativo(a):
+    print(json.dumps(criativos.pedir(abrir(a.cliente), _rel(), cliente_cfg(a.cliente), a.nome, a.pedido, a.formato, "cli"), ensure_ascii=False))
+    return 0
+
+
+def cmd_gerar_criativos(a):
+    """Roda na máquina com a assinatura do Codex. Código 3 se algo ficou sem imagem."""
+    con, falta = abrir(a.cliente), 0
+    for c in con.execute("SELECT id FROM criativos WHERE estado='falta_gerar' ORDER BY id LIMIT ?", (a.max,)).fetchall():
+        r = criativos.gerar(con, _rel(), a.cliente, c["id"])
+        falta += r["estado"] != "pronto"
+        print(json.dumps(r, ensure_ascii=False))
+    return 3 if falta else 0
+
+
 def cmd_ia_campanha(a):
     r = ia.escrever_spec(a.cliente, a.plataforma, a.slug, a.motor, a.cenario)
     print(json.dumps(r, ensure_ascii=False))
@@ -452,6 +476,10 @@ def main(argv=None) -> int:
     s = sub.add_parser("aprovar-criacao"); s.add_argument("--cliente", required=True); s.add_argument("--criacao", type=int, required=True)
     s.add_argument("--hash", required=True); s.add_argument("--usuario", required=True); s.add_argument("--rejeitar", action="store_true")
     s.set_defaults(f=cmd_aprovar_criacao)
+    s = sub.add_parser("criativos"); s.add_argument("--cliente", required=True); s.set_defaults(f=cmd_criativos)
+    s = sub.add_parser("pedir-criativo"); s.add_argument("--cliente", required=True); s.add_argument("--nome", required=True); s.add_argument("--pedido", required=True)
+    s.add_argument("--formato", choices=list(criativos.FORMATOS), default="quadrado"); s.set_defaults(f=cmd_pedir_criativo)
+    s = sub.add_parser("gerar-criativos"); s.add_argument("--cliente", required=True); s.add_argument("--max", type=int, default=3); s.set_defaults(f=cmd_gerar_criativos)
     s = sub.add_parser("pesquisa"); s.add_argument("--cliente", required=True); s.add_argument("--visao", choices=["termo", "palavra", "regiao"], default="termo")
     s.add_argument("--dias", type=int, default=14); s.add_argument("--ler", action="store_true"); s.set_defaults(f=cmd_pesquisa)
     s = sub.add_parser("ajustes"); s.add_argument("--cliente", required=True); s.set_defaults(f=cmd_ajustes)

@@ -184,6 +184,35 @@ class TestPainel(unittest.TestCase):
         self.assertIsNotNone(op)
         self.assertIn("ativação pedida", c.get("/clientes/SIM-A").text)
 
+    def test_criativos_no_painel(self):
+        """Imagem só para quem pode ver o cliente; pedido vira 'falta gerar'; aprovar exige os bytes que foram vistos."""
+        from trafego.base import abrir, dir_clientes
+        (dir_clientes() / "SIM-A" / "criativos" / "nova.png").write_bytes(b"\x89PNG\r\n\x1a\nx")
+        (dir_clientes() / "SIM-A" / "criativos" / "falsa.png").write_bytes(b"<script>")
+        n = self.cli("nei", "senha-do-nei-123")
+        pag = n.get("/clientes/SIM-A").text
+        con = abrir("SIM-A")
+        c = con.execute("SELECT * FROM criativos WHERE arquivo='nova.png'").fetchone()
+        self.assertIsNone(con.execute("SELECT 1 FROM criativos WHERE arquivo='falsa.png'").fetchone())
+        con.close()
+        self.assertIn("espera aprovação", pag)
+        u = f"/clientes/SIM-A/criativos/{c['id']}"
+        self.assertEqual((n.get(u).status_code, n.get(u).headers["content-type"]), (200, "image/png"))
+        self.assertEqual(self.cli().get(u).status_code, 303)
+        self.assertEqual(self.cli("cliente-a", "senha-cliente-a-1").get(f"/clientes/SIM-B/criativos/{c['id']}").status_code, 403)
+        tok = self.csrf(n, "/clientes/SIM-A")
+        r = n.post(u, data={"csrf": tok, "sha": "0" * 64, "decisao": "aprovado"})
+        self.assertIn("imagem_mudou", r.headers["location"])
+        n.post(u, data={"csrf": tok, "sha": c["sha256"], "decisao": "aprovado"})
+        r = n.post("/clientes/SIM-A/criativos", data={"csrf": tok, "nome": "Frasco Novo", "pedido": "frasco sobre pedra clara", "formato": "quadrado"})
+        self.assertIn("anotado", r.headers["location"])
+        r = n.post("/clientes/SIM-A/criativos", data={"csrf": tok, "nome": "../x", "pedido": "frasco sobre pedra clara", "formato": "quadrado"})
+        self.assertIn("nome_invalido", r.headers["location"])
+        con = abrir("SIM-A")
+        self.assertEqual(con.execute("SELECT estado e FROM criativos WHERE id=?", (c["id"],)).fetchone()["e"], "aprovado")
+        self.assertEqual(con.execute("SELECT estado e FROM criativos WHERE slug='frasco-novo'").fetchone()["e"], "falta_gerar")
+        con.close()
+
     def test_tres_numeros_no_painel(self):
         """Sem loja lida, a tela não inventa; com pedido pago, mostra a confirmada; o outro cliente não muda."""
         import datetime as dt

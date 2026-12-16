@@ -65,6 +65,20 @@ Para retomar, digite <b>RETOMAR {{ c.id }}</b>: <input name="confirmacao"> <butt
 {% elif x.estado == 'parcial' and pode_aprovar %}<form class="inline" method="post" action="/clientes/{{ c.id }}/criacoes/{{ x.id }}/continuar"><input type="hidden" name="csrf" value="{{ s.csrf }}"><button class="sec">Continuar criação</button></form>{% endif %}
 </div>{% else %}{% if not c.specs_soltas %}<p class="mute">Nenhuma.</p>{% endif %}{% endfor %}
 
+<h2>Criativos (imagens dos anúncios)</h2>
+<p class="mute">Só imagem aprovada entra em anúncio. Cada mudança é uma versão nova; os números são dos últimos 30 dias, somando os anúncios que usaram a imagem.</p>
+{% if c.criat %}<div class="grade">{% for x in c.criat %}<div class="cartao">
+{% if x.arquivo %}<img src="/clientes/{{ c.id }}/criativos/{{ x.id }}" alt="{{ x.slug }} versão {{ x.versao }}" style="width:100%;height:200px;object-fit:contain;background:var(--bg);border-radius:10px">{% else %}<div class="mute" style="height:200px;display:grid;place-items:center;background:var(--bg);border-radius:10px">falta gerar</div>{% endif %}
+<b>{{ x.slug }}</b> · versão {{ x.versao }} <span class="pill {{ 'ok' if x.estado=='aprovado' else ('aviso' if x.estado in ['pronto','falta_gerar'] else 'bad') }}">{{ {'pronto':'espera aprovação','falta_gerar':'falta gerar'}.get(x.estado, x.estado) }}</span>
+<div class="mute">{{ x.pedido[:140] }}</div>{% if x.motivo %}<div class="mute">Motivo: {{ x.motivo }}</div>{% endif %}
+{% if x.anuncios %}<div class="mute">{{ x.anuncios }} anúncio(s) · gasto {{ x.gasto|real }} · vendas {{ x.conversoes|num }} · custo por venda {{ x.custo|real }}{% if x.ctr is not none %} · {{ x.ctr|num }}% clicaram{% endif %}</div>{% endif %}
+{% if pode_aprovar and x.estado in ['pronto','aprovado'] %}<form class="inline" method="post" action="/clientes/{{ c.id }}/criativos/{{ x.id }}"><input type="hidden" name="csrf" value="{{ s.csrf }}"><input type="hidden" name="sha" value="{{ x.sha256 }}">{% if x.estado=='pronto' %}<button name="decisao" value="aprovado">Aprovar</button> {% endif %}<button class="sec" name="decisao" value="recusado">{{ 'Recusar' if x.estado=='pronto' else 'Tirar de uso' }}</button></form>{% endif %}</div>{% endfor %}</div>
+{% else %}<p class="mute">Nenhuma imagem ainda.</p>{% endif %}
+<details><summary>Pedir uma imagem nova</summary><form method="post" action="/clientes/{{ c.id }}/criativos"><input type="hidden" name="csrf" value="{{ s.csrf }}">
+<p><input name="nome" placeholder="nome curto, ex.: serum-noturno" aria-label="nome" required> <select name="formato" aria-label="formato"><option value="quadrado">quadrado (feed)</option><option value="vertical">vertical (stories)</option><option value="paisagem">paisagem (site)</option></select></p>
+<p><input name="pedido" style="width:100%" minlength="10" maxlength="600" placeholder="o que a imagem deve mostrar" aria-label="o que a imagem deve mostrar" required></p><button>Pedir imagem</button></form>
+<p class="mute">Usar o mesmo nome cria a próxima versão. A imagem sai sem texto: o preço e a chamada ficam no texto do anúncio.</p></details>
+
 <h2>Campanhas</h2>
 <table><tr><th>Plataforma</th><th>Campanha</th><th>Status</th><th>Orçamento/dia</th><th>Gasto hoje</th><th>Gasto ontem</th><th>Conv. ontem</th><th></th></tr>
 {% for x in c.camps %}<tr><td>{{ x.plataforma }}</td><td>{{ x.nome }}<br><span class="mute">{{ x.entidade_id }}</span></td>

@@ -2,6 +2,8 @@
 
 | Data | Decisão | Por quê |
 |---|---|---|
+| 16/12/2026 | Codex de imagem roda isolado (só leitura, sem config, sem MCP, sem chaves), e não com o atalho sem sandbox do script de banner | o texto do pedido pode vir do cliente pelo painel; sem isolamento, um texto malicioso teria a máquina inteira |
+| 16/12/2026 | Aprovação de imagem vale para os bytes (sha256) | trocar o arquivo depois do clique não pode colocar outra imagem no ar |
 | 16/12/2026 | Contrato v1.4 (F2, Google Pesquisa completo: `simulador/contrato/GOOGLE-v1.4.md`, tag `contrato-v1.4`): termos de pesquisa, métricas por palavra e região, pausar palavra e mudar lance; as visões novas só repartem o total da campanha; simulador por agente novo | o operador precisa ver onde o dinheiro vai e cortar termo que não vende; repartir mantém o hash; mesma regra de autores separados |
 | 15/12/2026 | Contrato v1.3 (F4, conversões: `simulador/contrato/CONVERSOES-v1.3.md`, tag `contrato-v1.3`): a loja simulada é a verdade da receita; a plataforma reporta com atribuição própria (Meta ≈ 1,15×); simulador por agente Sonnet novo | relatório precisa separar receita atribuída × confirmada × lucro (PROMPT §19); mesma regra de autores separados e de compatibilidade do hash |
 | 15/12/2026 | Contrato v1.2 (criação de campanhas, `simulador/contrato/CRIACAO-v1.2.md`, tag `contrato-v1.2`): simulador escrito por agente Sonnet novo, adaptadores e executor pelo Opus | mantém a regra de 14/12 (quem escreve o simulador não escreve o adaptador); regra de compatibilidade: e2e antigo com o mesmo hash |

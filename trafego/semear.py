@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 import os
 
-from . import controle, limites
+from . import controle, criativos, limites
 from .base import Bloqueado, abrir, dir_clientes, dir_segredos, gravar_json_atomico, meta_set
 from .relogio import Relogio
 
@@ -69,6 +69,7 @@ def semear(cliente_id: str, relogio: Relogio, modo: str = "al4", por: str = "sem
                                                      "loja_token": f"SIMLOJA-{cliente_id}"}, modo=0o600)
     con = abrir(cliente_id)
     limites.aprovar(con, relogio, cliente_id, por)
+    criativos.sincronizar(con, relogio, cliente_id, aprovar_por=por)  # imagens de exemplo já vêm aprovadas
     con.execute("BEGIN IMMEDIATE")
     meta_set(con, "modo", modo)
     con.execute("COMMIT")

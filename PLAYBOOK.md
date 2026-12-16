@@ -181,7 +181,7 @@ Conferência:
 ```bash
 python3 -m unittest testes.unidade.test_nucleo testes.unidade.test_freio 2>&1 | tail -1     # → OK
 python3 -m trafego e2e --dias 30 --cenarios todos --semente 42 | tail -2
-# → cenarios=41/41 OK   (17 de falha + 10 de criação, passo 6b, + 7 de conversão, 6c, + 7 de pesquisa, 6d)
+# → cenarios=44/44 OK   (17 de falha + 10 de criação, 6b, + 7 de conversão, 6c, + 7 de pesquisa, 6d, + 3 de criativos, 6e)
 # → dias=30 operacoes=11 estados={"confirmada": 11} violacoes_de_limite=0 duplicadas=0 hash=9dbaf4ff305597ed
 ```
 O hash é o mesmo em qualquer máquina com a mesma semente: é a prova de que o resultado não depende de sorte.
@@ -286,6 +286,27 @@ Conferência:
 ```bash
 python3 -m unittest testes.unidade.test_pesquisa testes.unidade.test_simulador_google 2>&1 | tail -1   # → OK
 python3 -m trafego e2e --cenarios pesquisa --dias 0 | tail -1                                         # → cenarios=7/7 OK
+```
+
+### Passo 6e — Biblioteca de criativos (v0.6.0) 🤖
+
+Objetivo: imagens com versão, aprovadas por uma pessoa e ligadas ao resultado do anúncio.
+
+Prompt:
+```
+Escreva trafego/criativos.py: pedir (nova versão em 'falta_gerar'), gerar (Codex pela assinatura, isolado: pasta vazia, só
+leitura, --ignore-user-config, ambiente sem chaves; imagem achada pelo thread_id em generated_images), decidir pelo
+sha256 dos bytes, conferir_uso (a criação de campanha recusa imagem não aprovada ou trocada) e listar com o desempenho.
+Tabelas criativos e criativo_uso, bloco no painel, comandos da CLI e os 3 cenários. Falha do gerador nunca trava o resto.
+```
+
+Arquivos: `trafego/criativos.py`, `trafego/{criacao,semear,cli,e2e}.py`, `trafego/esquema.sql`, `painel/app.py`,
+`painel/templates/cliente.html`, `testes/unidade/test_criativos.py`.
+
+Conferência:
+```bash
+python3 -m unittest testes.unidade.test_criativos 2>&1 | tail -1          # → OK
+python3 -m trafego e2e --cenarios criativo --dias 0 | tail -1            # → cenarios=3/3 OK
 ```
 
 ### Passo 7 — Carga e caos ⚙️

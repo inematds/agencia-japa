@@ -1,5 +1,15 @@
 # CHANGELOG
 
+## v0.6.0 — 16/12/2026
+- **Biblioteca de criativos (F3 da simulação completa)**: imagens com versão, aprovação e desempenho. Pedir uma imagem com
+  o mesmo nome cria a próxima versão; cada uma mostra gasto, vendas e custo por venda dos anúncios que a usaram (Meta).
+- **Só imagem aprovada entra em anúncio**, e a aprovação vale para aqueles bytes: se o arquivo for trocado depois, a
+  criação da campanha é recusada antes de qualquer chamada. Imagens que já estavam na pasta entram como "espera aprovação".
+- Geração pelo Codex (assinatura), com `trafego gerar-criativos`, na máquina que tem a assinatura. Se falhar, o item fica
+  "falta gerar" com o motivo e o resto segue. O Codex roda isolado: só leitura, sem config, sem MCP e sem chaves.
+  A geração real por esse comando ainda não foi testada de ponta a ponta.
+- Vídeo fica de fora: o contrato do simulador não tem envio de vídeo. e2e com 44 cenários; mesmo hash.
+
 ## v0.5.0 — 16/12/2026
 - **Google Pesquisa completo (F2 da simulação completa)**, só no simulador. O painel mostra para onde foi o dinheiro: o
   que as pessoas digitaram, cada palavra-chave e cada região, e quanto foi gasto em buscas sem nenhuma venda.

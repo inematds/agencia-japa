@@ -42,3 +42,9 @@ Ao retomar/após compactação: ler goal.md → state.md → plan.md → fim de 
   guia 3 idiomas, revisor, merge e push — SÓ depois de existir `CONTINUAR.resultado` na pasta principal (o vigia mexe em README/guia/VALIDACAO).
 - F2: contrato v1.4 (tag local), lado do sistema em `trafego/pesquisa.py` com 17 testes; falta juntar o simulador, rodar `e2e --cenarios pesquisa`, docs, revisor.
 - Codex (conta inematds, `~/.codex-2`) voltou a responder em 16/12: capa/banners do guia e imagens da F3 podem sair por ele.
+
+## 16/12 13:05 — F2 e F3 com código e docs internos prontos
+- Worktree `agencia-japa-f2`: branch `f2-google` (v0.5.0) e, por cima, `f3-criativos` (v0.6.0). 264 testes, 44/44, hash igual, carga e caos limpos.
+- Falta nas três (F4, F2, F3): README 3 idiomas, guia 3 idiomas, revisor, merge e push, só depois do `CONTINUAR.resultado`.
+- F3: `gerar-criativos` com o Codex real NÃO foi testado (permissão negada em 16/12); só o teste avulso do Codex em modo só leitura, sem `--ignore-user-config`, gerou imagem. Pedir ao Nei antes de rodar.
+- Depois: F5, F6, F7, F8.

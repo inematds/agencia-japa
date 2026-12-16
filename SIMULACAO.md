@@ -72,6 +72,10 @@ A senha `simulacao123` é pública de propósito: vale **só na simulação**. C
    `pesquisa-google`) e já gastou. Abra "O que as pessoas digitaram": as buscas sem venda vêm marcadas. Quando uma passa
    de R$ 30 sem vender, surge o cartão "Não aparecer mais para…", com Aprovar e Recusar.
 
+12. **Criativos (v0.6.0).** No SIM-A, "Criativos": a imagem de exemplo já vem aprovada. Em "Pedir uma imagem nova", descreva
+   a cena; ela fica "falta gerar" até alguém rodar, na máquina com a assinatura do Codex e os mesmos dados,
+   `python3 -m trafego gerar-criativos --cliente SIM-A`. Depois é só aprovar. O painel da VPS anota o pedido, mas não gera.
+
 ## 4. Rodar a simulação na sua máquina (sem Docker, sem VPS)
 
 ```bash
@@ -124,7 +128,7 @@ aprovar-ajuste --cliente SIM-A --ajuste 1 --hash <código> --usuario admin
 
 ## 7. Provocar falhas (cenários do simulador)
 
-O simulador aceita cenários armados por `POST /__cenario` (só pela rede interna). Os 41 cenários do e2e rodam
+O simulador aceita cenários armados por `POST /__cenario` (só pela rede interna). Os 44 cenários do e2e rodam
 todos de uma vez, num mundo próprio, sem mexer na simulação que está no ar:
 
 ```bash
@@ -152,6 +156,8 @@ python3 -m trafego e2e --dias 30 --cenarios todos --semente 42
 | pesquisa-negativa, pesquisa-timeout | aplicar uma vez só, conferir, e a busca parar de gastar no dia seguinte |
 | pesquisa-parar, pesquisa-sem-termos | Parar bloqueia o ajuste; relatório de buscas fora do ar não derruba a coleta |
 | pesquisa-palavra-lance | pausar palavra e mudar lance dentro do limite |
+| criativo-fluxo, criativo-trocado | só imagem aprovada e igual à que foi vista entra em anúncio |
+| criativo-falta-gerar | gerador fora do ar não trava o resto |
 | kill-switch, aprovacao-tipada, shadow, concorrencia | parar, aprovar e executar uma vez só, mesmo com várias mãos |
 
 ## 8. O que a simulação prova e o que ela não prova
