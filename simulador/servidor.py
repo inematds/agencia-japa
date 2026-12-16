@@ -23,6 +23,7 @@ import re
 import socket
 import tempfile
 import threading
+import unicodedata
 from datetime import date, datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qsl, unquote, urlencode, urlparse
@@ -41,6 +42,8 @@ CENARIOS_VALIDOS = {
     "nasce-ativa", "revisao-reprova", "sem-permissao-criacao", "erro-recurso",
     # v1.3 (conversoes e loja)
     "pagina-fora", "pagina-lenta", "atribuicao-inflada", "pixel-parado", "pedidos-fora",
+    # v1.4 (Google: termos, palavras, regioes, lances)
+    "termo-ruim", "sem-termos",
 }
 # Cenarios com contador "n" de chamadas e o padrao quando n nao vem.
 N_PADRAO = {"limite-frequencia": 3, "timeout-pos-escrita": 1, "erro-500": 2,
@@ -76,6 +79,21 @@ CONSULTAS_GOOGLE = {
     "metricas_dia_valor": "SELECT campaign.id, segments.date, metrics.cost_micros, metrics.impressions, "
                           "metrics.clicks, metrics.conversions, metrics.conversions_value FROM campaign "
                           "WHERE segments.date BETWEEN '{since}' AND '{until}'",
+    # v1.4
+    "termos": "SELECT campaign.id, ad_group.id, search_term_view.search_term, "
+              "segments.keyword.ad_group_criterion, segments.date, metrics.cost_micros, metrics.impressions, "
+              "metrics.clicks, metrics.conversions FROM search_term_view WHERE segments.date BETWEEN "
+              "'{since}' AND '{until}'",
+    "palavras_metricas": "SELECT campaign.id, ad_group.id, ad_group_criterion.criterion_id, segments.date, "
+                         "metrics.cost_micros, metrics.impressions, metrics.clicks, metrics.conversions "
+                         "FROM keyword_view WHERE segments.date BETWEEN '{since}' AND '{until}'",
+    "regioes_metricas": "SELECT campaign.id, segments.geo_target_region, segments.date, metrics.cost_micros, "
+                        "metrics.impressions, metrics.clicks, metrics.conversions FROM geographic_view "
+                        "WHERE segments.date BETWEEN '{since}' AND '{until}'",
+    "palavras_lance": "SELECT ad_group_criterion.criterion_id, ad_group_criterion.ad_group, "
+                      "ad_group_criterion.keyword.text, ad_group_criterion.keyword.match_type, "
+                      "ad_group_criterion.negative, ad_group_criterion.status, "
+                      "ad_group_criterion.cpc_bid_micros FROM ad_group_criterion",
 }
 
 REGIOES_GOOGLE = {"geoTargetConstants/1001773", "geoTargetConstants/1001566", "geoTargetConstants/2076"}
@@ -91,6 +109,14 @@ HORAS_DEDUP_META = 48
 DIAS_DEVOLUCAO = 3
 DIAS_EVENTO_MAX = 7
 EPOCH_INICIO = int(INICIO.timestamp())
+# v1.4: termos (sufixo, peso, converte?) de cada palavra positiva
+TERMOS_MODELO = (("{k}", 0.50, True), ("{k} preço", 0.15, True), ("{k} perto de mim", 0.10, True),
+                 ("{k} grátis", 0.10, False), ("como fazer {k}", 0.10, False), ("curso de {k}", 0.05, False))
+PESO_TERMO_RUIM = 0.60
+LANCE_MIN_MICROS = 10000
+REGIAO_BRASIL = "geoTargetConstants/2076"
+PARTES_BRASIL = (("geoTargetConstants/1001773", 0.45), ("geoTargetConstants/1001566", 0.20),
+                 (REGIAO_BRASIL, 0.35))
 RE_DATA_GOOGLE = re.compile(r"\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}")
 
 
@@ -100,6 +126,49 @@ class _Inv(Exception):
 
 def _norm(texto: str) -> str:
     return " ".join(texto.split()).rstrip(";").strip().lower()
+
+
+def _palavras(texto: str) -> list[str]:
+    """Palavras minusculas e sem acento (comparacao das negativas da v1.4)."""
+    bruto = unicodedata.normalize("NFKD", str(texto).lower())
+    return re.findall(r"\w+", "".join(c for c in bruto if not unicodedata.combining(c)))
+
+
+def _bloqueia(neg: str, match: str, termo: str) -> bool:
+    n, t = _palavras(neg), _palavras(termo)
+    if not n:
+        return False
+    if match == "EXACT":
+        return n == t
+    if match == "PHRASE":
+        return any(t[i:i + len(n)] == n for i in range(len(t) - len(n) + 1))
+    return all(p in t for p in n)  # BROAD
+
+
+def _alocar(total: int, pesos: list[float]) -> list[int]:
+    """Reparte um inteiro pelo maior resto: a soma fecha exatamente."""
+    soma = sum(pesos)
+    if not pesos:
+        return []
+    if soma <= 0:
+        pesos, soma = [1.0] * len(pesos), float(len(pesos))
+    bruto = [total * p / soma for p in pesos]
+    out = [int(b) for b in bruto]
+    falta = total - sum(out)
+    ordem = sorted(range(len(pesos)), key=lambda i: (-(bruto[i] - out[i]), i))
+    for i in ordem[:falta]:
+        out[i] += 1
+    return out
+
+
+def _alocar_conv(total: float, pesos: list[float]) -> list[float]:
+    soma = sum(pesos)
+    if soma <= 0 or not pesos:
+        return [0.0] * len(pesos)
+    out = [round(total * p / soma, 4) for p in pesos]
+    ult = max(i for i, p in enumerate(pesos) if p > 0)
+    out[ult] = max(0.0, round(total - sum(v for i, v in enumerate(out) if i != ult), 4))
+    return out
 
 
 def _compilar_consulta(modelo: str) -> re.Pattern:
@@ -965,6 +1034,9 @@ class Mundo:
         criacao = isinstance(ops, list) and bool(ops) and any(isinstance(o, dict) and "create" in o for o in ops)
         if rec in ("campaigns:mutate", "campaignBudgets:mutate") and not criacao:
             return self._g_mutate(dono, cust, rec, dados)
+        if rec == "adGroupCriteria:mutate" and isinstance(ops, list) and ops and not criacao \
+                and any(isinstance(o, dict) and "update" in o for o in ops):
+            return self._g_update(dono, cust, dados)
         if rec[:-len(":mutate")] in RECURSOS_GOOGLE and rec.endswith(":mutate"):
             return self._g_criar(dono, cust, rec[:-len(":mutate")], dados)
         return Resposta(404, {"erro": "rota inexistente"})
@@ -1036,10 +1108,234 @@ class Mundo:
                                          "conversions": round(float(l["conv"]) * fat, 4),
                                          "conversionsValue": it["metrics"]["conversionsValue"]}
             return self._g_paginar(itens, dados)
-        for nome in ("grupos", "anuncios", "palavras", "orcamentos", "criterios_campanha"):
+        for nome in ("termos", "palavras_metricas", "regioes_metricas"):
+            mt = CONSULTAS_RE[nome].fullmatch(nq)
+            if mt:
+                if nome == "termos":
+                    for c in self.cens("sem-termos"):
+                        if self._cfg_cliente(c, cli):
+                            return self.erro("google", "erro-500")
+                itens = self._g_visao(cli, nome, mt["since"], mt["until"])
+                return self._g_paginar(itens, dados)
+        for nome in ("grupos", "anuncios", "palavras", "palavras_lance", "orcamentos", "criterios_campanha"):
             if CONSULTAS_RE[nome].fullmatch(nq):
                 return self._g_paginar(self._g_linhas(cli, nome), dados)
         return self.erro("google", "parametro-invalido", msg="Consulta nao reconhecida pelo simulador.")
+
+    # ------------------------------------------------------------ v1.4: termos, palavras, regioes
+    def _g_dias_base(self, cli, since, until):
+        """(dia, campanha criada, metricas) de cada campanha criada com movimento: as mesmas linhas de
+        `metricas_dia` (dados-velhos e gasto-diminuiu incluidos), so que sem consumir o cenario."""
+        hoje, velhos = self.hoje(), bool(self.cens("dados-velhos", "google"))
+        ontem = (date.fromisoformat(hoje) - timedelta(days=1)).isoformat()
+        out = []
+        for dia in self._intervalo("google", since, until):
+            if velhos and dia >= hoje:
+                continue
+            for c in self.m["clientes"][cli]["google"]["campanhas"]:
+                if not c.get("criada"):
+                    continue
+                x = self._metricas(c["id"], dia, c["ctr"], c["cpa"], False)
+                if self.m["reducao"]["google"] and dia == ontem:
+                    x["gasto"] *= 0.7
+                if x["gasto"] > 0 or x["conv"] > 0 or x["imp"] > 0 or x["clicks"] > 0:
+                    x["micros"] = int(round(x["gasto"] * 1_000_000))
+                    out.append((dia, c, x))
+        return out
+
+    @staticmethod
+    def _g_status_em(k, dia):
+        """Status da palavra para efeito de termos no dia (mudancas valem de D+1)."""
+        hist = k.get("hist")
+        if not hist:
+            hist = [[Mundo.dia_da_hora(k.get("criado_hora", 0)), k["status"]]]
+        st = None
+        for d, s_ in hist:
+            if d <= dia:
+                st = s_
+        return st
+
+    def _g_negativas_em(self, g, camp, dia):
+        """[(grupo_id|None, texto, match)] de negativas vigentes no dia (criadas ate D-1)."""
+        out = []
+        grupos = {x["id"] for x in g.get("grupos", []) if x["campanha_id"] == camp["id"]}
+        for k in g.get("criterios_camp", []):
+            if k["campanha_id"] == camp["id"] and k["negativo"] and self.dia_da_hora(k["criado_hora"]) < dia:
+                out.append((None, k["texto"], k["match"]))
+        for k in g.get("palavras", []):
+            if k["negativo"] and k["grupo_id"] in grupos and self.dia_da_hora(k["criado_hora"]) < dia:
+                out.append((k["grupo_id"], k["texto"], k["match"]))
+        return out
+
+    def _g_termos_dia(self, cli, camp, dia, x):
+        """Reparte as metricas da campanha no dia entre os termos. Cada item:
+        {grupo, kid, termo, micros, imp, clicks, conv}. Soma exata (inteiros) por construcao."""
+        g = self.m["clientes"][cli]["google"]
+        grupos = {gr["id"] for gr in g.get("grupos", []) if gr["campanha_id"] == camp["id"]}
+        todas = sorted((k for k in g.get("palavras", []) if k["grupo_id"] in grupos and not k["negativo"]),
+                       key=lambda k: int(k["id"]))
+        if not todas:
+            return []
+        r = rng(self.m["semente"], cli, camp["id"], dia, "termos")
+        peso_kw = {k["id"]: r.uniform(0.8, 1.2) for k in todas}  # sorteio para todas: pausar nao embaralha
+        negs = self._g_negativas_em(g, camp, dia)
+        ruins = [str(c["cfg"].get("termo", "")) for c in self.cens("termo-ruim")
+                 if self._cfg_cliente(c, cli) and c["cfg"].get("desde_dia", "") <= dia]
+        itens = []  # (palavra, termo, peso, converte)
+        for k in todas:
+            if self._g_status_em(k, dia) != "ENABLED":
+                continue
+            modelo = TERMOS_MODELO[:1] if k["match"] == "EXACT" else TERMOS_MODELO
+            termos = [(t.format(k=k["texto"]), p, cv) for t, p, cv in modelo]
+            if k["match"] != "EXACT":
+                termos += [(f"{k['texto']} {t}", PESO_TERMO_RUIM, False) for t in ruins]
+            nk = [n for n in negs if n[0] in (None, k["grupo_id"])]
+            soma_t = sum(p for _, p, _ in termos)
+            # peso do termo ja normalizado entre TODOS os termos da palavra; o bloqueio tira so o termo.
+            livres = [(t, p, cv) for t, p, cv in termos if not any(_bloqueia(n[1], n[2], t) for n in nk)]
+            if not livres:
+                continue
+            sl = sum(p for _, p, _ in livres)
+            for t, p, cv in livres:
+                itens.append((k, t, peso_kw[k["id"]] / 1.0 * p / sl, cv))
+        if not itens:
+            ativa = [k for k in todas if self._g_status_em(k, dia) == "ENABLED"] or todas
+            k = ativa[0]
+            return [{"grupo": k["grupo_id"], "kid": None, "kid_ref": k["id"], "termo": "(outros)",
+                     "micros": x["micros"], "imp": x["imp"], "clicks": x["clicks"], "conv": 0.0}]
+        # normaliza por palavra: cada palavra com termos livres leva peso_kw / soma das palavras livres
+        soma_kw = sum({k["id"]: peso_kw[k["id"]] for k, *_ in itens}.values())
+        pesos = []
+        porkw = {}
+        for k, t, p, cv in itens:
+            porkw[k["id"]] = porkw.get(k["id"], 0.0) + p
+        for k, t, p, cv in itens:
+            pesos.append(p / porkw[k["id"]] * peso_kw[k["id"]] / soma_kw)
+        micros = _alocar(x["micros"], pesos)
+        imp = _alocar(x["imp"], pesos)
+        cliques = _alocar(x["clicks"], pesos)
+        conv = _alocar_conv(float(x["conv"]), [w if it[3] else 0.0 for w, it in zip(pesos, itens)])
+        return [{"grupo": k["grupo_id"], "kid": k["id"], "kid_ref": k["id"], "termo": t, "micros": a,
+                 "imp": b, "clicks": c_, "conv": v}
+                for (k, t, _, _), a, b, c_, v in zip(itens, micros, imp, cliques, conv)]
+
+    def _g_regioes_dia(self, cli, camp, dia, x):
+        g = self.m["clientes"][cli]["google"]
+        geos = [k["texto"] for k in g.get("criterios_camp", [])
+                if k["campanha_id"] == camp["id"] and not k["negativo"]
+                and self.dia_da_hora(k["criado_hora"]) <= dia]
+        if not geos or REGIAO_BRASIL in geos:
+            base = list(PARTES_BRASIL)
+        else:
+            geos = sorted(set(geos))
+            base = [(gg, 1.0 / len(geos)) for gg in geos]
+        r = rng(self.m["semente"], cli, camp["id"], dia, "regioes")
+        pesos = [p * r.uniform(0.9, 1.1) for _, p in base]
+        micros, imp = _alocar(x["micros"], pesos), _alocar(x["imp"], pesos)
+        cliques, conv = _alocar(x["clicks"], pesos), _alocar_conv(float(x["conv"]), pesos)
+        return [{"geo": gg, "micros": a, "imp": b, "clicks": c_, "conv": v}
+                for (gg, _), a, b, c_, v in zip(base, micros, imp, cliques, conv)]
+
+    def _g_visao(self, cli, nome, since, until):
+        g = self.m["clientes"][cli]["google"]
+        cust = g["conta"]
+        rn = lambda t, i: f"customers/{cust}/{t}/{i}"
+        met = lambda l: {"costMicros": str(l["micros"]), "impressions": str(l["imp"]),
+                         "clicks": str(l["clicks"]), "conversions": float(l["conv"])}
+        ativo = lambda l: l["micros"] > 0 or l["imp"] > 0 or l["clicks"] > 0 or l["conv"] > 0
+        itens = []
+        for dia, camp, x in self._g_dias_base(cli, since, until):
+            if nome == "regioes_metricas":
+                for l in self._g_regioes_dia(cli, camp, dia, x):
+                    if ativo(l):
+                        itens.append({"campaign": {"id": camp["id"]},
+                                      "segments": {"geoTargetRegion": l["geo"], "date": dia}, "metrics": met(l)})
+                continue
+            linhas = self._g_termos_dia(cli, camp, dia, x)
+            if nome == "termos":
+                for l in linhas:
+                    if not ativo(l):
+                        continue
+                    seg = {"date": dia}
+                    if l["kid"]:
+                        seg["keyword"] = {"adGroupCriterion": rn("adGroupCriteria", f"{l['grupo']}~{l['kid']}")}
+                    itens.append({"campaign": {"id": camp["id"]}, "adGroup": {"id": l["grupo"]},
+                                  "searchTermView": {"searchTerm": l["termo"]}, "segments": seg,
+                                  "metrics": met(l)})
+                continue
+            # palavras_metricas: soma por palavra; "(outros)" vai para a palavra de menor criterionId
+            if linhas and linhas[0]["termo"] == "(outros)":
+                ids = sorted((k for k in g["palavras"] if not k["negativo"]
+                              and k["grupo_id"] in {gr["id"] for gr in g["grupos"] if gr["campanha_id"] == camp["id"]}),
+                             key=lambda k: int(k["id"]))
+                alvo = ids[0]
+                linhas = [dict(linhas[0], kid_ref=alvo["id"], grupo=alvo["grupo_id"])]
+            acum = {}
+            for l in linhas:
+                a = acum.setdefault(l["kid_ref"], {"grupo": l["grupo"], "micros": 0, "imp": 0, "clicks": 0,
+                                                   "conv": 0.0})
+                for c_ in ("micros", "imp", "clicks"):
+                    a[c_] += l[c_]
+                a["conv"] = round(a["conv"] + l["conv"], 4)
+            for kid in sorted(acum, key=int):
+                a = acum[kid]
+                if ativo(a):
+                    itens.append({"campaign": {"id": camp["id"]}, "adGroup": {"id": a["grupo"]},
+                                  "adGroupCriterion": {"resourceName": rn("adGroupCriteria", f"{a['grupo']}~{kid}"),
+                                                       "criterionId": kid},
+                                  "segments": {"date": dia}, "metrics": met(a)})
+        return itens
+
+    def _g_update(self, cli, cust, dados):
+        """adGroupCriteria:mutate com update (status ou lance da palavra positiva criada). Atomico."""
+        pre = self._gate_criacao("google", cli, "adGroupCriteria", permissao=False)
+        if pre is not None:
+            return pre
+        ops = dados.get("operations")
+        if not isinstance(ops, list) or not ops or not all(
+                isinstance(o, dict) and isinstance(o.get("update"), dict) and set(o) == {"update", "updateMask"}
+                for o in ops):
+            return self.erro("google", "parametro-invalido", msg="operations invalido (so update, com updateMask)")
+        g = self.m["clientes"][cli]["google"]
+        plano = []
+        try:
+            for o in ops:
+                u = o["update"]
+                mt = re.fullmatch(r"customers/([^/]+)/adGroupCriteria/(\d+)~(\d+)", str(u.get("resourceName", "")))
+                if not mt or mt[1] != cust:
+                    raise _Inv("resourceName invalido")
+                k = next((x for x in g.get("palavras", []) if x["id"] == mt[3] and x["grupo_id"] == mt[2]), None)
+                if k is None:
+                    raise _Inv("criterio inexistente")
+                if k["negativo"]:
+                    raise _Inv("criterio negativo nao aceita update")
+                campos = [c for c in u if c != "resourceName"]
+                if len(campos) != 1:
+                    raise _Inv("um campo por operacao")
+                if campos[0] == "status":
+                    if o["updateMask"] != "status":
+                        raise _Inv("updateMask deve ser status")
+                    plano.append((k, "status", self._enum(u["status"], "status", ("ENABLED", "PAUSED"))))
+                elif campos[0] == "cpcBidMicros":
+                    if o["updateMask"] not in ("cpc_bid_micros", "cpcBidMicros"):
+                        raise _Inv("updateMask deve ser cpc_bid_micros")
+                    micros = self._int(u["cpcBidMicros"], "cpcBidMicros")
+                    if micros < LANCE_MIN_MICROS:
+                        raise _Inv(f"cpcBidMicros minimo {LANCE_MIN_MICROS}")
+                    plano.append((k, "lance", micros))
+                else:
+                    raise _Inv("campo nao aceito no update")
+        except _Inv as e:
+            return self.erro("google", "parametro-invalido", msg=str(e))
+        hoje = self.hoje()
+        amanha = (date.fromisoformat(hoje) + timedelta(days=1)).isoformat()
+        for k, campo, v in plano:
+            if campo == "lance":
+                k["cpc_micros"] = v
+                continue
+            k.setdefault("hist", [[self.dia_da_hora(k.get("criado_hora", 0)), k["status"]]]).append([amanha, v])
+            k["status"] = v
+        return Resposta(200, {"results": [{"resourceName": o["update"]["resourceName"]} for o in ops]})
 
     def _g_mutate(self, cli, cust, rec, dados):
         ops = dados.get("operations")
@@ -1083,11 +1379,11 @@ class Mundo:
         return Resposta(200, {"results": resultados})
 
     # ------------------------------------------------------------ v1.2: criacao
-    def _gate_criacao(self, plat, cli, recurso, conta=None):
+    def _gate_criacao(self, plat, cli, recurso, conta=None, permissao=True):
         """sem-permissao-criacao e erro-recurso (500 transitorio, sem aplicar)."""
         for c in self.cens("sem-permissao-criacao"):
             alvo = c["cfg"].get("cliente")
-            if not alvo or sufixo(str(alvo)) == sufixo(cli):
+            if permissao and (not alvo or sufixo(str(alvo)) == sufixo(cli)):
                 return self.erro(plat, "sem-permissao")
         for c in self.cens("erro-recurso", plat):
             if c["cfg"].get("recurso") == recurso and c.get("restante") is not None:
@@ -1275,8 +1571,14 @@ class Mundo:
         return "REVIEWED", ("DISAPPROVED" if ad["reprova"] else "APPROVED")
 
     def _g_criterios_estado(self, g):
-        out = [{"id": k["id"], "tipo": "palavra", "texto": k["texto"], "negativo": k["negativo"],
-                "alvo_id": k["grupo_id"]} for k in g.get("palavras", [])]
+        out = []
+        for k in g.get("palavras", []):
+            d = {"id": k["id"], "tipo": "palavra", "texto": k["texto"], "negativo": k["negativo"],
+                 "alvo_id": k["grupo_id"]}
+            if not k["negativo"]:
+                d["status"] = k["status"]
+                d["lance_centavos"] = k["cpc_micros"] // 10000 if k.get("cpc_micros") else None
+            out.append(d)
         out += [{"id": k["id"], "tipo": "negativa" if k["negativo"] else "regiao", "texto": k["texto"],
                  "negativo": k["negativo"], "alvo_id": k["campanha_id"]} for k in g.get("criterios_camp", [])]
         return sorted(out, key=lambda x: int(x["id"]))
@@ -1297,6 +1599,12 @@ class Mundo:
                     "resourceName": rn("adGroupAds", f"{x['grupo_id']}~{x['id']}"),
                     "adGroup": rn("adGroups", x["grupo_id"]), "status": x["status"], "ad": {"id": x["id"]},
                     "policySummary": {"approvalStatus": apr, "reviewStatus": rev}}})
+            return out
+        if nome == "palavras_lance":
+            out = self._g_linhas(cli, "palavras")
+            for lin, x in zip(out, g.get("palavras", [])):
+                if x.get("cpc_micros"):
+                    lin["adGroupCriterion"]["cpcBidMicros"] = str(x["cpc_micros"])
             return out
         if nome == "palavras":
             return [{"adGroupCriterion": {
@@ -1474,7 +1782,8 @@ class Mundo:
         texto, mt = self._kw(d)
         kid = self._g_id(cli, g, "crit")
         g.setdefault("palavras", []).append({"id": kid, "grupo_id": grp["id"], "status": st, "texto": texto,
-                                             "match": mt, "negativo": neg, "criado_hora": self.m["horas"]})
+                                             "match": mt, "negativo": neg, "criado_hora": self.m["horas"],
+                                             "cpc_micros": None, "hist": [[self.hoje(), st]]})
         return f"{grp['id']}~{kid}"
 
     def _gc_campaignCriteria(self, cli, cust, g, d):
@@ -1562,6 +1871,14 @@ class Mundo:
             return Resposta(400, {"erro": "plataforma obrigatoria (meta ou google)"})
         if nome == "erro-recurso" and cfg.get("recurso") not in (RECURSOS_META | RECURSOS_GOOGLE):
             return Resposta(400, {"erro": "recurso invalido"})
+        if nome in ("termo-ruim", "sem-termos"):
+            if not cfg.get("cliente") or not any(sufixo(str(cfg["cliente"])) == sufixo(c)
+                                                 for c in self.m["clientes"]):
+                return Resposta(400, {"erro": "cliente obrigatorio (e existente)"})
+            if nome == "termo-ruim":
+                if not isinstance(cfg.get("termo"), str) or not cfg["termo"].strip():
+                    return Resposta(400, {"erro": "termo obrigatorio"})
+                cfg["desde_dia"] = self.hoje()
         if nome == "sem-permissao-criacao" and not cfg.get("cliente"):
             return Resposta(400, {"erro": "cliente obrigatorio"})
         if nome in ("pagina-fora", "pagina-lenta", "pixel-parado", "pedidos-fora"):

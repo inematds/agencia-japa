@@ -90,4 +90,11 @@ Em `google.criterios`, cada palavra positiva ganha `status` e `lance_centavos` (
 
 ## Notas do autor do simulador
 
-(a preencher por quem implementar: decisões tomadas onde este texto deixou dúvida)
+- Vigência por dia: palavra criada vale no dia da criação; `update` de status e negativa (de campanha ou de grupo) valem de D+1 (histórico `hist` na palavra; estado salvo antigo sem `hist` usa o dia de criação e o status atual). O gasto da campanha continua seguindo o status na hora (v1.2).
+- Pesos das palavras sorteados no dia para TODAS as positivas, em ordem de id, para pausar uma não embaralhar as outras. Palavra com todos os termos bloqueados sai da repartição (o gasto vai para as demais). Negativa de grupo vale só para as palavras daquele grupo.
+- Conversão só cai em termo que converte e não bloqueado; se só restarem termos que nunca convertem (ou `(outros)`), as conversões do dia somem das visões (o total da campanha em `metricas_dia` não muda). Fechamento de conversões vale sem negativas que bloqueiem todos os conversores.
+- `(outros)`: usado também quando não há palavra ativa no dia dos termos (ex.: criada pausada e ativada no mesmo dia); vai para a palavra ativa de menor id (ou a de menor id).
+- `termo-ruim`: vale de `desde_dia` (dia do armar) em diante, só do cliente; sofre negativas como os demais; peso 0,60 entra na normalização dos termos da palavra. `sem-termos`: 500 `INTERNAL` em toda consulta `termos` do cliente enquanto armado (não consome n; `DELETE /__cenario` desarma).
+- Negativa compara palavras (`\w+`, minúsculas, sem acento); `EXACT` = mesma sequência de palavras. Região: sem região de campanha ou com `2076` presente vale a divisão do Brasil; só estados: igual entre os estados já criados no dia (`criado_hora`).
+- Visões novas usam as mesmas linhas/dias de `metricas_dia` (dados-velhos e gasto-diminuiu valem, esta sem consumir o cenário: só aplica se a leitura de campanhas já o ativou). Inteiros repartidos pelo maior resto (soma exata); conversões a 4 casas com o resto na última linha. `campaign`/`adGroup` trazem só `id`, como no texto do contrato.
+- `update`: aceita `updateMask` `cpc_bid_micros` ou `cpcBidMicros`; critério de grupo inexistente (inclusive de campanha semeada) = `parametro-invalido`; token de um cliente na conta de outro = `sem-permissao` (403). `erro-recurso adGroupCriteria` vale no update, `sem-permissao-criacao` não (update não é criação). Lance não afeta gasto e `lance_centavos` = micros // 10000.
