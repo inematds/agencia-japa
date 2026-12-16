@@ -100,7 +100,7 @@ Protecciones durante la creación:
 
 Probado en el simulador (10 escenarios, `python3 -m trafego e2e --cenarios criacao`): creación completa en ambas
 plataformas, pérdida de respuesta sin duplicados, fallo a mitad del proceso y reanudación, campaña creada activa, anuncio
-rechazado en la revisión, uso de Parar antes y durante la creación, dos ejecutores simultáneos, límite de creaciones, falta de permiso y 20 interrupciones
+rechazado en la revisión, uso de Parar antes y durante la creación, dos ejecutores simultáneos, límite de presupuesto, falta de permiso y 20 interrupciones
 del proceso a mitad de la creación, con 0 duplicados y 0 campañas activadas sin aprobación.
 
 **Lo que queda por comprobar fuera del simulador** incluye la revisión de anuncios por Meta y Google, la subida de imágenes y
@@ -166,7 +166,7 @@ Solo una persona puede subir el nivel escribiendo el nivel y el cliente en el pa
 | # | Paso | Comando | Quién |
 |---|---|---|---|
 | 1 | Pruebas locales (unitarias, del panel y del mecanismo de parada) | `python3 -m unittest discover -s testes -t . -v` | ⚙️ |
-| 2 | Prueba de carga con varios procesos compitiendo por el mismo sobre | `python3 testes/carga/duas_maos.py --processos 8 --ops 200` | ⚙️ |
+| 2 | Prueba de carga con varios procesos compitiendo por el mismo presupuesto reservado | `python3 testes/carga/duas_maos.py --processos 8 --ops 200` | ⚙️ |
 | 3 | Prueba acelerada de principio a fin (44 escenarios + 30 días, 2 clientes) | `python3 -m trafego e2e --dias 30 --cenarios todos --semente 42` | ⚙️ |
 | 3b | Ejecutar la simulación en tu máquina (sin Docker) | `operacao/demo-local.sh` | ⚙️ |
 | 4 | Desplegar en la VPS (la primera vez carga clientes simulados y usuarios) | `operacao/instalar.sh --primeira` | 🧠 |
@@ -197,7 +197,7 @@ python3 -m trafego criar --cliente SIM-A --spec serum-meta    # verifica y prepa
 python3 -m trafego criacoes --cliente SIM-A                   # lista con estado y código (hash)
 python3 -m trafego aprovar-criacao --cliente SIM-A --criacao 1 --hash <código> --usuario nei
 python3 -m trafego continuar-criacao --cliente SIM-A --criacao 1 --usuario nei   # después de un estado 'parcial'
-python3 -m trafego pesquisa --cliente SIM-A --visao termo     # gasto por búsqueda (o por palabra, región)
+python3 -m trafego pesquisa --cliente SIM-A --visao termo     # gasto por búsqueda (otros valores: palavra, regiao)
 python3 -m trafego ajustes --cliente SIM-A                    # recortes y cambios sugeridos, con el código
 python3 -m trafego aprovar-ajuste --cliente SIM-A --ajuste 1 --hash <código> --usuario nei
 python3 -m trafego criativos --cliente SIM-A                  # imágenes, versiones y resultado
