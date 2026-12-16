@@ -26,7 +26,7 @@ Don't code? The guide gives you a ready-to-paste prompt for your AI. The rest of
 The system manages **Meta Ads** and **Google Ads** for multiple clients. It collects metrics, evaluates each ad against fixed rules, proposes pausing ads or changing their budgets, asks for your approval in the dashboard, and only then carries out the change within the limits you approved. AI makes suggestions. **Deterministic code handles changes that affect spending.**
 
 > **Current status (v0.6.0): under development, SIMULATION only.** The Meta and Google simulators mimic the official APIs.
-> No live accounts were accessed. The 48 h continuous test on the VPS **failed** (14 a 16/12/2026): an error in the
+> No live accounts were accessed. The 48 h continuous test on the VPS **failed** (December 14 to 16, 2026): an error in the
 > simulation clock prevented all reads. The code has been fixed, and the test needs to be rerun ([`VALIDACAO.md`](VALIDACAO.md)). See
 > [`VALIDAR-COM-CHAVES.md`](VALIDAR-COM-CHAVES.md) for what still needs to be verified with live keys.
 
@@ -77,7 +77,7 @@ This works in the simulation on your computer (`operacao/demo-local.sh`). The on
    client's domain, the ads contain no phrases prohibited by the ad policy ("cure", "guaranteed", "before and after"…),
    and headlines and ad copy meet length limits. If anything is wrong, the dashboard shows what to fix and blocks the next step.
 3. **You approve it in the dashboard** (the "Campanhas para criar" (Campaigns to create) section). Before approving,
-   you see the ads, the audience, and the account: "If you activate it, worst-case spending for the day is R$ X out of R$ Y."
+   you see the ads, the audience, and the spending calculation: "If you activate it, worst-case spending for the day is R$ X out of R$ Y."
 4. **The campaign is created PAUSED**, along with the ad set (Meta) or ad group and keywords (Google), and the ads.
    The campaign controls everything under it. While it is paused, nothing spends. If the platform returns an active
    campaign, the system pauses it immediately and sends a critical alert.
@@ -212,7 +212,7 @@ Exit codes — 0 OK · 2 input error · 3 blocked by a rule · 4 global stop · 
 
 ## Next phases (everything runs in the simulator first)
 
-On 15/12/2026, Nei approved building the complete system, **always in the simulator first**, using fake accounts and pretend money. The full plan is in
+On December 15, 2026, Nei approved building the complete system, **always in the simulator first**, using fake accounts and pretend money. The full plan is in
 [`PLANO-SIMULACAO-COMPLETA.md`](PLANO-SIMULACAO-COMPLETA.md).
 
 | Phase | What you get | Status |
