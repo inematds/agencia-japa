@@ -209,3 +209,48 @@ CREATE TABLE IF NOT EXISTS paginas (            -- monitor da página de destino
   tempo_ms INTEGER,
   motivo TEXT
 );
+
+-- contrato v1.4 (F2): Google Pesquisa — termos, palavras, regiões e ajustes. Tabelas próprias: nenhuma antiga muda.
+CREATE TABLE IF NOT EXISTS pesquisa_dia (       -- o gasto da campanha repartido por termo, palavra ou região
+  visao TEXT NOT NULL CHECK (visao IN ('termo','palavra','regiao')),
+  campanha_id TEXT NOT NULL,
+  item TEXT NOT NULL,                           -- texto do termo | resourceName da palavra | geoTargetConstants/<id>
+  dia TEXT NOT NULL,
+  gasto_centavos INTEGER NOT NULL,
+  impressoes INTEGER NOT NULL,
+  cliques INTEGER NOT NULL,
+  conversoes REAL NOT NULL,
+  PRIMARY KEY (visao, campanha_id, item, dia)
+);
+
+CREATE TABLE IF NOT EXISTS palavras (           -- retrato atual das palavras e negativas (trocado a cada leitura)
+  ref TEXT PRIMARY KEY,
+  campanha_id TEXT NOT NULL,
+  grupo TEXT,                                   -- vazio = negativa da campanha
+  texto TEXT NOT NULL,
+  tipo TEXT NOT NULL,                           -- EXACT | PHRASE | BROAD
+  negativa INTEGER NOT NULL,
+  status TEXT,
+  lance_centavos INTEGER,
+  lida_em TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS ajustes (            -- mudança na Pesquisa: sempre espera uma pessoa
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  cliente_id TEXT NOT NULL,
+  tipo TEXT NOT NULL CHECK (tipo IN ('negativar','pausar_palavra','adicionar_palavra','mudar_lance')),
+  campanha_id TEXT NOT NULL,
+  alvo_json TEXT NOT NULL,
+  hash TEXT NOT NULL,
+  estado TEXT NOT NULL CHECK (estado IN ('aguardando','aprovada','enviada','incerta','confirmada','falhou','rejeitada','expirada')),
+  origem TEXT NOT NULL,
+  justificativa TEXT NOT NULL,
+  criada_em TEXT NOT NULL,
+  atualizada_em TEXT NOT NULL,
+  valida_ate TEXT NOT NULL,
+  decidida_por TEXT,
+  canal TEXT,
+  enviada_em TEXT,
+  plataforma_id TEXT,
+  motivo TEXT
+);

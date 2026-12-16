@@ -21,7 +21,7 @@ from fastapi import FastAPI, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
-from trafego import ciclo, controle, conversoes, criacao, executor, ia, limites
+from trafego import ciclo, controle, conversoes, criacao, executor, ia, limites, pesquisa
 from trafego.base import (Bloqueado, abrir, cliente_cfg, conferir_cadeia, dir_clientes, dir_dados, gravar_json_atomico,
                           listar_clientes, relogio_padrao)
 
@@ -219,6 +219,7 @@ def _resumo_cliente(cid: str, rel) -> dict:
          "conv_ontem": sum(c["conv_ontem"] for c in camps),
          "rec": conversoes.ultimos_dias(con, rel, cfg.get("margem_pct")),
          "pagina": con.execute("SELECT * FROM paginas ORDER BY id DESC LIMIT 1").fetchone(),
+         "pesq": pesquisa.painel(con, rel, lim) if "google" in cfg.get("plataformas", {}) else None,
          "conteudo": ia.ler_conteudo(dir_clientes() / cid)}
     r.update(_criacoes(con, cid, cfg, lim, exp))
     abertas = {(o["plataforma"], o["entidade_id"]) for o in con.execute(
@@ -402,6 +403,21 @@ def decidir_criacao(req: Request, cid: str, crid: int, csrf: str = Form(""), has
     try:
         st = criacao.decidir(con, relogio_padrao(), crid, hash_spec, s["u"], "painel", decisao, _permitidos(s, cid))
         msg = f"Criação {st}." + (" O núcleo cria a campanha PAUSADA no próximo ciclo." if st == "aprovada" else "")
+    except Bloqueado as b:
+        msg = f"Não foi possível: {b.motivo}"
+    finally:
+        con.close()
+    _pedido("executar", cid, s["u"])
+    return _volta(cid, msg)
+
+
+@app.post("/clientes/{cid}/ajustes/{aid}")
+def decidir_ajuste(req: Request, cid: str, aid: int, csrf: str = Form(""), hash_ajuste: str = Form(""), decisao: str = Form("")):
+    s = _acao(req, cid, csrf)
+    con = abrir(cid)
+    try:
+        st = pesquisa.decidir(con, relogio_padrao(), aid, hash_ajuste, s["u"], "painel", decisao, _permitidos(s, cid))
+        msg = f"Ajuste {st}." + (" O núcleo aplica no próximo ciclo e confere na plataforma." if st == "aprovada" else "")
     except Bloqueado as b:
         msg = f"Não foi possível: {b.motivo}"
     finally:

@@ -76,6 +76,27 @@ Para retomar, digite <b>RETOMAR {{ c.id }}</b>: <input name="confirmacao"> <butt
 </table>
 <p class="mute">Coleta: {% for p, sn in c.snaps.items() %}{{ p }} {{ sn.coletado_em[11:16] }} {% if sn.valido %}<span class="pill ok">ok</span>{% else %}<span class="pill bad">{{ (sn.motivo or '')[:40] }}</span>{% endif %} &nbsp; {% endfor %}</p>
 
+{% if c.pesq and (c.pesq.palavras or c.pesq.ajustes) %}<h2>Pesquisa no Google: para onde foi o dinheiro</h2>
+<p class="mute">Últimos {{ c.pesq.dias }} dias fechados{% if c.pesq.lida_em %} · lido {{ c.pesq.lida_em[:16]|replace('T',' ') }}{% endif %}. Dos {{ c.pesq.gasto|real }} gastos, <b>{{ c.pesq.sem_venda|real }}</b> foram para buscas sem nenhuma venda.</p>
+{% for a in c.pesq.aguardando %}<div class="cartao" style="margin-bottom:10px">
+<b>{% if a.tipo == 'negativar' %}Não aparecer mais para "{{ a.texto }}"{% elif a.tipo == 'pausar_palavra' %}Pausar a palavra "{{ a.texto }}"{% elif a.tipo == 'adicionar_palavra' %}Adicionar a palavra "{{ a.texto }}"{% else %}Lance de "{{ a.texto }}" para {{ a.alvo.lance_centavos|real }}{% endif %}</b> · {{ a.campanha }}
+<div class="mute">Por quê: {{ a.justificativa }}</div>
+<div class="mute">Impacto: {% if a.tipo in ['negativar','pausar_palavra'] %}corta busca; não muda o orçamento{% else %}não muda o orçamento: o teto da campanha continua valendo{% endif %} · vale até {{ a.valida_ate[:16]|replace('T',' ') }} · código {{ a.hash }}</div>
+{% if pode_aprovar %}<form class="inline" method="post" action="/clientes/{{ c.id }}/ajustes/{{ a.id }}"><input type="hidden" name="csrf" value="{{ s.csrf }}"><input type="hidden" name="hash_ajuste" value="{{ a.hash }}"><input type="hidden" name="decisao" value="aprovada"><button>Aprovar</button></form>
+<form class="inline" method="post" action="/clientes/{{ c.id }}/ajustes/{{ a.id }}"><input type="hidden" name="csrf" value="{{ s.csrf }}"><input type="hidden" name="hash_ajuste" value="{{ a.hash }}"><input type="hidden" name="decisao" value="rejeitada"><button class="sec">Recusar</button></form>{% endif %}</div>{% endfor %}
+<details><summary>O que as pessoas digitaram ({{ c.pesq.termos|length }} mais caros)</summary>
+<table><tr><th>Busca</th><th>Gasto</th><th>Cliques</th><th>Vendas</th><th></th></tr>
+{% for t in c.pesq.termos %}<tr><td>{{ t.item }}<br><span class="mute">{{ c.pesq.nomes.get(t.campanha_id, t.campanha_id) }}</span></td><td>{{ t.gasto|real }}</td><td>{{ t.cliques }}</td><td>{{ t.conversoes|num }}</td><td>{% if t.bloqueado %}<span class="pill">bloqueada</span>{% elif t.conversoes < 0.01 %}<span class="pill aviso">sem venda</span>{% endif %}</td></tr>{% endfor %}</table></details>
+<details><summary>Palavras e negativas</summary>
+<table><tr><th>Palavra</th><th>Tipo</th><th>Situação</th><th>Lance</th><th>Gasto</th><th>Vendas</th></tr>
+{% for p in c.pesq.palavras %}<tr><td>{{ p.texto }}</td><td>{{ p.corresp }}</td><td>{% if p.negativa %}<span class="pill">negativa</span>{% elif p.status == 'ATIVO' %}<span class="pill ok">ativa</span>{% else %}<span class="pill">pausada</span>{% endif %}</td><td>{{ p.lance_centavos|real }}</td><td>{% if p.negativa %}—{% else %}{{ p.gasto|real }}{% endif %}</td><td>{% if p.negativa %}—{% else %}{{ p.conversoes|num }}{% endif %}</td></tr>{% endfor %}</table></details>
+<details><summary>Por região</summary>
+<table><tr><th>Região</th><th>Campanha</th><th>Gasto</th><th>Cliques</th><th>Vendas</th></tr>
+{% for r in c.pesq.regioes %}<tr><td>{{ r.nome }}</td><td>{{ c.pesq.nomes.get(r.campanha_id, r.campanha_id) }}</td><td>{{ r.gasto|real }}</td><td>{{ r.cliques }}</td><td>{{ r.conversoes|num }}</td></tr>{% endfor %}</table></details>
+{% if c.pesq.ajustes|length > c.pesq.aguardando|length %}<details><summary>Ajustes já decididos</summary>
+<table><tr><th>Quando</th><th>Ajuste</th><th>Estado</th></tr>
+{% for a in c.pesq.ajustes if a.estado != 'aguardando' %}<tr><td class="mute">{{ a.atualizada_em[:16]|replace('T',' ') }}</td><td>{{ a.tipo|replace('_',' ') }} "{{ a.texto }}"</td><td><span class="pill {{ 'ok' if a.estado=='confirmada' else ('bad' if a.estado in ['falhou','incerta'] else '') }}">{{ a.estado }}</span> <span class="mute">{{ (a.motivo or '')[:80] }}</span></td></tr>{% endfor %}</table></details>{% endif %}{% endif %}
+
 <h2>Alertas</h2>
 {% for a in c.alertas %}<div><span class="pill {{ 'bad' if a.nivel=='critico' else ('aviso' if a.nivel=='aviso' else '') }}">{{ a.nivel }}</span> <span class="mute">{{ a.em[:16]|replace('T',' ') }}</span> {{ a.texto[:220] }}</div>{% else %}<p class="mute">Nenhum.</p>{% endfor %}
 

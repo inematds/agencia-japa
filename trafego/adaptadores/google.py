@@ -22,6 +22,18 @@ CONSULTAS = {
                  "FROM ad_group_criterion"),
     "metricas_valor": ("SELECT campaign.id, segments.date, metrics.cost_micros, metrics.conversions, "
                        "metrics.conversions_value FROM campaign WHERE segments.date BETWEEN '{since}' AND '{until}'"),
+    # contrato v1.4 (Pesquisa completa)
+    "termo": ("SELECT campaign.id, ad_group.id, search_term_view.search_term, segments.keyword.ad_group_criterion, segments.date, "
+              "metrics.cost_micros, metrics.impressions, metrics.clicks, metrics.conversions FROM search_term_view "
+              "WHERE segments.date BETWEEN '{since}' AND '{until}'"),
+    "palavra": ("SELECT campaign.id, ad_group.id, ad_group_criterion.criterion_id, segments.date, metrics.cost_micros, "
+                "metrics.impressions, metrics.clicks, metrics.conversions FROM keyword_view "
+                "WHERE segments.date BETWEEN '{since}' AND '{until}'"),
+    "regiao": ("SELECT campaign.id, segments.geo_target_region, segments.date, metrics.cost_micros, metrics.impressions, "
+               "metrics.clicks, metrics.conversions FROM geographic_view WHERE segments.date BETWEEN '{since}' AND '{until}'"),
+    "palavras_lance": ("SELECT ad_group_criterion.criterion_id, ad_group_criterion.ad_group, ad_group_criterion.keyword.text, "
+                       "ad_group_criterion.keyword.match_type, ad_group_criterion.negative, ad_group_criterion.status, "
+                       "ad_group_criterion.cpc_bid_micros FROM ad_group_criterion"),
     "orcamentos": "SELECT campaign_budget.id, campaign_budget.name, campaign_budget.amount_micros FROM campaign_budget",
     "criterios_campanha": ("SELECT campaign_criterion.criterion_id, campaign_criterion.campaign, campaign_criterion.negative, "
                            "campaign_criterion.location.geo_target_constant, campaign_criterion.keyword.text, "
@@ -219,3 +231,58 @@ class AdaptadorGoogle(Adaptador):
                                    self._cab(chave), True, self._classificar)
         return dados
 
+    # --- Pesquisa completa (contrato v1.4)
+    def palavras(self, conta: str) -> list[dict]:
+        """Palavras e negativas da conta, com a campanha de cada uma, o status e o lance próprio."""
+        self._conferir_id(conta)
+        grupos = {g.get("resourceName"): str(g.get("campaign", "")).rsplit("/", 1)[-1]
+                  for g in (r.get("adGroup", {}) for r in self._buscar(conta, CONSULTAS["grupos"]))}
+        out = []
+        for r in self._buscar(conta, CONSULTAS["palavras_lance"]):
+            k = r.get("adGroupCriterion", {})
+            kw = k.get("keyword") or {}
+            if not kw or k.get("adGroup") not in grupos:
+                continue
+            lance = k.get("cpcBidMicros")
+            out.append({"ref": k["resourceName"], "campanha_id": grupos[k["adGroup"]], "grupo": k["adGroup"],
+                        "texto": kw.get("text", ""), "tipo": kw.get("matchType", ""), "negativa": bool(k.get("negative")),
+                        "status": _status(k.get("status", "")),
+                        "lance_centavos": int(lance) // MICROS_POR_CENTAVO if lance else None})
+        for r in self._buscar(conta, CONSULTAS["criterios_campanha"]):
+            k = r.get("campaignCriterion", {})
+            kw = k.get("keyword") or {}
+            if kw and k.get("negative"):
+                out.append({"ref": k["resourceName"], "campanha_id": str(k.get("campaign", "")).rsplit("/", 1)[-1], "grupo": None,
+                            "texto": kw.get("text", ""), "tipo": kw.get("matchType", ""), "negativa": True, "status": "ATIVO",
+                            "lance_centavos": None})
+        return out
+
+    def reparticao(self, conta: str, visao: str, desde: str, ate: str) -> list[dict]:
+        """Gasto, cliques e conversões por campanha e dia, repartidos por termo, palavra ou região."""
+        self._conferir_id(conta)
+        saida = []
+        for r in self._buscar(conta, CONSULTAS[visao].format(since=desde, until=ate)):
+            m, seg = r.get("metrics", {}), r.get("segments", {})
+            item = {"termo": lambda: r["searchTermView"]["searchTerm"], "palavra": lambda: r["adGroupCriterion"]["resourceName"],
+                    "regiao": lambda: seg["geoTargetRegion"]}[visao]()
+            saida.append({"campanha_id": str(r["campaign"]["id"]), "item": item, "dia": seg["date"],
+                          "gasto_centavos": round(int(m.get("costMicros") or 0) / MICROS_POR_CENTAVO),
+                          "impressoes": int(m.get("impressions") or 0), "cliques": int(m.get("clicks") or 0),
+                          "conversoes": float(m.get("conversions") or 0)})
+        return saida
+
+    def mudar_palavra(self, conta: str, ref: str, status: str | None = None, lance_centavos: int | None = None,
+                      chave: str | None = None) -> None:
+        self._conferir_id(conta)
+        if not ref.startswith(f"customers/{_cid(conta)}/adGroupCriteria/"):
+            raise ErroParametro("palavra de outra conta")
+        if (status is None) == (lance_centavos is None):
+            raise ErroParametro("uma mudança por operação")
+        if status is not None:
+            campo, mascara = {"status": {"ATIVO": "ENABLED", "PAUSADO": "PAUSED"}[status]}, "status"
+        else:
+            campo, mascara = {"cpcBidMicros": str(int(lance_centavos) * MICROS_POR_CENTAVO)}, "cpc_bid_micros"
+        d = self._post(conta, "adGroupCriteria:mutate", {"operations": [{"update": {"resourceName": ref, **campo}, "updateMask": mascara}]},
+                       True, chave)
+        if not d.get("results"):
+            raise ErroParametro(f"escrita não confirmada: {d}")

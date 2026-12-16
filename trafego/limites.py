@@ -129,11 +129,13 @@ def gasto_mes(con: sqlite3.Connection, hoje) -> int:
 
 def escritas_hoje(con: sqlite3.Connection, relogio: Relogio) -> int:
     """Escritas do dia: operações enviadas/confirmadas (fora a parada geral) + pacotes de criação iniciados hoje
-    (um pacote conta como uma escrita)."""
+    (um pacote conta como uma escrita) + ajustes da Pesquisa enviados hoje."""
     hoje = relogio.hoje().isoformat()
     n = con.execute("SELECT COUNT(*) c FROM operacoes WHERE estado IN ('reservada','enviada','confirmada','incerta') "
                     "AND origem != 'kill_switch' AND substr(atualizada_em,1,10)=?", (hoje,)).fetchone()["c"]
     n += con.execute("SELECT COUNT(*) c FROM criacoes WHERE iniciada_em IS NOT NULL AND substr(iniciada_em,1,10)=?",
+                     (hoje,)).fetchone()["c"]
+    n += con.execute("SELECT COUNT(*) c FROM ajustes WHERE enviada_em IS NOT NULL AND substr(enviada_em,1,10)=?",
                      (hoje,)).fetchone()["c"]
     return n
 

@@ -11,7 +11,7 @@ import time
 import urllib.request
 from pathlib import Path
 
-from . import ciclo, controle, criacao, executor, ia, limites
+from . import ciclo, controle, criacao, executor, ia, limites, pesquisa
 from .base import (RAIZ, Bloqueado, abrir, caminho_db, cliente_cfg, conferir_cadeia, dir_clientes, dir_dados,
                    hash_ledger, listar_clientes, url_simulador)
 from .relogio import RelogioReal
@@ -338,6 +338,37 @@ def cmd_executar_criacao(a):
     return 0
 
 
+def cmd_pesquisa(a):
+    con = abrir(a.cliente)
+    ad, conta = _ad(a.cliente, "google")
+    if a.ler:
+        print(json.dumps(pesquisa.coletar(con, _rel(), ad, conta, forcar=True), ensure_ascii=False))
+    for t in pesquisa.soma(con, _rel(), a.visao, a.dias):
+        print(f"{t['campanha_id']} gasto={t['gasto']} cliques={t['cliques']} vendas={t['conversoes']:.2f} {t['item']}")
+    return 0
+
+
+def cmd_ajustes(a):
+    con = abrir(a.cliente)
+    for x in con.execute("SELECT * FROM ajustes ORDER BY id"):
+        print(f"#{x['id']} {x['tipo']} campanha={x['campanha_id']} {x['estado']} hash={x['hash']} {x['alvo_json']} {x['motivo'] or ''}".rstrip())
+    return 0
+
+
+def cmd_propor_ajuste(a):
+    con = abrir(a.cliente)
+    r = pesquisa.propor(con, _rel(), a.cliente, a.tipo, a.campanha, json.loads(a.alvo), "humano", a.motivo)
+    print(json.dumps(r, ensure_ascii=False))
+    return 0
+
+
+def cmd_aprovar_ajuste(a):
+    con = abrir(a.cliente)
+    permitidos = cliente_cfg(a.cliente).get("usuarios_aprovadores", [])
+    print(pesquisa.decidir(con, _rel(), a.ajuste, a.hash, a.usuario, "cli", "rejeitada" if a.rejeitar else "aprovada", permitidos))
+    return 0
+
+
 def cmd_ia_campanha(a):
     r = ia.escrever_spec(a.cliente, a.plataforma, a.slug, a.motor, a.cenario)
     print(json.dumps(r, ensure_ascii=False))
@@ -421,6 +452,14 @@ def main(argv=None) -> int:
     s = sub.add_parser("aprovar-criacao"); s.add_argument("--cliente", required=True); s.add_argument("--criacao", type=int, required=True)
     s.add_argument("--hash", required=True); s.add_argument("--usuario", required=True); s.add_argument("--rejeitar", action="store_true")
     s.set_defaults(f=cmd_aprovar_criacao)
+    s = sub.add_parser("pesquisa"); s.add_argument("--cliente", required=True); s.add_argument("--visao", choices=["termo", "palavra", "regiao"], default="termo")
+    s.add_argument("--dias", type=int, default=14); s.add_argument("--ler", action="store_true"); s.set_defaults(f=cmd_pesquisa)
+    s = sub.add_parser("ajustes"); s.add_argument("--cliente", required=True); s.set_defaults(f=cmd_ajustes)
+    s = sub.add_parser("propor-ajuste"); s.add_argument("--cliente", required=True); s.add_argument("--tipo", choices=list(pesquisa.TIPOS), required=True)
+    s.add_argument("--campanha", required=True); s.add_argument("--alvo", required=True, help="JSON"); s.add_argument("--motivo", default="pedido pela linha de comando")
+    s.set_defaults(f=cmd_propor_ajuste)
+    s = sub.add_parser("aprovar-ajuste"); s.add_argument("--cliente", required=True); s.add_argument("--ajuste", type=int, required=True)
+    s.add_argument("--hash", required=True); s.add_argument("--usuario", required=True); s.add_argument("--rejeitar", action="store_true"); s.set_defaults(f=cmd_aprovar_ajuste)
     s = sub.add_parser("continuar-criacao"); s.add_argument("--cliente", required=True); s.add_argument("--criacao", type=int, required=True)
     s.add_argument("--usuario", required=True); s.set_defaults(f=cmd_continuar_criacao)
     s = sub.add_parser("executar-criacao"); s.add_argument("--cliente", required=True); s.add_argument("--criacao", type=int, required=True)

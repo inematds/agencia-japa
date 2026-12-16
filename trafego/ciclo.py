@@ -6,7 +6,7 @@ import datetime as dt
 import json
 import sqlite3
 
-from . import adaptadores, coletor, controle, conversoes, criacao, executor, juiz, limites
+from . import adaptadores, coletor, controle, conversoes, criacao, executor, juiz, limites, pesquisa
 from .base import Bloqueado, abrir, auditar, cliente_cfg, dir_clientes, iso
 from .relogio import Relogio, ler_iso
 
@@ -107,6 +107,10 @@ def rodar(cliente_id: str, relogio: Relogio, executar_aprovadas: bool = True, ht
             except Bloqueado as b:
                 st = b.motivo
             resumo["criacoes"].append({"criacao": c["id"], "resultado": st})
+    # 4c. Google Pesquisa (contrato v1.4): ajustes aprovados, termos, palavras e regiões
+    if "google" in ads:
+        ad, conta = ads["google"]
+        resumo["pesquisa"] = pesquisa.rodar(con, relogio, cliente_id, ad, conta, lim, executar_aprovadas)
     # 5. shadow: avaliar propostas com 3+ dias
     resumo["shadow_avaliadas"] = avaliar_shadow(con, relogio)
     con.close()
