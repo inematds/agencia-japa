@@ -37,7 +37,7 @@ a marca `SIMULADO`. O sistema imprime a lista do que falta validar (`python3 -m 
 |---|---|
 | Meta Ads e Google Ads (Pesquisa) atrás da mesma interface de adaptador, em modo simulado | TikTok, PMax, vídeo/Display |
 | Simulador HTTP do Meta, do Google e do Telegram, com cenários de erro e relógio simulado | ~~Criação de campanha por código~~ → entrou na v0.3.0 (F1, sempre pausada; `PLANO-SIMULACAO-COMPLETA.md`) |
-| Coleta, juiz determinístico (regras do `freio.py`), conferência com o caixa | Landing pages, CRM, Pixel/CAPI, conversões offline |
+| Coleta, juiz determinístico (regras do `freio.py`), conferência com o caixa | CRM; ~~landing, Pixel/CAPI, conversões offline~~ → entraram na v0.4.0 (F4, só simulador) |
 | Ledger, limites, idempotência, reconciliação, kill switch | Postgres, Redis, React |
 | 4 verbos de escrita: **pausar, reduzir orçamento, aumentar ≤ 20%, ativar** o que nasceu pausado | AL5 amplo (redistribuir, expandir, testar sozinho) |
 | Aprovação tipada (painel; Telegram quando houver token) | RPA |

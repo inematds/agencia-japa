@@ -1,5 +1,21 @@
 # CHANGELOG
 
+## v0.4.0 — 16/12/2026
+- **Conversões e receita (F4 da simulação completa)**, só no simulador. O relatório e o painel mostram três números que
+  nunca se misturam, nos últimos 7 dias fechados: receita **atribuída** (o que a plataforma diz), receita **confirmada**
+  (pedidos pagos na loja, sem devolvidos nem cancelados) e **lucro estimado** (confirmada × margem − gasto). O que não
+  foi medido aparece como "—", nunca como zero.
+- Loja simulada com venda atrasada, cancelamento e devolução; vendas enviadas uma vez para a Meta (Conversions API) e
+  para o Google (conversão offline), sem contar duas vezes mesmo se o envio se repetir.
+- **LGPD:** o hash do e-mail só é guardado e enviado quando o comprador consentiu; consentimento retirado apaga o hash.
+  O Google nunca recebe e-mail.
+- Vigia da página de destino: fora do ar → alerta crítico e proposta de pausar as campanhas ativas, uma vez por queda.
+  Avisos quando a plataforma atribui muito mais do que a loja vendeu, ou quando o Pixel parece ter parado.
+- Contrato do simulador v1.3 (`simulador/contrato/CONVERSOES-v1.3.md`, tag `contrato-v1.3`), por autor separado; e2e com
+  34 cenários; o hash dos 30 dias continua `9dbaf4ff305597ed`.
+- Corrigido: valor negativo pequeno saía errado no relatório (−R$ 1,50 aparecia como R$ -2,50); tabelas do painel rolam
+  no celular; conversões com vírgula e até 2 casas.
+
 ## v0.3.0 — 15/12/2026
 - **Criação de campanha pausada (F1 da simulação completa, `PLANO-SIMULACAO-COMPLETA.md`)**, só no simulador:
   a IA escreve `clientes/<id>/criar/<slug>.json` (`trafego ia-campanha`); o código valida (teto por campanha,
