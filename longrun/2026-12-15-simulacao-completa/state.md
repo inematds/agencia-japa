@@ -48,3 +48,8 @@ Ao retomar/após compactação: ler goal.md → state.md → plan.md → fim de 
 - Falta nas três (F4, F2, F3): README 3 idiomas, guia 3 idiomas, revisor, merge e push, só depois do `CONTINUAR.resultado`.
 - F3: `gerar-criativos` com o Codex real NÃO foi testado (permissão negada em 16/12); só o teste avulso do Codex em modo só leitura, sem `--ignore-user-config`, gerou imagem. Pedir ao Nei antes de rodar.
 - Depois: F5, F6, F7, F8.
+
+## 16/12 ~13:45 — F4, F2 e F3 no main; guia e READMEs v0.6.0 aprovados (PT 8, EN 9,5, ES 9,5)
+- F3 com código pronto; falta só o teste do `gerar-criativos` com o Codex real (espera o sim do Nei).
+- Espera o Nei: atualizar a VPS7 e refazer as 48 h (passos no topo do CONTINUAR.md).
+- Próxima fase: F5 (redistribuir verba, A/B, desfazer, autonomia por campanha, simulação histórica), em branch próprio.

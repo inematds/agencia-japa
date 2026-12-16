@@ -60,3 +60,5 @@ Aprendizados:
 - Termo de pesquisa sem venda só vira sugestão com ≥ R$ 30 em 14 dias: com R$ 60/dia é preciso armar `termo-ruim` para ver no teste.
 - Sugestão vencida ≠ recusada. Aprovação de imagem vale para os bytes. Painel monta `clientes/` só leitura na VPS.
 - Tela para conferir: scratchpad/tela.py (Mundo + TestClient → HTML → chromium --headless, pasta ~/snap/chromium/common/).
+- Tradução: conferir sempre (1) palavra que o painel exige (RETOMAR), (2) valores de opção de comando (termo, palavra, regiao), (3) quem faz a ação no pedido para a IA (a pessoa, nunca a IA), (4) prazo ou número que o PT não tem.
+- O guia é montado pelo nome da pasta: rodar `novo-guia.py agencia-japa` só na pasta principal; correção à mão em EN/ES → `--guarda`.
