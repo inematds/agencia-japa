@@ -14,3 +14,6 @@ demo/
 longrun/*.err
 longrun/*.out
 longrun/*.log
+CONTINUAR.resultado*
+continua-sessao.log
+ia-execucoes.jsonl

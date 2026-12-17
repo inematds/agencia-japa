@@ -77,7 +77,7 @@ Só na máquina local: a VPS7 continua na versão anterior.
 
 ## v0.6.0 — vendas, buscas e imagens (16/12/2026, máquina local)
 
-Inclui as versões 0.4.0 e 0.5.0. Só na máquina local, contra o simulador: a VPS7 continua na versão anterior.
+Inclui as versões 0.4.0 e 0.5.0. Na máquina local, contra o simulador.
 
 | Comando | Saída |
 |---|---|
@@ -91,3 +91,14 @@ Inclui as versões 0.4.0 e 0.5.0. Só na máquina local, contra o simulador: a V
 
 **Não testado:** `trafego gerar-criativos` com o Codex real, e o caos matando o processo no meio de um ajuste de busca
 (a queda entre enviar e conferir é coberta por teste unitário).
+
+### v0.6.0 na VPS7 (17/12/2026)
+
+Backup feito e dados da v0.1.0 guardados no servidor; simulação recriada.
+
+| Conferência | Saída |
+|---|---|
+| 8 dias simulados adiantados, 2 clientes | `ciclos 64 validos 64` |
+| serviços | `nucleo healthy · painel healthy · simulador healthy` |
+| painel público | `agencia-japa v0.6.0`, com receita e lucro preenchidos |
+| 48 h em tempo real, 2ª medição | **em andamento** desde 2026-12-17T03:33:42Z; termina em 19/12/2026 |
