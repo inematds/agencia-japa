@@ -163,7 +163,7 @@ python3 -m trafego e2e --dias 30 --cenarios todos --semente 42
 ## 8. O que a simulação prova e o que ela não prova
 
 Prova, medido na VPS7 (detalhes em `VALIDACAO.md`):
-- 17/17 cenários de falha (e, na máquina local, os 10 de criação de campanha da v0.3.0: 27/27);
+- 17/17 cenários de falha (e, na máquina local, todos os da v0.6.0: 44/44);
 - 30 dias acelerados com 2 clientes: nenhum limite furado, nenhuma operação duplicada, mesmo hash da máquina local;
 - parada pelo painel, backup e restauração, queda no meio, isolamento, núcleo sem internet;
 - **ainda não provado:** 48 h de operação contínua. A medição de 14 a 16/12/2026 foi reprovada (nenhum ciclo válido, por um

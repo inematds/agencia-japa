@@ -139,7 +139,7 @@ Ningún ajuste cambia el presupuesto y todos requieren que hagas clic, incluso e
 de los anuncios de Meta que la usaron. Solo se usan imágenes aprobadas en los anuncios. Si cambias el archivo después, se pierde
 la aprobación. La imagen nueva se solicita en el panel y se genera con `python3 -m trafego gerar-criativos --cliente <id>` en
 la máquina que tiene la suscripción a Codex. Probada el 17/12/2026 con una imagen real. El panel en línea
-solo anota el pedido: la imagen la genera esa máquina. Si falla, el elemento queda como «falta gerar» (pendiente de generar) y el resto sigue su curso.
+solo registra la solicitud: la imagen la genera esa máquina. Si falla, el elemento queda como «falta gerar» (pendiente de generar) y el resto sigue su curso.
 
 Probado en el simulador con 7 escenarios de ventas, 7 de búsquedas y 3 de imágenes
 (`python3 -m trafego e2e --cenarios conversao`, `pesquisa` o `criativo`).
