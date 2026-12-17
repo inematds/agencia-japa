@@ -94,7 +94,7 @@ Inclui as versões 0.4.0 e 0.5.0. Na máquina local, contra o simulador.
 
 ### v0.6.0 na VPS7 (17/12/2026)
 
-Backup feito e dados da v0.1.0 guardados no servidor; simulação recriada.
+Backup feito, simulação recriada e versão antiga (v0.1.0) apagada do servidor.
 
 | Conferência | Saída |
 |---|---|

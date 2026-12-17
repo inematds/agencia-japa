@@ -5,8 +5,8 @@
 
 ## ESTADO EM 17/12/2026: v0.6.0 na VPS7, 48 h recomeçadas
 
-As 48 h de 14 a 16/12 reprovaram (relógio simulado). Em 17/12 o Nei pediu a versão nova na VPS: backup feito, dados antigos em
-`/opt/agencia-japa/antes-v0.6.0/` (não apagar), simulação recriada e adiantada 8 dias, `soak_inicio` = 2026-12-17T03:33:42Z.
+As 48 h de 14 a 16/12 reprovaram (relógio simulado). Em 17/12 o Nei pediu a versão nova na VPS: backup feito, versão antiga
+apagada a pedido do Nei ("entao deleta a antiga"; restam os backups criptografados, 14 dias), simulação recriada e adiantada 8 dias, `soak_inicio` = 2026-12-17T03:33:42Z.
 A medição termina em 19/12/2026 às 03:33 UTC (00:33 de Brasília). Ao fechar: "Tarefa do vigia" abaixo (passos 1 a 4). Não reinstalar nada.
 
 ## Execução longa em curso: simulação completa (15/12/2026)
