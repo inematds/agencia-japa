@@ -17,7 +17,7 @@ ok"), com as sugestões aceitas: F1 → F4 → F2 → F3 → F5 → F6 → F7 �
 - [x] F1 (v0.3.0, eda3fc2): `python3 -m trafego e2e` → C18–C27 `ok` (criação pausada, timeout sem duplicar, parcial, nasceu ativa, reprovado, Parar no meio, duas mãos, teto, sem permissão, caos)
 - [x] F4 (v0.4.0): e2e → cenários de conversão (atraso, deduplicação, ROAS) `ok`; relatório separa atribuída × confirmada × lucro
 - [x] F2 (v0.5.0): e2e → palavras-chave, negativas, termos de pesquisa, geo `ok`
-- [ ] F3: biblioteca de criativos versionada; imagem gerada pelo Codex ou marcada "falta gerar" sem quebrar o fluxo
+- [x] F3 (v0.6.0): biblioteca de criativos versionada; imagem gerada pelo Codex ou marcada "falta gerar" sem quebrar o fluxo
 - [ ] F5: e2e → redistribuir, desfazer, autonomia por campanha `ok`; simulação histórica imprime comparação
 - [ ] F6: painel: cadastro de cliente, onboarding por formulário, filtros, relatório semanal/mensal e PDF (teste de painel cobre cada rota)
 - [ ] F7: `python3 -m trafego mercado --cliente SIM-A` → arquivo com fato/fonte/data/confiança, tudo marcado SIMULADO

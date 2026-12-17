@@ -7,7 +7,7 @@
   criação da campanha é recusada antes de qualquer chamada. Imagens que já estavam na pasta entram como "espera aprovação".
 - Geração pelo Codex (assinatura), com `trafego gerar-criativos`, na máquina que tem a assinatura. Se falhar, o item fica
   "falta gerar" com o motivo e o resto segue. O Codex roda isolado: só leitura, sem config, sem MCP e sem chaves.
-  A geração real por esse comando ainda não foi testada de ponta a ponta.
+  Testada com uma imagem real em 17/12/2026 (33 s).
 - Vídeo fica de fora: o contrato do simulador não tem envio de vídeo. e2e com 44 cenários; mesmo hash.
 - Correção: com o relógio simulado andando junto do tempo real, todo ciclo do laço falhava (`HTTP 400`), porque o
   simulador só aceita horas inteiras. O laço agora acumula e avança de hora em hora. Teste novo: `test_daemon.py`.

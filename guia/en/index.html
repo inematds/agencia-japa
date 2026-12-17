@@ -509,7 +509,7 @@
 <section id="criar"><div class="wrap">
 <p class="kicker">Create a campaign</p>
 <h2>The AI builds the campaign. It starts out paused.</h2>
-<p class="sub">The system also creates campaigns on Meta and Google. You approve each campaign twice. For now, this only works in the simulator you run on your computer. The online test dashboard still runs an earlier version.</p>
+<p class="sub">The system also creates campaigns on Meta and Google. You approve each campaign twice. For now, this works only in simulation: on the online test dashboard or on your computer.</p>
 <div class="duas">
 <div class="bloco">
 <h3>How it works</h3>
@@ -537,7 +537,7 @@
 <section id="retorno"><div class="wrap">
 <p class="kicker">Where the money goes</p>
 <h2>Did your ad drive sales or just cost you money?</h2>
-<p class="sub">The platform tracks sales its own way, so its numbers can differ from what your store actually took in. The dashboard puts them side by side and shows what’s left after ad costs. This also runs only in the simulation on your computer.</p>
+<p class="sub">The platform tracks sales its own way, so its numbers can differ from what your store actually took in. The dashboard puts them side by side and shows what’s left after ad costs. This also runs only in simulation.</p>
 <div class="duas">
 <div class="bloco">
 <h3>Three numbers to keep separate</h3>
@@ -594,7 +594,7 @@
 <h3>What’s been tested</h3>
 <ul class="lista sim">
 <li><div><strong>How the program handles problems</strong><span>17 types of failure, 30 simulated days, a crash mid-task, the emergency stop, and backups.</span></div></li>
-<li><div><strong>Online test dashboard</strong><span>so you can try out the interface. The 48-hour continuous test failed and will be run again.</span></div></li>
+<li><div><strong>Online test dashboard</strong><span>so you can try out the interface. The 48-hour continuous test failed and is being run again.</span></div></li>
 </ul>
 </div>
 <div class="bloco">
@@ -632,7 +632,7 @@
 <section id="precisa"><div class="wrap">
 <p class="kicker">Before you install</p>
 <h2>What you need and what the kit can’t promise</h2>
-<p class="sub"><strong>Just want a look?</strong> The <a href="https://japa.inema.club" target="_blank" rel="noopener">demo dashboard</a> shows an older version with frozen numbers. Username is admin. Password is simulacao123.</p>
+<p class="sub"><strong>Just want a look?</strong> The <a href="https://japa.inema.club" target="_blank" rel="noopener">demo dashboard</a> is online and runs in simulation. Username is admin. Password is simulacao123.</p>
 <div class="duas">
 <div class="bloco">
 <h3>What you need</h3>
@@ -671,7 +671,7 @@
 </div>
 <span aria-live="polite" class="vh" id="aviso" role="status"></span>
 <div class="cartoes3">
-<div class="bloco"><h3>Just want a look without installing anything?</h3><p class="mut">Open the <a href="https://japa.inema.club" target="_blank" rel="noopener">test dashboard</a> and sign in with admin and simulacao123. This demo shows an earlier version of the dashboard. Its numbers stay the same until the next update. To see everything working, run the simulation on your computer. It runs in real time, so some suggestions take days to appear.</p></div>
+<div class="bloco"><h3>Just want a look without installing anything?</h3><p class="mut">Open the <a href="https://japa.inema.club" target="_blank" rel="noopener">test dashboard</a> and sign in with admin and simulacao123. It runs in simulation, so you can approve, create campaigns, and stop everything as much as you like. Everyone shares the same dashboard, so you may see other people's clicks. The clock runs in real time, so some suggestions take days to appear.</p></div>
 <div class="bloco"><h3>Where can I download it?</h3><p class="mut">There’s no installer. The kit runs directly from the source code. You’ll find the repository at <a href="https://github.com/inematds/agencia-japa" target="_blank" rel="noopener">github.com/inematds/agencia-japa</a>.</p></div>
 <div class="bloco"><h3>Are you technical?</h3><p class="mut">You’ll find the commands and files in the <a href="https://github.com/inematds/agencia-japa/blob/main/README.en.md" target="_blank" rel="noopener">README</a>. To build it from scratch, follow the <a href="https://github.com/inematds/agencia-japa/blob/main/PLAYBOOK.md" target="_blank" rel="noopener">step-by-step build guide</a>.</p></div>
 </div>
@@ -690,7 +690,7 @@
 <div class="numero"><b>27 out of 27</b><span>tests of new features passed on the local computer. 10 covered campaign creation, 7 covered sales and revenue, 7 covered Google searches, and 3 covered images. Nothing was duplicated when a response was lost or an operation was interrupted.</span></div>
 <div class="numero"><b>0.6 s</b><span>from clicking “Parar” to pausing all 4 active campaigns, as measured in the test dashboard.</span></div>
 </div>
-<p class="sub"><strong>What failed:</strong> the 48-hour server test from December 14 to 16. The server stayed online, but a simulation clock error prevented it from recording any readings. The code fix is in place, and the test still needs to be rerun.</p>
+<p class="sub"><strong>What failed:</strong> the 48-hour server test from December 14 to 16. The server stayed online, but a simulation clock error prevented it from recording any readings. The error has been fixed, and the test started again on December 17.</p>
 <p class="sub" style="font-size:.93rem">See VALIDACAO.md in the repository for each day’s commands and outputs. All measurements came from the simulator. No real accounts were used.</p>
 </div></section>
 
@@ -702,7 +702,7 @@
 <li><div><strong>F1. Create a paused campaign.</strong><span>Completed in version 0.3.0.</span></div></li>
 <li><div><strong>F4. Sales and revenue.</strong><span>Completed in version 0.4.0. It tracks all three numbers, monitors the sales page, and counts each sale only once.</span></div></li>
 <li><div><strong>F2. Full Google Ads support.</strong><span>Completed in version 0.5.0. It covers what people searched for, keywords, regions, and bids (how much to pay per click).</span></div></li>
-<li><div><strong>F3. Ad images.</strong><span>Completed in version 0.6.0. It tracks image versions, approvals, and how each version performs. Video was left out, and AI image generation still needs to be tested from start to finish.</span></div></li>
+<li><div><strong>F3. Ad images.</strong><span>Completed in version 0.6.0. It tracks image versions, approvals, and how each version performs. Video was left out.</span></div></li>
 <li><div><strong>F5. More ways to improve campaigns.</strong><span>Planned. Shift budgets between campaigns, run A/B tests (run two ads at the same time to see which generates more sales), and undo changes that hurt performance.</span></div></li>
 <li><div><strong>F6. Full dashboard and portal.</strong><span>Planned. Client registration, an intake form, filters, and weekly and monthly PDF reports.</span></div></li>
 <li><div><strong>F7. Market intelligence.</strong><span>Planned. Competitor tracking and an ad library with sources and dates.</span></div></li>

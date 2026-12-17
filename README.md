@@ -29,14 +29,14 @@ sempre dentro de limites que você aprovou. A IA sugere; **quem mexe no dinheiro
 
 > **Estado atual (v0.6.0): em construção, só em SIMULAÇÃO.** Meta e Google são simuladores que imitam as APIs oficiais.
 > Nenhuma conta real foi tocada. A prova de 48 h seguidas na VPS **reprovou** (14 a 16/12/2026): um erro no relógio da
-> simulação impediu todas as leituras. Está corrigido no código e precisa ser refeita ([`VALIDACAO.md`](VALIDACAO.md)). O que falta provar com as chaves reais está em
+> simulação impediu todas as leituras. Está corrigido, e a prova recomeçou em 17/12/2026 ([`VALIDACAO.md`](VALIDACAO.md)). O que falta provar com as chaves reais está em
 > [`VALIDAR-COM-CHAVES.md`](VALIDAR-COM-CHAVES.md).
 
 ## Testar agora (simulação)
 
 | Onde | Endereço | Usuário / senha |
 |---|---|---|
-| VPS de teste (versão anterior, números parados até a próxima atualização) | https://japa.inema.club | `admin` / `simulacao123` (tudo) · `cliente` / `simulacao123` (só o SIM-A) |
+| VPS de teste | https://japa.inema.club | `admin` / `simulacao123` (tudo) · `cliente` / `simulacao123` (só o SIM-A) |
 | Sua máquina | `operacao/demo-local.sh` → http://127.0.0.1:8710 | os mesmos |
 
 Na sua máquina, antes: `git clone https://github.com/inematds/agencia-japa && cd agencia-japa` e
@@ -70,7 +70,7 @@ caminho, separado: **criar campanha**, sempre com o seu clique e sempre pausada 
 ## Criar campanha (pausada), só no simulador
 
 Até aqui o sistema só cuidava de campanhas que já existiam. Agora ele também **cria**, com duas aprovações suas.
-Funciona na simulação do seu computador (`operacao/demo-local.sh`); o painel de teste online ainda está numa versão anterior.
+Funciona em simulação: no painel de teste online ou no seu computador (`operacao/demo-local.sh`).
 
 
 1. **A IA escreve a campanha num arquivo** (`clientes/<id>/criar/<nome>.json`): orçamento por dia, público ou
@@ -109,7 +109,7 @@ e o orçamento mínimo de cada plataforma. No real, a criação só entra depois
 
 ## Vendas, buscas e imagens (v0.4.0 a v0.6.0), só no simulador
 
-Também na simulação do seu computador, na página de cada cliente.
+Também em simulação, na página de cada cliente.
 
 **Vendas e receita.** A plataforma conta as vendas do jeito dela, e o número nem sempre bate com o caixa. O painel e o
 relatório mostram três números dos últimos 7 dias fechados, no total e por campanha:
@@ -136,8 +136,8 @@ Nenhum ajuste muda o orçamento, e todos esperam o seu clique, até em AL5.
 
 **Criativos.** Cada imagem tem versão, aprovação, gasto, vendas e custo por venda dos anúncios do Meta que a usaram. Só
 entra em anúncio a imagem aprovada; trocar o arquivo depois derruba a aprovação. A imagem nova é pedida no painel e
-gerada com `python3 -m trafego gerar-criativos --cliente <id>`, na máquina que tem a assinatura do Codex. Essa geração
-ainda não foi testada de ponta a ponta. Se falhar, o item fica "falta gerar" e o resto segue.
+gerada com `python3 -m trafego gerar-criativos --cliente <id>`, na máquina que tem a assinatura do Codex. Testada
+em 17/12/2026 com uma imagem real. O painel online só anota o pedido: quem gera é essa máquina. Se falhar, o item fica "falta gerar" e o resto segue.
 
 Provado no simulador: 7 cenários de vendas, 7 de buscas e 3 de imagens
 (`python3 -m trafego e2e --cenarios conversao`, `pesquisa` ou `criativo`).
@@ -221,7 +221,7 @@ O Nei aprovou em 15/12/2026 construir o sistema completo, **sempre primeiro no s
 | F1 | A IA monta a campanha (orçamento, público, anúncios, palavras-chave); você aprova; ela é criada **pausada** no Meta e no Google; depois você pede "ativar" no painel | **feita (v0.3.0)** |
 | F4 | Vendas e receita: pedidos da loja, página de venda vigiada, atribuída × confirmada × lucro | **feita (v0.4.0)** |
 | F2 | Google completo: palavras-chave, negativas, buscas, região e lances | **feita (v0.5.0)** |
-| F3 | Imagens dos anúncios: biblioteca com versões, aprovação e resultado (vídeo ficou de fora) | **feita (v0.6.0)**; falta testar a geração real |
+| F3 | Imagens dos anúncios: biblioteca com versões, aprovação e resultado (vídeo ficou de fora) | **feita (v0.6.0)** |
 | F5 | Otimização ampla: passar verba entre campanhas, teste A/B, desfazer o que piorou | planejada |
 | F6 | Painel e portal completos: cadastro de cliente, onboarding por formulário, filtros, relatório semanal e mensal em PDF | planejada |
 | F7 | Inteligência de mercado: concorrentes e biblioteca de anúncios, com fonte e data | planejada |

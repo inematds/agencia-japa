@@ -28,15 +28,15 @@ cada anuncio con una regla fija, propone pausarlo o ajustar el presupuesto, pide
 ejecuta el cambio, siempre dentro de los límites que has aprobado. La IA sugiere. **El dinero lo maneja código determinista**.
 
 > **Estado actual (v0.6.0): en desarrollo, solo en SIMULACIÓN.** Meta y Google son simuladores que imitan las API oficiales.
-> No se ha tocado ninguna cuenta real. La prueba de 48 h seguidas en la VPS **falló** (14 a 16/12/2026). Un error en el reloj de la
-> simulación impidió todas las lecturas. El error ya está corregido en el código y hay que repetir la prueba ([`VALIDACAO.md`](VALIDACAO.md)). En
+> No se ha tocado ninguna cuenta real. La prueba de 48 h seguidas en la VPS **falló** (del 14 al 16/12/2026). Un error en el reloj de la
+> simulación impidió todas las lecturas. El error ya está corregido y la prueba volvió a empezar el 17/12/2026 ([`VALIDACAO.md`](VALIDACAO.md)). En
 > [`VALIDAR-COM-CHAVES.md`](VALIDAR-COM-CHAVES.md) se detalla lo que queda por probar con las claves reales.
 
 ## Probar ahora (simulación)
 
 | Dónde | Dirección | Usuario / contraseña |
 |---|---|---|
-| VPS de prueba (versión anterior, métricas sin cambios hasta la próxima actualización) | https://japa.inema.club | `admin` / `simulacao123` (todo) · `cliente` / `simulacao123` (solo SIM-A) |
+| VPS de prueba | https://japa.inema.club | `admin` / `simulacao123` (todo) · `cliente` / `simulacao123` (solo SIM-A) |
 | Tu equipo | `operacao/demo-local.sh` → http://127.0.0.1:8710 | los mismos |
 
 En tu equipo, ejecuta primero `git clone https://github.com/inematds/agencia-japa && cd agencia-japa` y
@@ -70,7 +70,7 @@ operación con su propio flujo. Para **crear una campaña**, siempre tienes que 
 ## Crear una campaña pausada, solo en el simulador
 
 Hasta ahora el sistema solo gestionaba campañas que ya existían. Ahora también las **crea** con dos aprobaciones tuyas.
-Funciona en la simulación de tu equipo (`operacao/demo-local.sh`). El panel de prueba en línea sigue en una versión anterior.
+Funciona en simulación: en el panel de prueba en línea o en tu computadora (`operacao/demo-local.sh`).
 
 
 1. **La IA escribe la campaña en un archivo** (`clientes/<id>/criar/<nome>.json`) con el presupuesto diario, el público o las
@@ -109,7 +109,7 @@ y el presupuesto mínimo de cada plataforma. En el modo real, la creación se ha
 
 ## Ventas, búsquedas e imágenes (v0.4.0 a v0.6.0), solo en el simulador
 
-También en la simulación de tu computadora, en la página de cada cliente.
+También en simulación, en la página de cada cliente.
 
 **Ventas e ingresos.** La plataforma cuenta las ventas a su manera, y la cifra no siempre coincide con la caja. El panel y el
 informe muestran tres cifras de los últimos 7 días completos, en total y por campaña:
@@ -138,8 +138,8 @@ Ningún ajuste cambia el presupuesto y todos requieren que hagas clic, incluso e
 **Criativos (Creatividades).** Para cada imagen se registra la versión, la aprobación, el gasto, las ventas y el costo por venta
 de los anuncios de Meta que la usaron. Solo se usan imágenes aprobadas en los anuncios. Si cambias el archivo después, se pierde
 la aprobación. La imagen nueva se solicita en el panel y se genera con `python3 -m trafego gerar-criativos --cliente <id>` en
-la máquina que tiene la suscripción a Codex. Esta generación aún no se ha probado de principio a fin. Si falla, el elemento
-queda como «pendiente de generar» y el resto sigue su curso.
+la máquina que tiene la suscripción a Codex. Probada el 17/12/2026 con una imagen real. El panel en línea
+solo anota el pedido: la imagen la genera esa máquina. Si falla, el elemento queda como «falta gerar» (pendiente de generar) y el resto sigue su curso.
 
 Probado en el simulador con 7 escenarios de ventas, 7 de búsquedas y 3 de imágenes
 (`python3 -m trafego e2e --cenarios conversao`, `pesquisa` o `criativo`).
@@ -223,7 +223,7 @@ Nei aprobó el 15/12/2026 construir el sistema completo, **siempre primero en el
 | F1 | La IA prepara la campaña (presupuesto, público, anuncios, palabras clave). Tú la apruebas y se crea **en pausa** en Meta y Google. Después pides activarla desde «ativar» (activar) en el panel | **completada (v0.3.0)** |
 | F4 | Ventas e ingresos: pedidos de la tienda, supervisión de la página de ventas y comparación entre ingresos atribuidos, ingresos confirmados y beneficio | **completada (v0.4.0)** |
 | F2 | Google completo: palabras clave, palabras clave negativas, búsquedas, región y pujas | **completada (v0.5.0)** |
-| F3 | Imágenes de los anuncios: biblioteca con versiones, aprobación y resultados (el vídeo quedó fuera) | **completada (v0.6.0)**. Falta probar la generación real |
+| F3 | Imágenes de los anuncios: biblioteca con versiones, aprobación y resultados (el vídeo quedó fuera) | **completada (v0.6.0)** |
 | F5 | Optimización general: reasignar presupuesto entre campañas, realizar pruebas A/B y revertir los cambios que empeoraron los resultados | planificada |
 | F6 | Panel y portal completos: registro de clientes, incorporación mediante formulario, filtros e informes semanales y mensuales en PDF | planificada |
 | F7 | Inteligencia de mercado: competidores y biblioteca de anuncios, con fuente y fecha | planificada |

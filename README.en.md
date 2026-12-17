@@ -27,14 +27,14 @@ The system manages **Meta Ads** and **Google Ads** for multiple clients. It coll
 
 > **Current status (v0.6.0): under development, SIMULATION only.** The Meta and Google simulators mimic the official APIs.
 > No live accounts were accessed. The 48 h continuous test on the VPS **failed** (December 14 to 16, 2026): an error in the
-> simulation clock prevented all reads. The code has been fixed, and the test needs to be rerun ([`VALIDACAO.md`](VALIDACAO.md)). See
+> simulation clock prevented all reads. The error has been fixed, and the test started again on December 17, 2026 ([`VALIDACAO.md`](VALIDACAO.md)). See
 > [`VALIDAR-COM-CHAVES.md`](VALIDAR-COM-CHAVES.md) for what still needs to be verified with live keys.
 
 ## Try it now (simulation)
 
 | Where | Address | Username / password |
 |---|---|---|
-| Test VPS (earlier version, metrics frozen until the next update) | https://japa.inema.club | `admin` / `simulacao123` (everything) · `cliente` / `simulacao123` (SIM-A only) |
+| Test VPS | https://japa.inema.club | `admin` / `simulacao123` (everything) · `cliente` / `simulacao123` (SIM-A only) |
 | Your computer | `operacao/demo-local.sh` → http://127.0.0.1:8710 | same credentials |
 
 On your computer, first run `git clone https://github.com/inematds/agencia-japa && cd agencia-japa` and
@@ -68,7 +68,7 @@ has been a fifth, separate action: **create a campaign**. It always requires you
 ## Create a campaign (paused), in the simulator only
 
 Until now, the system only managed existing campaigns. It can now **create** them as well, with two approvals from you.
-This works in the simulation on your computer (`operacao/demo-local.sh`). The online test dashboard is still running an earlier version.
+This works in simulation: on the online test dashboard or on your computer (`operacao/demo-local.sh`).
 
 
 1. **AI writes the campaign to a file** (`clientes/<id>/criar/<nome>.json`): daily budget, audience or keywords,
@@ -107,7 +107,7 @@ platform's minimum budget. In live mode, campaign creation is enabled only after
 
 ## Sales, searches, and images (v0.4.0 to v0.6.0), simulator only
 
-Also available in the simulation on your computer, on each client's page.
+Also in simulation, on each client's page.
 
 **Sales and revenue.** Each platform counts sales its own way, and its numbers do not always match what the store actually took in. The dashboard and the report show three figures for the last 7 completed days, both overall and by campaign:
 
@@ -135,7 +135,8 @@ All adjustments leave the budget unchanged and require your click, even at AL5.
 **Criativos (Ad creatives).** Each image has a version and an approval status, plus spend, sales, and cost per sale for the
 Meta ads that used it. Only approved images can run in ads. Replacing the file revokes its approval. Request a new image in
 the dashboard and generate it with `python3 -m trafego gerar-criativos --cliente <id>` on the machine with the Codex subscription.
-End-to-end image generation testing is still pending. If generation fails, the item stays marked "falta gerar" (generation pending)
+Tested on December 17, 2026 with a real image. The online dashboard only records the request; that machine generates the image.
+If generation fails, the item stays marked "falta gerar" (generation pending)
 and the rest of the process continues.
 
 Verified in the simulator across 7 sales scenarios, 7 search scenarios, and 3 image scenarios
@@ -220,7 +221,7 @@ On December 15, 2026, Nei approved building the complete system, **always in the
 | F1 | AI builds the campaign (budget, audience, ads, keywords). You approve it, and the system creates it in a **paused** state on Meta and Google. You can then request activation with "ativar" (Activate) in the dashboard | **done (v0.3.0)** |
 | F4 | Sales and revenue tracking for store orders and a monitored sales page, with attributed revenue, confirmed revenue, and profit shown separately | **done (v0.4.0)** |
 | F2 | Full Google support for keywords, negative keywords, search queries, regions, and bids | **done (v0.5.0)** |
-| F3 | Ad image library with version history, approval, and performance tracking (video is outside this phase's scope) | **done (v0.6.0)**. Live image generation still needs testing |
+| F3 | Ad image library with version history, approval, and performance tracking (video is outside this phase's scope) | **done (v0.6.0)** |
 | F5 | Broader optimization with budget transfers between campaigns, A/B testing, and rollback for changes that hurt performance | planned |
 | F6 | Full dashboard and portal with client registration, form-based onboarding, filters, and weekly and monthly PDF reports | planned |
 | F7 | Market intelligence covering competitors and an ad library, with sources and dates | planned |

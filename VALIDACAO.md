@@ -89,7 +89,9 @@ Inclui as versões 0.4.0 e 0.5.0. Na máquina local, contra o simulador.
 | `python3 testes/carga/duas_maos.py --processos 8 --ops 200` | `duplicadas=0 violacoes=0 … reservado<=envelope` |
 | `python3 testes/caos/mata_no_meio.py --rodadas 50` | `duplicadas=0 em_voo=0` |
 
-**Não testado:** `trafego gerar-criativos` com o Codex real, e o caos matando o processo no meio de um ajuste de busca
+**Testado em 17/12/2026:** `trafego gerar-criativos` com o Codex real: 1 imagem JPEG de 1080×1080 em 33 s, estado `pronto`.
+
+**Não testado:** o caos matando o processo no meio de um ajuste de busca
 (a queda entre enviar e conferir é coberta por teste unitário).
 
 ### v0.6.0 na VPS7 (17/12/2026)
