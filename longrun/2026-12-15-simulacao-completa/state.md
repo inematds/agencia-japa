@@ -53,3 +53,9 @@ Ao retomar/após compactação: ler goal.md → state.md → plan.md → fim de 
 - F3 com código pronto; falta só o teste do `gerar-criativos` com o Codex real (espera o sim do Nei).
 - Espera o Nei: atualizar a VPS7 e refazer as 48 h (passos no topo do CONTINUAR.md).
 - Próxima fase: F5 (redistribuir verba, A/B, desfazer, autonomia por campanha, simulação histórica), em branch próprio.
+
+## 17/12 ~00:50 — VPS7 na v0.6.0, F3 fechada
+- VPS7 atualizada e versão antiga apagada (ordens do Nei). 48 h recomeçadas 2026-12-17T03:33:42Z; vigia `agencia-japa-48h#t2`, fecha 19/12 ~00:33 de Brasília.
+- `gerar-criativos` testado com o Codex real (ok do Nei em 17/12): 1 imagem em 33 s.
+- Textos dos 3 idiomas atualizados (c77fe00, local); falta a conferência do revisor, a checagem da 1ª hora e o push.
+- Próxima: F5. Worktree `~/projetos/agencia-japa-f5` (branch `f5-otimizacao`) só tem o desenho no state.md dela; trazer o main para lá antes de codar.

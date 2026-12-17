@@ -10,3 +10,4 @@
 | 2026-12-15 06:10 | guia v0.3.0 revisado (PT 9, EN 9, ES em conferência); F4 contrato v1.3 | 5772f73 (local) | F1 quase (push) | — | 1 |
 | 2026-12-15 07:00 | F1 publicada; F4 parte 1 | 1e922b9 (local) | F1 sim; F4 parcial | — | 1 |
 | 2026-12-16 13:45 | F4 v0.4.0, F2 v0.5.0, F3 v0.6.0: código, docs, 3 revisões | main | F4 e F2 sim; F3 falta a geração real | — | 0 |
+| 2026-12-17 00:50 | VPS7 v0.6.0; F3 com geração real | c77fe00 | F3 sim | — | 0 |

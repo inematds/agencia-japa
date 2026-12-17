@@ -62,3 +62,9 @@ Aprendizados:
 - Tela para conferir: scratchpad/tela.py (Mundo + TestClient → HTML → chromium --headless, pasta ~/snap/chromium/common/).
 - Tradução: conferir sempre (1) palavra que o painel exige (RETOMAR), (2) valores de opção de comando (termo, palavra, regiao), (3) quem faz a ação no pedido para a IA (a pessoa, nunca a IA), (4) prazo ou número que o PT não tem.
 - O guia é montado pelo nome da pasta: rodar `novo-guia.py agencia-japa` só na pasta principal; correção à mão em EN/ES → `--guarda`.
+
+## 2026-12-17 — VPS7
+- Cliente semeado em versão antiga não ganha `loja`, `margem_pct`, `pixel` nem imagens: atualizar a VPS pulando versões pede `instalar.sh --primeira` com `dados/` e `clientes/` novos (backup antes).
+- Para o painel abrir com números: parar o núcleo, adiantar 8 dias com `rel.avancar(6)` + `ciclo.rodar`, apagar `pulso.jsonl`, gravar `soak_inicio`, subir.
+- O painel online só anota o pedido de imagem; gerar exige a máquina com o Codex. Para pôr a imagem lá, copiar o arquivo e aprovar.
+- `pronto-para-revisar.py` pode passar de 2 min: rodar em segundo plano, nunca antes do commit na mesma linha.
