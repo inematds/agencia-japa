@@ -28,8 +28,8 @@ cada anuncio con una regla fija, propone pausarlo o ajustar el presupuesto, pide
 ejecuta el cambio, siempre dentro de los límites que has aprobado. La IA sugiere. **El dinero lo maneja código determinista**.
 
 > **Estado actual (v0.6.0): en desarrollo, solo en SIMULACIÓN.** Meta y Google son simuladores que imitan las API oficiales.
-> No se ha tocado ninguna cuenta real. La prueba de 48 h seguidas en la VPS **falló** (del 14 al 16/12/2026). Un error en el reloj de la
-> simulación impidió todas las lecturas. El error ya está corregido y la prueba volvió a empezar el 17/12/2026 ([`VALIDACAO.md`](VALIDACAO.md)). En
+> No se ha tocado ninguna cuenta real. La prueba de 48 h seguidas en la VPS **falló la 1.ª vez** (del 14 al 16/12/2026, error en el reloj de la
+> simulación) **y pasó la 2.ª, del 17 al 19/12/2026** (99,8 % de ciclos válidos, 0 reinicios, 0 duplicadas) ([`VALIDACAO.md`](VALIDACAO.md)). En
 > [`VALIDAR-COM-CHAVES.md`](VALIDAR-COM-CHAVES.md) se detalla lo que queda por probar con las claves reales.
 
 ## Probar ahora (simulación)

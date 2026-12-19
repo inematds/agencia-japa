@@ -28,8 +28,8 @@ cada anúncio com regra fixa, propõe pausar ou mexer no orçamento, pede sua ap
 sempre dentro de limites que você aprovou. A IA sugere; **quem mexe no dinheiro é código determinístico**.
 
 > **Estado atual (v0.6.0): em construção, só em SIMULAÇÃO.** Meta e Google são simuladores que imitam as APIs oficiais.
-> Nenhuma conta real foi tocada. A prova de 48 h seguidas na VPS **reprovou** (14 a 16/12/2026): um erro no relógio da
-> simulação impediu todas as leituras. Está corrigido, e a prova recomeçou em 17/12/2026 ([`VALIDACAO.md`](VALIDACAO.md)). O que falta provar com as chaves reais está em
+> Nenhuma conta real foi tocada. A prova de 48 h seguidas na VPS **reprovou na 1ª vez** (14 a 16/12/2026, erro no relógio da
+> simulação) **e passou na 2ª, de 17 a 19/12/2026** (99,8% dos ciclos válidos, 0 reinícios, 0 duplicadas) ([`VALIDACAO.md`](VALIDACAO.md)). O que falta provar com as chaves reais está em
 > [`VALIDAR-COM-CHAVES.md`](VALIDAR-COM-CHAVES.md).
 
 ## Testar agora (simulação)

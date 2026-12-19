@@ -103,4 +103,32 @@ Backup feito, simulação recriada e versão antiga (v0.1.0) apagada do servidor
 | 8 dias simulados adiantados, 2 clientes | `ciclos 64 validos 64` |
 | serviços | `nucleo healthy · painel healthy · simulador healthy` |
 | painel público | `agencia-japa v0.6.0`, com receita e lucro preenchidos |
-| 48 h em tempo real, 2ª medição | **em andamento** desde 2026-12-17T03:33:42Z; termina em 19/12/2026 |
+| 48 h em tempo real, 2ª medição | **PASSOU** (ver seção abaixo) |
+
+## S3 — 48 h, 2ª medição (17 a 19/12, v0.6.0): PASSOU
+
+Janela 2026-12-17T03:33:42Z a 2026-12-19T03:33Z, medida pelo vigia em 19/12/2026 03:34 UTC.
+
+```
+janela=48h ciclos=575 esperados~576 ciclos_validos=99.8% reinicios=0
+nucleo healthy · painel healthy · simulador healthy
+agencia-japa-nucleo-1 14.01MiB / 256MiB · agencia-japa-painel-1 38.67MiB / 192MiB · agencia-japa-simulador-1 17.68MiB / 160MiB
+duplicadas=0 em_voo_sem_desfecho=0
+faltando=0 reinicios_terceiros=0
+```
+
+## S8 — reinício da máquina (19/12/2026 03:35 UTC): PASSOU, com uma ressalva
+
+`sudo systemctl reboot` depois da medição do S3; o SSH voltou em ~70 s. Medido 1 min depois:
+
+```
+up 1 min
+nucleo healthy · painel healthy · simulador healthy
+duplicadas=0 em_voo_sem_desfecho=0
+reiniciou: /inema-motores
+faltando=0 reinicios_terceiros=1
+https://japa.inema.club/login → 200
+```
+
+Ressalva: `reinicios_terceiros=1` é o próprio reboot da máquina (o `inema-motores` reiniciou junto e voltou sozinho,
+`faltando=0`); o critério `reinicios_terceiros=0` só faz sentido sem reboot. Nada foi mexido no `inema-motores`.

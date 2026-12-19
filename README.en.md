@@ -26,8 +26,8 @@ Don't code? The guide gives you a ready-to-paste prompt for your AI. The rest of
 The system manages **Meta Ads** and **Google Ads** for multiple clients. It collects metrics, evaluates each ad against fixed rules, proposes pausing ads or changing their budgets, asks for your approval in the dashboard, and only then carries out the change within the limits you approved. AI makes suggestions. **Deterministic code handles changes that affect spending.**
 
 > **Current status (v0.6.0): under development, SIMULATION only.** The Meta and Google simulators mimic the official APIs.
-> No live accounts were accessed. The 48 h continuous test on the VPS **failed** (December 14 to 16, 2026): an error in the
-> simulation clock prevented all reads. The error has been fixed, and the test started again on December 17, 2026 ([`VALIDACAO.md`](VALIDACAO.md)). See
+> No live accounts were accessed. The 48 h continuous test on the VPS **failed the first time** (December 14 to 16, 2026, simulation clock error)
+> **and passed the second time, December 17 to 19, 2026** (99.8% valid cycles, 0 restarts, 0 duplicates) ([`VALIDACAO.md`](VALIDACAO.md)). See
 > [`VALIDAR-COM-CHAVES.md`](VALIDAR-COM-CHAVES.md) for what still needs to be verified with live keys.
 
 ## Try it now (simulation)
